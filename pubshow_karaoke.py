@@ -41,9 +41,11 @@ CONVIDADO = 'Convidado'     # nome escondido pelo dono ("🙈 Esconder nome")
 # 04/11/26 (Diogo): R$ 3, metade do bar e metade do app
 # 💲 23/11/26 (Diogo: "Sim, testa 2 semanas"): R$ 3,90, metade/metade como antes. A linha paga guarda o que cobrou
 # (valor_cobrado): a parte do bar e a promessa de devolução saem DELA (pubshow._karaoke_cent), não destas constantes
-PIX_TOTAL_CENT = 390        # o que o cliente paga por vez no palco
-PIX_BAR_CENT = 195          # o que fica pro bar (quando canta)
-PIX_APP_CENT = 195          # o que fica pro app
+# 💰 29/11/26 (Diogo, item 7): R$ 4,90. A metade/metade abaixo é SÓ do bar sem plano (a regra de antes); no bar com plano
+# a parte do bar sai do % do plano (pubshow._karaoke_partes_cent)
+PIX_TOTAL_CENT = 490        # o que o cliente paga por vez no palco
+PIX_BAR_CENT = 245          # o que fica pro bar (quando canta), no bar sem plano
+PIX_APP_CENT = 245          # o que fica pro app, no bar sem plano
 TETO_CELULAR_PADRAO = 5     # pagas por celular por noite (env PUBSHOW_KARAOKE_TETO_CELULAR); devolvido não conta
 PAGO_MAX_H = 4              # pago na fila há mais que isso: o bar fechou, vira "a devolver"
 # 10/11/26 (crítica da D2, achado 2): com a fila D2 (👑 → ⚡ → cantor pago → grátis) todo ⚡ novo passa na frente do
@@ -86,8 +88,8 @@ MSG_TETO_FIM = 'Agora é a vez da galera. Amanhã tem mais!'   # 04/11/26 (M3): 
 MSG_PAUSADO = '🎤 O karaokê está pausado agora. Pede tua música no cardápio, ou tenta mais tarde.'
 
 # 04/11/26 (B1 e B2): os textos da promessa, num lugar só
-PRECO_TXT = 'R$ 3,90'   # 💲 23/11/26 (era R$ 3)
-BAR_TXT = 'R$ 1,95'     # 💲 23/11/26 (era R$ 1,50)
+PRECO_TXT = 'R$ 4,90'   # 💰 29/11/26 (era R$ 3,90; antes R$ 3)
+BAR_TXT = 'R$ 2,45'     # 💰 29/11/26: a metade do bar SEM plano (no plano: pubshow._karaoke_bar_txt)
 PRAZO_TXT = 'em até 1 dia útil'
 CONTATO_TXT = 'WhatsApp (47) 99776-6831'
 # Quem recebe o PIX: o titular da conta Efí é outro, não o bar. Trocar pelo nome real quando o Diogo confirmar. Nunca inventar

@@ -220,6 +220,8 @@
     animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
   }
   .ligar-sub{font-size:clamp(14px,1.6vw,22px);color:rgba(255,255,255,.75);text-align:center;line-height:1.5}
+{# 30/11/26 (pente fino C3): no celular em pé o subtexto passava por cima da fila; fundo próprio só em pé (TV e notebook iguais) #}
+  @media screen and (orientation:portrait){.ligar-sub{color:#fff;background:rgba(0,0,0,.9);padding:.6em 1.2em;border-radius:12px;max-width:92vw;box-sizing:border-box}}
 {# Voltou sem som (recarga, queda de luz): aviso PEQUENO; o vídeo e os momentos seguem visíveis #}
   #sem-som{
     position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:300;
@@ -650,6 +652,8 @@
   #pcb-por{color:#fde68a;font-size:4vh;letter-spacing:.8vh;margin-top:1.5vh}
   #pcb-nome{font-size:13vh;--n1:#fff;--n2:#fde68a;--n3:#f59e0b;--brilho:rgba(253,230,138,.5);margin-top:calc(.6vh - .06em)}
   #pcb-msg{margin-top:2vh}
+  #pcb-com{color:#fde68a;font-size:5.6vh;letter-spacing:.4vh;margin-top:1vh;white-space:nowrap}
+  .pcb-com-on .pcb-canecas{height:14vh}.pcb-com-on .pcb-canecas span{font-size:13vh}
   {# 🎂 parabéns (parabens.html, 16 s): sem 3·2·1; em 0 s a musiquinha do Diogo (só o arquivo; sem ela, a intro), o bolo
      aceso e "TODO MUNDO CANTA!" por ~7 s (nenhuma letra do "Parabéns a Você"), depois o pedido e as velas apagando #}
   #pcp-topo{color:#f9a8d4;text-shadow:0 0 18px rgba(236,72,153,.8)}
@@ -712,6 +716,35 @@
   /* 🚀 23/11/26: o super fura fila fica rosa-roxo na fila desde que entra (pago) */
   .ft-item.super{background:linear-gradient(90deg,#7e22ce,#db2777)}
   .ft-item.super .ft-num{background:#fff;color:#a21caf}
+
+  {# 📦 29/11/26 (caixinha; leva29/tv/00_ACHADO.md): a coluna ganha esta conta por cima da de lá de cima. Na caixinha
+     (tela de 960×540) o piso de 300px virava 31% da tela e o clipe encolhia. De 1250px de largura pra cima as 2
+     contas dão o mesmo número; o piso segue valendo em tela alta (4:3). Navegador velho: a reserva do fim do head #}
+  :root{--col-w:min(520px,max(24vw,min(300px,128vh/3)))}
+
+  {# 📦 29/11/26 (caixinha): MODO LEVE (body.leve, ligado pelo JS). Sai o que pesa em aparelho fraco: desfoque, sombra
+     e brilho grandes, o que anima sem parar, partículas e feixes. A barra do tempo anda de 1 em 1 s (animada, refazia
+     a conta da tela 60 vezes por segundo). Tamanho e lugar das peças NÃO mudam. Sem a classe, nada disto vale #}
+  body.leve *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  body.leve .ft-trilho i{transition:none}
+  body.leve .overlay-emoji,body.leve .promo-emoji-big,body.leve .promo-timer.urgente,body.leve .fila-dot,body.leve #palco,
+  body.leve .pc-i-flutua,body.leve .pc-i-treme{animation:none!important}
+  body.leve .pc-onda,body.leve .pc-pulsa{animation:none!important;opacity:1!important;transform:none!important}
+  body.leve .pcp-chama:not(.pc-apaga){animation:none}
+  body.leve .pc-feixe,body.leve #pc-luz,body.leve #pc-fx{display:none!important}
+  body.leve #palco *{filter:none!important;mix-blend-mode:normal!important;text-shadow:none!important;box-shadow:none!important}
+  body.leve #ligar-btn,body.leve #esq div,body.leve #slide-img-box img,body.leve #fs-btn{box-shadow:none!important;text-shadow:none!important}
+  body.leve.modo-fundo #player-wrap{box-shadow:0 0 0 6px rgba(0,0,0,.85)}
+  body.leve #fs-btn{font-size:1.7vh;padding:1.2vh 2.4vh;gap:1vh;border-radius:1.3vh}
+
+  {# 📱 29/11/26: a TV num celular EM PÉ (a coluna de 300px deixava o clipe com 90×51 px): o clipe em cima, a fila e o
+     QR embaixo, as faixas nos 20% de baixo. TV deitada não entra aqui #}
+  @media (orientation:portrait){
+    :root{--col-w:0px;--clip-h:56.25vw;--tarja:20vh}
+    body.fila-on:not(.modo-fundo) #coluna-tv{top:56.25vw;left:0;width:auto}
+    body.fila-on:not(.modo-fundo) #esq,body.fila-on:not(.modo-fundo) #promo-relampago{top:auto;height:20vh;bottom:1vh}{% if karaoke %}
+    body.fila-on:not(.modo-fundo) #kav,body.fila-on:not(.modo-fundo) #kav.topo{top:auto;height:20vh;bottom:1vh}{% endif %}
+  }
 </style>
 {# 23/11/26: reserva para caixinha com navegador antigo (Chrome < 79/87). No navegador novo isto não vale. #}<style>@supports not (width:min(1px,2px)){:root{--col-w:24vw;--clip-h:calc(76vw*9/16)}#proximo-card{bottom:calc(12vh + 56px)}#garcom{--gc:1vh}#ligar-btn{font-size:4.2vw}.ligar-sub{font-size:1.6vw}body.fila-on:not(.modo-fundo) #promo-relampago{--pk:1vh}#slide-img-box .slide-bar{width:600px;max-width:90vw}#qr-fixo img{width:12vh!important;height:12vh!important}body.modo-fundo #janela-rot{bottom:calc(6vh + 18.8vw + 14px);font-size:1.3vw}body.modo-fundo #proximo-card{bottom:calc(6vh + 18.8vw + 64px)}body.modo-fundo{--fora-janela:calc(3vw + 33.4vw + 2vw)}body.modo-fundo #canal-lista{max-height:calc(94vh - 18.8vw - 130px)}body.fila-on:not(.modo-fundo) #esq div{font-size:7vh}body.modo-fundo #fila-tv{width:33.4vw;max-height:calc(100vh - 6vh - 18.8vw - 3vh - 60px)}body.modo-fundo.com-promo #fila-tv{max-height:calc(100vh - 6vh - 18.8vw - 3vh - 160px)}body.modo-fundo #ct-avisos{width:34vw}@media (max-width:1436px){body.modo-fundo #janela-rot{bottom:calc(6vh + 270px + 14px)}body.modo-fundo #proximo-card{bottom:calc(6vh + 270px + 64px)}body.modo-fundo #canal-lista{max-height:calc(94vh - 270px - 130px)}body.modo-fundo #fila-tv{max-height:calc(100vh - 6vh - 270px - 3vh - 60px)}body.modo-fundo.com-promo #fila-tv{max-height:calc(100vh - 6vh - 270px - 3vh - 160px)}}@media (max-width:1437px){body.modo-fundo{--fora-janela:calc(5vw + 480px)}body.modo-fundo #fila-tv{width:480px}}@media (max-width:842px){body.modo-fundo #ct-avisos{width:calc(91vw - 480px)}}@media (max-width:1076px){body.modo-fundo #janela-rot{font-size:14px}}@media (min-width:1847px){body.modo-fundo #janela-rot{font-size:24px}}{% if karaoke %}#kav{--u:1vh}#kav.topo{--u:.7vh}#kav .k2{font:calc(var(--u)*8.6)/1.15 Anton,Impact,sans-serif}body.fila-on:not(.modo-fundo) #kav,body.fila-on:not(.modo-fundo) #kav.topo{--u:1vh}{% endif %}}@supports not (inset:0){ #player-wrap,#overlay,#ligar-tv,#slide-propaganda,#fundo-esporte,#palco,#pc-fx,.pc-centro,#pc-flash,#pc-fim,#pc-luz,.pcp-cena2{top:0;right:0;bottom:0;left:0}body.modo-fundo #player-wrap{top:auto;left:auto}}</style>
 </head>
@@ -833,6 +866,7 @@
     <div class="pc-nome" id="pcb-saude">SAÚDE!</div>
     <div class="pc-rotulo" id="pcb-por">quem puxou o brinde</div>
     <div class="pc-nome" id="pcb-nome"></div>
+    <div class="pc-rotulo" id="pcb-com"></div>{# 30/11 (pente fino B1): "brinda com TURMA DA MESA 7", fora do nome #}
     <div class="pc-frase" id="pcb-msg"></div>
   </div></div>
   <div class="pcb-conta"><span id="pcb-n3">3</span><span id="pcb-n2">2</span><span id="pcb-n1">1</span></div>
@@ -942,6 +976,29 @@ const BASE_URL    = '/pubshow';
 {# 16/10/26 (V3-02): aberta pelo "Testar aqui no celular" (?teste=1) → o status não marca a TV como ligada.
  V-S5-05: e ela só MOSTRA os pedidos: nunca marca "exibido" (não gasta pedido real do bar no celular do dono) #}
 const MODO_TESTE  = new URLSearchParams(location.search).get('teste') === '1';
+{# 📦 29/11/26 (caixinha): MODO LEVE. Liga em Android / TV box / smart TV (pelo nome do navegador). No resto (notebook,
+ PC) só se o aparelho mostrar que está lento: 3 medidas seguidas de 4 s abaixo de 15 quadros por segundo (24 com 4
+ núcleos ou menos, ou 2 GB ou menos). ?leve=1 força, ?leve=0 desliga #}
+const _LEVE_Q = new URLSearchParams(location.search).get('leve');
+let _leve = false;
+function _leveLigar() { _leve = true; document.body.classList.add('leve'); }
+if (_LEVE_Q === '1' || (_LEVE_Q !== '0' && /Android|PubShowTV|SMART-TV|SmartTV|Web0S|Tizen|CrKey|BRAVIA|AFT[A-Z]/i.test(navigator.userAgent || ''))) _leveLigar();
+function _leveMedir() {
+  const nv = navigator, piso = (nv.hardwareConcurrency <= 4 || nv.deviceMemory <= 2) ? 24 : 15;
+  let ruins = 0, n = 0;
+  (function janela() {
+    if (_leve || _LEVE_Q === '0' || n++ >= 8 || !window.requestAnimationFrame) return;
+    let q = 0, t0 = performance.now();
+    const conta = () => { q++; if (t0) requestAnimationFrame(conta); };
+    requestAnimationFrame(conta);
+    setTimeout(() => {
+      const fps = q * 1000 / (performance.now() - t0);
+      t0 = 0;
+      ruins = (!document.hidden && !_palcoAtivo && q > 1 && fps < piso) ? ruins + 1 : 0;
+      if (ruins >= 3) _leveLigar(); else setTimeout(janela, 1000);
+    }, 4000);
+  })();
+}
 {# V-S5-02: cada pergunta de status diz se a TV está com som (o painel avisa "TV sem som") #}
 function _urlStatus() { return `${BASE_URL}/api/status/${CODE}?som=${_isMuted ? 0 : 1}${MODO_TESTE ? '&teste=1' : ''}{% if karaoke %}&kp=${_tocandoPedido && _kPalcoId ? _kPalcoId : 0}{% endif %}`; }
 const JUKEBOX_URL = 'https://www.4kitem.com.br/pubshow/jukebox/{{ b.jukebox_token or b.code }}';
@@ -996,6 +1053,20 @@ let proximoTimer = null;
 let stallTimer   = null;
 let _skipCount   = 0;
 let _loopGuard   = 0;{# guard global — só zera quando vídeo de fato toca #}
+{# 🔁 29/11/26 (o loop no celular; leva29/tv/00_ACHADO.md). Vídeo que não começava em 2,5 s era "ruim" e a TV pulava,
+ sem limite. Agora: quem nunca tocou nada e não recebeu toque espera o toque (_esperarToque); erro ou travada pula no
+ máximo PULOS_ERRO_MAX vezes seguidas e para (_pararPorErro); pedido só sai da fila em TV que toca (_podePedido) #}
+let _tocouAlguma = false;{# este aparelho já tocou algum vídeo #}
+let _gestoEm     = 0;{# quando tocaram na tela #}
+let _semToque    = false;{# esperando o toque #}
+let _pulosErro   = 0;{# pulos seguidos sem nada tocar #}
+let _erroEspera  = 0;{# timer da nova tentativa #}
+let _erroRodada  = 0;{# paradas seguidas (a espera dobra) #}
+let _somDesistiu = false;{# o teste do som cansou de esperar o 1º vídeo #}
+const PULOS_ERRO_MAX  = 3;
+const ESPERA_TOQUE_MS = 75000;
+function _podePedido() { return _somLigado() && _tocouAlguma && _pulosErro < 2; }
+function _prazoTrava(pedido) { return pedido ? (_leve ? 15000 : 8000) : (_leve ? 8000 : 2500); }
 
 {# Vídeos que falharam nesta sessão — não tentar novamente #}
 const _skipSet = new Set();
@@ -1054,7 +1125,7 @@ const TIPO_CONFIG = {
 };
 
 const TIPOS_MUSICA = {
-  vip:              {emoji:'🚀', label:'Super fura fila'},
+  vip:              {emoji:'🚀', label:'Furar fila REI'},
   flash:            {emoji:'⚡', label:'Furou a fila — tocando AGORA'},
   musica:           {emoji:'🎵', label:'Pedido de música'},
   musica_especifica:{emoji:'🎯', label:'Da biblioteca'},
@@ -1131,12 +1202,55 @@ function ligarTV() {
   } catch(e) {}
 {# Se o player ainda não carregou, desmuta quando estiver pronto #}
   window._autoUnmute = true;
+{# 🔁 29/11/26: tocaram na tela e nada tocou ainda: o player tem 8 s; depois é erro (pulo com limite) #}
+  _gestoEm = Date.now();
+  _semToque = false;
+  if (!_tocouAlguma && player && player.getPlayerState && !_palcoAtivo && !_pausaBar) iniciarStallDetector(8000);
   _furarFilaQueEsperava();
 }
 
 {# Furar a fila pago que chegou com a TV muda: toca assim que o som volta (não espera a música acabar) #}
 function _furarFilaQueEsperava() {
-  if (_somLigado() && player && _ehPago(pedidoMusica) && !_tocandoPago) avancarFila();
+  if (_podePedido() && player && _ehPago(pedidoMusica) && !_tocandoPago) avancarFila();
+}
+
+{# 🔁 29/11/26: nada começou sozinho e ninguém tocou na tela (celular barra o começo sozinho; aparelho lento). Não é
+ vídeo ruim: o botão grande volta e a TV espera. Sem toque em 75 s, tenta o vídeo seguinte, sem marcar nada #}
+function _esperarToque() {
+  _semToque = true;
+  document.getElementById('ligar-tv').classList.remove('hidden');
+  document.getElementById('sem-som').classList.remove('show');
+  clearTimeout(stallTimer);
+  stallTimer = setTimeout(() => {
+    if (_tocouAlguma || !player || _palcoAtivo || _pausaBar || !VIDEOS.length) return;
+    _loopGuard = 0;
+    carregarVideo((videoIdx + 1) % VIDEOS.length);
+  }, ESPERA_TOQUE_MS);
+}
+
+{# 🔁 29/11/26: passou de PULOS_ERRO_MAX pulos seguidos: para de trocar, avisa na coluna e tenta 1 vídeo em 30, 60,
+ 120 s. Quem nunca tocou nada: o toque passa a valer direto no vídeo. Tocou um vídeo: volta ao normal sozinho #}
+function _avisoPlayer(tit, sub) {
+  [['ct-titulo', tit], ['ct-artista', sub], ['np-titulo', tit], ['np-artista', sub]].forEach(par => {
+    const el = document.getElementById(par[0]);
+    if (el) el.textContent = par[1];
+  });
+  document.getElementById('now-playing').classList.remove('hidden');
+}
+function _pararPorErro() {
+  clearTimeout(stallTimer);
+  clearTimeout(_erroEspera);
+  const ms = Math.min(120000, 30000 * Math.pow(2, _erroRodada++));
+  _avisoPlayer('⚠️ O vídeo não abriu', _tocouAlguma ? 'Tentando de novo em instantes…' : 'Tentando de novo. Ou toque no vídeo.');
+  if (!_tocouAlguma) document.getElementById('player-wrap').style.pointerEvents = 'auto';
+  _erroEspera = setTimeout(() => {
+    _erroEspera = 0;
+    let st = -1;
+    try { st = player.getPlayerState(); } catch(e) {}
+    if (st === 1 || st === 3) return;{# já puseram outro vídeo (⏭️, troca de estilo) #}
+    _pulosErro = PULOS_ERRO_MAX;{# 1 tentativa por rodada #}
+    avancarFila({semSlide: true});
+  }, ms);
 }
 
 {# Toda TV tenta o som sozinha quando o player fica pronto (Chrome com som liberado / modo quiosque / site que
@@ -1165,7 +1279,7 @@ function _tentarSomSozinho() {
         setTimeout(confere, 1500);
       } else if (Date.now() - ini < 30000) {
         setTimeout(confere, 300);{# o 1º vídeo ainda não começou #}
-      }
+      } else _somDesistiu = true;{# 29/11/26: passou de 30 s sem vídeo: o som é tentado de novo quando um tocar #}
       return;
     }
     if (!mudo && estado === 1) {
@@ -1303,7 +1417,7 @@ function onYouTubeIframeAPIReady() {
     },
     events: {
       onReady:       onPlayerReady,
-      onStateChange: onPlayerStateChange,
+      onStateChange: function (e) { onPlayerStateChange(e); },{# 🎂 29/11/26 (leva29): o nome na hora (o tv_pedidos.js embrulha) #}
       onError:       onPlayerError,
     }
   });
@@ -1329,6 +1443,21 @@ function onPlayerReady(e) {
 }
 
 function onPlayerStateChange(e) {
+{# 🔁 29/11/26: um vídeo tocou: acabam a espera do toque e a contagem de erros #}
+  const _primeira = e.data === 1 && !_tocouAlguma;
+  if (e.data === 1) {
+    _tocouAlguma = true;
+    _pulosErro = 0; _erroRodada = 0;
+    if (_erroEspera) { clearTimeout(_erroEspera); _erroEspera = 0; }
+    document.getElementById('player-wrap').style.pointerEvents = 'none';
+    if (_semToque) {
+      _semToque = false;{# era só demora: volta o aviso pequeno #}
+      if (_jaLigou && _isMuted) {
+        document.getElementById('ligar-tv').classList.add('hidden');
+        document.getElementById('sem-som').classList.add('show');
+      }
+    }
+  }
 {# YT.PlayerState.ENDED = 0 #}
   if (e.data === 0) {
     if (_palcoAtivo) return;{# 24/10/26 (momentos no telão): o palco decide o que vem depois dele #}
@@ -1362,11 +1491,13 @@ function onPlayerStateChange(e) {
     _skipCount  = 0;
     _pedidoYtId = null;{# pedido carregou com sucesso #}
     agendarProximoCard();
+    if (_primeira) _furarFilaQueEsperava();{# 29/11/26: o ⚡ que esperava a TV tocar #}
+    if (_somDesistiu && _isMuted) { _somDesistiu = false; _tentarSomSozinho(); }
   }
 {# YT.PlayerState.BUFFERING = 3 — reinicia o detector (pode estar carregando)
- Se estamos carregando um pedido específico, mantém o timeout longo (8s) #}
+ Se estamos carregando um pedido específico, mantém o timeout longo (8s; 29/11/26: no modo leve 15 s e 8 s) #}
   if (e.data === 3) {
-    iniciarStallDetector(_pedidoYtId ? 8000 : 2500);
+    iniciarStallDetector(_prazoTrava(!!_pedidoYtId));
   }
 }
 
@@ -1386,19 +1517,21 @@ function onPlayerError(e) {
   console.warn('YT erro código:', e.data, '→ pulando...');
   clearTimeout(stallTimer);
   const _deQuem = _pedidoYtId;   // 🧹 06/11/26: a resposta do YouTube vale só pro pedido que estava abrindo
-  setTimeout(() => _pularVideo(_deQuem && _deQuem === _pedidoYtId ? e.data : 0), 600);
+  setTimeout(() => _pularVideo(_deQuem && _deQuem === _pedidoYtId ? e.data : 0, 1), 600);{# 29/11/26: 1 = o player respondeu #}
 }
 
 function iniciarStallDetector(delayMs) {
 {# Se após delayMs ainda não está tocando, vídeo está travado ou indisponível #}
   // Pedidos específicos usam timeout maior (8s) para dar tempo ao YouTube de carregar
-  const delay = delayMs || 2500;
+  const delay = delayMs || _prazoTrava(false);
   clearTimeout(stallTimer);
   stallTimer = setTimeout(() => {
     if (!player || _palcoAtivo || _pausaBar) return;{# 24/10/26 (revisão TV-2) / ⏸️ 25/10/26: parado de propósito #}
     const state = player.getPlayerState();
 {# -1=unstarted, 2=paused/indisponível, 5=cued — não começou a tocar #}
     if (state === -1 || state === 2 || state === 5) {
+{# 🔁 29/11/26: nunca tocou e sem toque: não é vídeo ruim #}
+      if (!_tocouAlguma && !_gestoEm && !_pedidoYtId) { _esperarToque(); return; }
       console.warn('Stall detectado (state=' + state + ', delay=' + delay + 'ms) → pulando...');
       _pularVideo();
     }
@@ -1418,9 +1551,10 @@ function _avisarFalha(id, tent, erro) {
 {# Pula para o próximo vídeo por erro/stall — NÃO conta como vídeo tocado
  (evita acionar slide de propaganda durante recuperação de erro)
  16/10/26 (TV-15): o pulo confere a FILA antes da biblioteca (pedido não espera mais 1 música inteira) #}
-function _pularVideo(erroYT) {
+function _pularVideo(erroYT, doPlayer) {
   clearTimeout(stallTimer);
   if (_palcoAtivo) return;{# 24/10/26 (revisão TV-2): no palco nada é "vídeo ruim"; o fim da cena segue a fila #}
+  _pulosErro++;{# 🔁 29/11/26 #}
   if (_pedidoYtId) {
 {# Stall num pedido específico — não marca nenhum vídeo da biblioteca como ruim #}
     console.warn('Pedido específico (' + _pedidoYtId + ') não carregou → segue a fila');{% if karaoke %}
@@ -1432,11 +1566,14 @@ function _pularVideo(erroYT) {
     _pedidoYtId = null;
     _tocandoPago = false;
     _tocandoPedido = false;
+    if (_pulosErro > PULOS_ERRO_MAX) { _pararPorErro(); return; }
     avancarFila({semSlide: true});
     return;
   }
-  _marcarVideoRuim();
+{# 29/11/26: "vídeo ruim" só com prova (o player respondeu, ou esta TV já tocou outros) #}
+  if (doPlayer || _tocouAlguma) _marcarVideoRuim();
   _skipCount++;
+  if (_pulosErro > PULOS_ERRO_MAX) { _pararPorErro(); return; }
   avancarFila({semSlide: true});
 }
 
@@ -1508,8 +1645,9 @@ async function avancarFila(opts) {
     if (_pausaBar) { _pausaPend = () => avancarFila(opts); return; }{# ⏸️ pausou enquanto o servidor respondia #}
   }
 
-{# TV muda não gasta pedido (16/10/26, TV-03): segue a biblioteca até alguém tocar na TV #}
-  if (pedidoMusica && _somLigado()) {
+{# TV muda não gasta pedido (16/10/26, TV-03): segue a biblioteca até alguém tocar na TV
+ 🔁 29/11/26: nem a que ainda não tocou nada ou vem de 2 falhas seguidas (_podePedido) #}
+  if (pedidoMusica && _podePedido()) {
     const p = pedidoMusica;
     pedidoMusica = null;
     esconderBadgeFila();
@@ -1550,7 +1688,7 @@ function _tocarPedido(p) {
     artista: `${p.tipo === 'flash' ? '⚡ ' : p.tipo === 'vip' ? '🚀 ' : ''}pedido por ${p.nome_cliente || 'alguém'}`,
   });
   esconderNowPlayingComDelay();
-  iniciarStallDetector(8000); // 8s para pedidos — YouTube demora mais que 2.5s para carregar{% if karaoke %}
+  iniciarStallDetector(_prazoTrava(true)); // 8s para pedidos — YouTube demora mais que 2.5s para carregar (modo leve: 15 s){% if karaoke %}
   // 🎤 09/11/26 (V2b): o palco é do PEDIDO, não do bar. Só o pedido de karaokê ('k') vira "AGORA NO PALCO"; o ⚡ e a
   // grátis ficam no "tocando agora" de sempre (e tiram o palco do cantor anterior)
   if (p.k) _karaokePalco(p);   // a coluna: "AGORA NO PALCO" + o nome grande + a música pequena
@@ -1878,7 +2016,7 @@ function _karaokePalco(p) {
 }
 function _karaokeCorte() {
   if (!document.body.classList.contains('karaoke')) return;   // o modo saiu (a TV recarrega): sem corte
-  if (!pedidoMusica || _tocandoPedido || _palcoAtivo || _pausaBar || overlayAtivo || !player || !_somLigado()) return;
+  if (!pedidoMusica || _tocandoPedido || _palcoAtivo || _pausaBar || overlayAtivo || !player || !_podePedido()) return;{# 29/11/26: só em TV que já tocou #}
   if (!pedidoMusica.k) return;   // 09/11/26 (V2b): só o cantor corta a rotação; o ⚡ e a grátis esperam o clipe acabar
   if (_consumidos.has(pedidoMusica.id)) return;
   clearTimeout(stallTimer);
@@ -2199,12 +2337,12 @@ const CHAM = {
   F6: ['{n} tá mandando na fila: 3ª hoje ⚡', 'Pela 3ª vez hoje: {n} ⚡'],
   F7: ['{n} garantiu a vez ⚡', 'Lugar marcado: {n} ⚡', '{n} cravou a próxima ⚡'],
   F8: ['Fila disputada! Agora é {n} ⚡', 'Raio atrás de raio: {n} ⚡'],
-  S0: ['🚀 Alguém pagou o super fura fila… quem será?', '🚀 Opa! Vem aí um super fura fila…'],
-  S1: ['🚀 Abre caminho: {n} pagou o super', '🚀 {n} passou na frente de todo mundo', '🚀 Lá vem {n}, de super fura fila'],
-  S2: ['🚀 Primeiro super fura fila da noite: {n}', '🚀 {n} estreou o super de hoje'],
-  S3: ['🚀 IIIIH, {n} de novo no super!', '🚀 Mas é {n} DE NOVO no super?!'],
-  S4: ['🚀 {x}º super fura fila da noite: {n}', '🚀 Abre caminho: {n} · {x}º super de hoje',
-    '🚀 {n} passou na frente de todo mundo · {x}º super'],
+  S0: ['🚀 Alguém pagou o Furar fila REI… quem será?', '🚀 Opa! Vem aí um Furar fila REI…'],
+  S1: ['🚀 Abre caminho: {n} pagou o REI', '🚀 {n} passou na frente de todo mundo', '🚀 Lá vem {n}, de Furar fila REI'],
+  S2: ['🚀 Primeiro Furar fila REI da noite: {n}', '🚀 {n} estreou o REI de hoje'],
+  S3: ['🚀 IIIIH, {n} de novo no REI!', '🚀 Mas é {n} DE NOVO no REI?!'],
+  S4: ['🚀 {x}º Furar fila REI da noite: {n}', '🚀 Abre caminho: {n} · {x}º REI de hoje',
+    '🚀 {n} passou na frente de todo mundo · {x}º REI'],
   S5: ['Foi {n}! Mistério resolvido 🚀'],
   N1: ['🔥 Casa cheia! {x} já pediram música', '🔥 Hoje tem {x} DJs no bar', '🔥 Casa cheia: {x} celulares já pediram'],
   N2: ['🎉 {x}ª música pedida da noite!', '🎵 Já são {x} músicas pedidas hoje!'],
@@ -2261,7 +2399,7 @@ function _chProx() {
     : c.f1 ? 'F4' : c.disp ? 'F8' : 'F2', n) + '\n' : '') + (c.fv ? '▶ vez garantida · ' : '▶ furou a fila · ') + m, 'ouro', 15000];
   {# 🚀 23/11/26: a PRÓXIMA do super: 1º da noite, a mesma pessoa de novo, ou o Nº da noite (pela hora do PIX) #}
   if (p.tipo === 'vip') return [(n ? _chTxt(_chSusp === p.id ? 'S5' : c.sn == 1 ? 'S2' : c.ns > 1 ? 'S3' : c.sn > 1 ? 'S4' : 'S1',
-    n, '', c.sn) + '\n' : '') + '▶ super fura fila · ' + m, 'super', 15000];
+    n, '', c.sn) + '\n' : '') + '▶ furar fila REI · ' + m, 'super', 15000];
   return [n ? _chTxt(c.p1 ? 'P4' : c.np == 2 ? 'P5' : c.np == 3 ? 'P6' : 'P1', n, m) : _chTxt('P3', '', m)];
 }
 function _chOutra(fr) {
@@ -2545,7 +2683,7 @@ const CANTO_CONVITE = {
   dedicatoria: 'Dedique a sua', chegada: 'Anuncie a sua turma', cantada: 'Manda a sua', salve: 'Manda um salve',
   gorjeta: 'Deixe a sua gorjeta', casamento: 'Coragem custa',{# casamento = o "Pedido de Namoro 💕" #}
   donate_bar: 'Faça um donate para o bar',   // 27/10/26
-  vip: 'Seja o próximo super',   // 🚀 23/11/26
+  vip: 'Seja o próximo REI',   // 🚀 23/11/26
 };
 function _pcCanto(tipo, ms) {
   const conv = CANTO_CONVITE[tipo], preco = PRECOS_CANTO && PRECOS_CANTO[tipo];
@@ -2564,6 +2702,7 @@ function _pcCanto(tipo, ms) {
  escala fica de uma cena pra outra (a TV é a mesma: o furar depois do parabéns não volta pra rajada cheia) #}
 const _fx = {P: [], raf: 0, quadros: 0, cx: null, W: 0, H: 0, escala: 1, ult: 0, dts: [], n: 0};
 function _fxLigar() {
+  if (_leve) return;{# 📦 29/11/26: leve = sem partículas #}
   const cv = document.getElementById('pc-fx'), pc = document.getElementById('palco');
   _fx.W = cv.width = pc.offsetWidth;
   _fx.H = cv.height = pc.offsetHeight;
@@ -2582,7 +2721,7 @@ function _fxN(n) { return Math.max(1, Math.round(n * _fx.escala)); }
 {# 24/10/26 (momentos no telão, visual): a partícula é "pt", nunca "p" (no tv.html o "p" é o pedido, e o v11 do v_S5
  confere cada campo dele contra o /api/status) #}
 function _fxPoe(pt) {
-  if (_fx.P.length < 900) _fx.P.push(Object.assign({vida: 1, dv: .012, g: .35, ar: .985, rot: 0, vr: 0, tam: 3.5}, pt));
+  if (!_leve && _fx.P.length < 900) _fx.P.push(Object.assign({vida: 1, dv: .012, g: .35, ar: .985, rot: 0, vr: 0, tam: 3.5}, pt));
 }
 function _fxEstoura(x, y, n, o) {
   o = o || {};
@@ -2762,6 +2901,9 @@ function _cenaBrinde(p, fim) {
   const mod = _modeloAplicar('brinde');
   const nome = _pcNome($('pcb-nome'), p.nome_cliente);
   if (!nome) { $('pcb-por').style.display = 'none'; $('pcb-nome').style.display = 'none'; }
+  const com = String(p.para || '').trim();
+  if (com) { _pcNome($('pcb-com'), (nome ? 'brinda com ' : 'brinde com ') + com, .9, 34); $('pcb-tremor').classList.add('pcb-com-on'); }
+  else $('pcb-com').style.display = 'none';
   $('pcb-msg').textContent = String(p.mensagem || '').trim();
   _pcAjusta();
   _pcClasse(0, $('palco'), 'pc-zoom7');
@@ -2785,6 +2927,7 @@ function _cenaBrinde(p, fim) {
   _pcClasse(3500, $('pcb-nome'), 'pc-bate');
   _pcFase('brinde:nome', 3500);
   _palcoPasso(3550, () => _fxEstoura(_fx.W / 2, _fx.H * .64, _fxN(140), {cores: mod.bc || ['#fbbf24', '#fff'], vmin: 3, vmax: 13}));
+  _pcClasse(3850, $('pcb-com'), 'pc-sobe');
   _pcClasse(4200, $('pcb-msg'), 'pc-sobe');
   _pcCanto('brinde', 4600);
   _pcLivraCanto($('pcb-msg'));   // revisão F2: o recado de 80 letras não entra embaixo do convite do canto
@@ -2831,7 +2974,7 @@ function _vinhetaFurar(p, depois) {
     sm.textContent = (m.artista ? m.artista + ' · ' : '') + 'tocando agora';
     mu.append(sm);
   }
-  if (sup) { $('pcf-rotulo').textContent = '🚀 super fura fila 🚀'; $('pcf-frase').textContent = c.sn ? c.sn + 'º super da noite' : 'passou na frente de todo mundo'; }
+  if (sup) { $('pcf-rotulo').textContent = '🚀 furar fila REI 🚀'; $('pcf-frase').textContent = c.sn ? c.sn + 'º REI da noite' : 'passou na frente de todo mundo'; }
   else if (c.fv) $('pcf-rotulo').textContent = '⚡ vez garantida ⚡'; else $('pcf-frase').textContent = _chVez('F3');{# 📺 18/11/26 (chamadas, pacote 1): 3ª linha em rodízio; ninguém esperava = ninguém furou #}
   _pcAjusta();
   _pcClasse(0, $('palco'), 'pc-zoom4');
@@ -3207,6 +3350,7 @@ function _limparConfetes() {
   document.querySelectorAll('.confete').forEach(e => e.remove());
 }
 function lancarConfetes(corPrincipal) {
+  if (_leve) return;{# 📦 29/11/26: leve = sem confete #}
   const cores = [corPrincipal,'#f97316','#22c55e','#3b82f6','#eab308','#fff','#ec4899','#a855f7'];
   // 20/10/26 modo fundo: o confete cai só à esquerda da janela do clipe (nada na frente do player do YouTube)
   const _jan = document.body.classList.contains('modo-fundo') ? document.getElementById('player-wrap').getBoundingClientRect().left - 24 : 0;
@@ -3537,7 +3681,8 @@ document.addEventListener('mousemove', e => {
 {# ── Init ────────────────────────────────────────────────────────────────────── #}
 window._canalAtual = CANAL_KEY;
 window._canalServUltimo = CANAL_KEY;{# 29/10/26: o canal do bar no servidor (a TV de teste não mexe nele) #}
-setInterval(pollStatus, 2500);{# 2.5s — mais responsivo para pedidos VIP e fila #}
+setInterval(pollStatus, _leve ? 4000 : 2500);{# 2.5s — mais responsivo para pedidos VIP e fila (29/11/26: 4 s no modo leve) #}
+setTimeout(_leveMedir, 6000);
 
 {# Já foi ligada neste aparelho (recarga, queda de luz): nada de botão grande; só o aviso pequeno #}
 if (_jaLigou) {
@@ -3545,6 +3690,8 @@ if (_jaLigou) {
   document.getElementById('sem-som').classList.add('show');
 }
 </script>
+{# 🎵 29/11/26 (leva29, pedidos): música junto, "de → pra" e o parabéns por tema, à parte (teto de peso da TV) #}
+<script src="/static/pubshow/tv_pedidos.js?v=29nov1"></script>
 {% if fundo_clipes %}
 <script>
 // 20/10/26 — modo fundo: os vídeos de esporte do bucket (Pexels), mudos, um atrás do outro em ordem sorteada.

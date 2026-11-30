@@ -30,6 +30,7 @@ from pubshow_db import FUNDADOR_VAGAS, FUNDADOR_MESES   # Lote D B (16/10/26): a
 from pubshow_db import SHOWS_FORA   # 17/10/26: o grupo Shows saiu (o admin não recria vídeo nessas categorias)
 import pubshow_estilo   # "aqui só toca rock" com o YouTube livre: estilo pelo ARTISTA (17/10/26)
 import pubshow_karaoke as _K   # 🎤 29/10/26: modo karaokê (funções puras: busca, nome, ranking, bloco da TV)
+import pubshow_parabens_temas as _PT   # 🎂 29/11/26: os temas do parabéns (as fichas num lugar só: clipe, trecho, frases)
 import sqlite3                 # 🎤 29/10/26: OperationalError (banco sem as colunas do karaokê = a consulta de sempre)
 try:   # Lote C (16/10/26): pagamento Efí (split e, desde 17/10/26, a ponte). Só é CHAMADO pros bares de PUBSHOW_EFI_BARES
     import pubshow_pay
@@ -340,7 +341,7 @@ PLANO = {
     'features': ['TV com clipes a noite toda, todos os estilos',
                  'Pedir música é grátis pelo QR, sem app',
                  'Todos os momentos pagos no PIX (parabéns, recado, chamar o garçom…)',
-                 'Donate para o bar: o cliente doa e o valor é do bar',
+                 # 💰 29/11/26: o "Donate para o bar" saiu daqui (saiu do celular, do painel e do site)
                  'OK do gerente pra cantada',
                  'Promoção relâmpago na TV',
                  '1 propaganda do bar na TV (texto ou imagem)',
@@ -415,7 +416,10 @@ _SLIDES_DIR = os.path.join(
 
 GORJETA_VALORES = (5.0, 10.0, 20.0, 50.0)   # opções de gorjeta no celular do cliente
 TIPOS_SEMPRE_GRATIS = ('musica', 'musica_especifica', 'musica_externa')   # nunca cobrados, mesmo com precos_custom (YouTube incluído — 12/09/26, Garage tinha 0,50)
-TIPOS_OCULTOS = ('gorjeta', 'pular_espera', 'casamento', 'chegada')   # existem no banco/TV, mas o cliente não vê (11/09/26). 🚀 23/11/26: o 'vip' saiu daqui (virou o Super fura fila)
+# 💰 29/11/26 (Diogo: "menos é mais"): o 🙏 Donate para o bar saiu do celular, do painel, da TV e do site, igual à gorjeta.
+# O pedido de donate já criado/pago segue conciliando, no repasse, no admin e no histórico (o tipo continua no TIPOS_PEDIDO)
+TIPOS_OCULTOS = ('gorjeta', 'pular_espera', 'casamento', 'chegada', 'donate_bar')   # existem no banco/TV, mas o cliente não vê (11/09/26). 🚀 23/11/26: o 'vip' saiu daqui (virou o Super fura fila)
+MSG_DONATE_FORA = 'O donate não está mais disponível. Pede uma música ou um momento na TV. 🎵'   # 💰 29/11/26: o POST velho de donate/gorjeta
 # 15/11/26 (Diogo): o Pedido de namoro ('casamento') saiu do celular e do painel; o 🙋 Ei, garçom! entrou no lugar. O
 # pedido antigo já pago continua passando na TV (a TV e o /api/status ainda conhecem o tipo)
 # 09/11/26 (Diogo: "remove o pular espera"): o ⏩ sai do celular, do painel e do site. O pedido ⏩ que já existe continua
@@ -440,7 +444,7 @@ TIPOS_PEDIDO = {
     # ponte = PRECO_PULAR_EFI + R$ 1 do app; split = R$ 2 + a taxa do split (PUBSHOW_CONV_CENT=0 → R$ 2).
     # Não conta como a grátis: a próxima grátis segue contando da última GRÁTIS (quem pagou não perde a vez dela).
     'pular_espera':     {'nome': 'Pular a espera',         'emoji': '⏩', 'preco': 2.00,  'cor': '#14b8a6'},
-    'vip':              {'nome': 'Super fura fila',        'emoji': '🚀', 'preco': 10.00, 'cor': '#8b5cf6'},   # 🚀 23/11/26: era o "Tocar AGORA" oculto; toca logo depois da música atual, na frente de todo ⚡ (nunca 👑: é o do Rei da noite). Cobra o total fixo (PRECO_TOTAL_FIXO, R$ 8,90): este preço é só o catálogo
+    'vip':              {'nome': 'Furar fila REI',         'emoji': '🚀', 'preco': 10.00, 'cor': '#8b5cf6'},   # 🚀 23/11/26: era o "Tocar AGORA" oculto; toca logo depois da música atual, na frente de todo ⚡ (nunca 👑: é o do Rei da noite). Cobra o total fixo (PRECO_TOTAL_FIXO, R$ 8,90): este preço é só o catálogo
     'parabens':         {'nome': 'Parabéns! 🎂',           'emoji': '🎂', 'preco': 15.00, 'cor': '#ec4899'},
     'dedicatoria':      {'nome': 'Dedicatória ❤️',        'emoji': '💌', 'preco': 10.00, 'cor': '#ef4444'},
     'brinde':           {'nome': 'Brinde Geral! 🍻',       'emoji': '🍻', 'preco': 5.00,  'cor': '#22c55e'},
@@ -527,7 +531,11 @@ def _piso_do_bar(b):
 def _taxa_pix_bar(b, tipo='flash'):
     """O R$ 1 do app que o CLIENTE paga a mais no PIX deste bar (junção 17/10/26): split = a do pubshow_pay
     (PUBSHOW_CONV_CENT; a produção usa 0 = o cliente paga só o item); Asaas ou ponte Efí = PIX_TAXA_CONVENIENCIA;
-    PIX manual / sem gateway = 0. Caminho único (21/10/26): o mesmo desenho do master; só a ROTA mudou."""
+    PIX manual / sem gateway = 0. Caminho único (21/10/26): o mesmo desenho do master; só a ROTA mudou.
+    💰 29/11/26: no bar COM plano não existe o R$ 1 por cima: o cliente paga o preço da tabela (o total) e o plano divide
+    (sem isso a música de R$ 1 do FREE daria item R$ 0 na ponte). O bar sem plano segue igual."""
+    if _nivel_do_bar(b):
+        return 0.0
     if _efi_para(b):
         return pubshow_pay.conv_cent_para(tipo) / 100
     return PIX_TAXA_CONVENIENCIA if _gateway_ativo(b) else 0.0
@@ -565,14 +573,18 @@ def _regra_app_env():
 # mensalidade. NULL = a regra de antes, igualzinha (_regra_app_env). A chave de emergência (PUBSHOW_APP_PCT=0 e
 # PUBSHOW_APP_MIN=0) fica ACIMA do plano, em todo bar. Marcar o nível nunca mexe no plano_cent nem na assinatura.
 # mensal_cent None = o plano_cent do bar (R$ 79,90 hoje); o VIP de bar NOVO é R$ 149 (o Garage é VIP pagando R$ 79,90).
+# 💰 29/11/26 (Diogo, itens 5 e 7): REGRA ÚNICA por plano, em TODO pedido pago (música, ⚡, 🚀, momentos, 🎤 karaokê,
+# 🙋 garçom, o que sobrou de donate/gorjeta): o app fica com app_pct% do TOTAL e o bar com o resto, sem mínimo e sem
+# exceção por tipo (acabou o "metade/metade" do ⏩, do 🎤 e do 🙋 e o "fora do plano" do donate). O nome ao público vem
+# daqui (nome): FREE (chave 'zero' no banco), Inicial ('basico') e Premium ('vip'). Era Zero 80 / Básico 35 / VIP 20.
+# O bar SEM plano (NULL) segue a regra de antes, igualzinha (env + mínimo R$ 1 + as exceções por tipo).
 NIVEIS = {
-    'zero':   {'nome': 'Zero',   'emoji': '⚪', 'app_pct': 80, 'mensal_cent': 0},
-    'basico': {'nome': 'Básico', 'emoji': '🍺', 'app_pct': 35, 'mensal_cent': None},
-    'vip':    {'nome': 'VIP',    'emoji': '⭐', 'app_pct': 20, 'mensal_cent': 14900},
+    'zero':   {'nome': 'FREE',    'emoji': '⚪', 'app_pct': 80, 'mensal_cent': 0},
+    'basico': {'nome': 'Inicial', 'emoji': '🍺', 'app_pct': 40, 'mensal_cent': None},
+    'vip':    {'nome': 'Premium', 'emoji': '⭐', 'app_pct': 25, 'mensal_cent': 14900},
 }
 NIVEIS_ORDEM = ('zero', 'basico', 'vip')
-# Divisão FIXA, igual nos 3 planos e na regra de antes: o 🙋 (GARCOM_BAR_CENT) e o ⏩ (metade/metade: é a música do Zero).
-# O karaokê (1,95 + 1,95) sai das constantes do _K na cobrança. Gorjeta e Donate para o bar: a regra de antes (a env)
+# Só no bar SEM plano (a regra de antes): o 🙋 (GARCOM_BAR_CENT), o karaokê (as constantes do _K) e a gorjeta/donate na env
 TIPOS_METADE = ('pular_espera',)
 TIPOS_FORA_DO_PLANO = TIPOS_EQUIPE + ('donate_bar',)
 MSG_MUSICA_PAGA = '🎵 Aqui cada música é {preco} no PIX. Escolhe a música e toca em "🎵 Escolher a música".'
@@ -618,7 +630,7 @@ def _regra_app(b=None):
         return pct, minimo
     n = _nivel_do_bar(b)
     if n:
-        return Decimal(NIVEIS[n]['app_pct']), minimo
+        return Decimal(NIVEIS[n]['app_pct']), Decimal(0)   # 💰 29/11/26: o % puro do plano, sem o mínimo de R$ 1
     return pct, minimo
 
 
@@ -635,19 +647,19 @@ def nivel_txt(b):
 
 
 def nivel_curto(b):
-    """'⚪ Zero' | '🍺 Básico' | '⭐ VIP' | 'regra antiga' (a lista do saas-admin)."""
+    """'⚪ FREE' | '🍺 Inicial' | '⭐ Premium' | 'regra antiga' (a lista do saas-admin)."""
     n = _nivel_do_bar(b)
     return f"{NIVEIS[n]['emoji']} {NIVEIS[n]['nome']}" if n else 'regra antiga'
 
 
 def planos_regra_txt():
-    """O site: '80% no Zero, 35% no Básico e 20% no VIP (no mínimo R$ 1)'; '' na emergência (o app não fica com nada)."""
+    """O site: '80% no FREE, 40% no Inicial e 25% no Premium'; '' na emergência (o app não fica com nada)."""
     if _emergencia_app():
         return ''
     _pct, minimo = _regra_app_env()
     p = (', '.join(f"{NIVEIS[k]['app_pct']}% no {NIVEIS[k]['nome']}" for k in NIVEIS_ORDEM[:-1])
          + f" e {NIVEIS[NIVEIS_ORDEM[-1]]['app_pct']}% no {NIVEIS[NIVEIS_ORDEM[-1]]['nome']}")
-    return p + (f' (no mínimo {_reais_curto(float(minimo))})' if minimo > 0 else '')
+    return p   # 💰 29/11/26: no plano não tem mínimo (o % puro; _regra_app)
 
 
 def planos_site():
@@ -676,7 +688,7 @@ def _pubshow_planos_site_global():
 def musica_zero_txt():
     """'R$ 2': o que a música custa pro cliente no Zero de um bar NOVO, pro site (landing, FAQ, llms.txt e home). Ponte =
     PRECO_PULAR_EFI + a taxa do PIX; o split da produção = R$ 2 + PUBSHOW_CONV_CENT=0. O celular e a TV leem o DO BAR."""
-    return _reais_curto(PRECO_PULAR_EFI + PIX_TAXA_CONVENIENCIA)
+    return _reais_curto(MUSICA_FREE_TOTAL)   # 💰 29/11/26: R$ 1 (o bar com plano não tem taxa por cima)
 
 
 @pubshow_bp.app_template_global('pubshow_musica_zero')
@@ -697,13 +709,16 @@ def _pubshow_planos_no_site_global():
 
 
 def _nivel_cadastro():
-    """💎 23/11/26 (conserto da revisão): o bar que se cadastra pelo site nasce no plano que o site vendeu. Com os 3 planos
+    """💰 30/11/26 (pente fino, decisões do Diogo de 29/11: "o pagamento sempre será pelo Efí" e "o plano é escolha
+    do dono"): o bar novo do site nasce SEM plano (NULL), na Efí ou fora dela. Fora da Efí ele nascia no Inicial, e plano
+    no Asaas é o que o admin já recusa. O plano entra pelo admin (definir_nivel) até o site ter a escolha (próxima leva).
+    Antes: 💎 23/11/26 (conserto da revisão): o bar que se cadastra pelo site nasce no plano que o site vendeu. Com os 3 planos
     no site (planos_no_site) = o Básico (app 35%, mensalidade = o plano_cent do dia, 7 dias grátis). Sem eles (sem PIX
     automático, chave de emergência, site do modelo novo) ou com todo bar novo nascendo na Efí (PUBSHOW_EFI_BARES='*': a
     mensalidade sai dos momentos) = NULL, a regra única que o site mostrou. Os bares de antes continuam NULL. Erro = NULL
     (nunca trava o cadastro)."""
     try:
-        return 'basico' if (planos_no_site() and not _efi_cadastro_novo()) else None
+        return None   # 💰 30/11/26 (pente fino): plano só com Efí; a escolha do plano no cadastro é da próxima leva
     except Exception as ex:
         log.warning('[PUBSHOW] 💎 plano do cadastro: %s', ex)
         return None
@@ -727,9 +742,11 @@ def _planos_custa_txt(preco):
     do app só fora da chave de emergência (com ela o app não fica com nada)."""
     p = {x['chave']: x for x in planos_site()}
     pct = (lambda k: '' if _emergencia_app() else f", o app fica com {p[k]['app_pct']}% de cada momento")
-    return (f"{preco} por mês no Básico{pct('basico')}. VIP: {_reais_curto(p['vip']['mensal_cent'] / 100)} por mês"
-            f"{pct('vip')}. Zero: sem mensalidade{pct('zero')}, e a música custa {musica_zero_txt()} pro cliente. "
-            'Tudo incluso nos 3. No Básico e no VIP, 7 dias grátis, sem cartão.')
+    # 💰 29/11/26: os nomes ao público (FREE, Inicial, Premium) vêm do NIVEIS, como os %
+    nz, nb, nv = (p[k]['nome'] for k in ('zero', 'basico', 'vip'))
+    return (f"{preco} por mês no {nb}{pct('basico')}. {nv}: {_reais_curto(p['vip']['mensal_cent'] / 100)} por mês"
+            f"{pct('vip')}. {nz}: sem mensalidade{pct('zero')}, e a música custa {musica_zero_txt()} pro cliente. "
+            f'Tudo incluso nos 3. No {nb} e no {nv}, 7 dias grátis, sem cartão.')
 
 
 def divisao_app(total, b=None):
@@ -740,7 +757,12 @@ def divisao_app(total, b=None):
     pct, minimo = _regra_app(b)   # 💎 23/11/26: o % do plano do bar (sem bar/sem nível = a env)
     t = max(0, int(round(float(total or 0) * 100)))
     app = int((Decimal(t) * pct / 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
-    app = min(max(app, int(minimo * 100)), max(0, t - 100))
+    if _nivel_do_bar(b):
+        # 💰 29/11/26: no plano, o % puro (a música de R$ 1 do FREE = R$ 0,80 + R$ 0,20). O bar fica com pelo menos 1
+        # centavo (o split da Efí não aceita a parte do bar zerada)
+        app = min(app, max(0, t - 1))
+    else:
+        app = min(max(app, int(minimo * 100)), max(0, t - 100))
     return (t - app) / 100, app / 100
 
 
@@ -758,11 +780,13 @@ def divisao_do_tipo(tipo, total, b=None):
     FIXA, GARCOM_BAR_CENT pro bar e o resto pro app (a regra geral daria R$ 1 pro bar e R$ 0,40 pro app). A chave de
     emergência (PUBSHOW_APP_PCT=0 e PUBSHOW_APP_MIN=0: o app não fica com nada) vale pra ele também. Todo o resto:
     divisao_app. bar + app == total, em centavos."""
-    # 💎 23/11/26 (planos): b = o bar (o % do plano dele). A emergência vale pra todo tipo e todo plano; o 🙋 e o ⏩ são
-    # fixos (iguais nos 3 planos); gorjeta e Donate para o bar ficam na regra de antes (a env, sem o plano)
+    # 💎 23/11/26 (planos): b = o bar (o % do plano dele). A emergência vale pra todo tipo e todo plano. 💰 29/11/26: no bar
+    # com plano, regra única (o % do plano em todo tipo); o que vem depois só vale pro bar SEM plano (NULL, a regra de antes)
     t = max(0, int(round(float(total or 0) * 100)))
     if _emergencia_app():
         return t / 100, 0.0
+    if _nivel_do_bar(b):
+        return divisao_app(total, b)   # 💰 29/11/26: regra única do plano, todo tipo (🙋, ⏩, 🎤, donate e gorjeta também)
     if tipo == 'garcom':
         bar = min(GARCOM_BAR_CENT, t)
         return bar / 100, (t - bar) / 100
@@ -788,9 +812,10 @@ def divisao_txt(total, tipo=None, b=None):
     bar, app = divisao_do_tipo(tipo, total, b)   # 💎 23/11/26: o plano do bar
     if app <= 0:
         return '100% pro bar'
-    if tipo == 'garcom' or (tipo in TIPOS_METADE and _nivel_do_bar(b)):
+    _nv = _nivel_do_bar(b)
+    if tipo == 'garcom' and not _nv:
         return f'{_reais_curto(bar)} pro bar · {_reais_curto(app)} do app'
-    pct, minimo = _regra_app(None if tipo in TIPOS_FORA_DO_PLANO else b)
+    pct, minimo = _regra_app(b if (_nv or tipo not in TIPOS_FORA_DO_PLANO) else None)   # 💰 29/11/26: plano = todo tipo
     # 💎 23/11/26 (conserto da revisão): o % só quando ele é o que se cobra. Quando vale o mínimo do app OU o teto (o bar
     # fica com no mínimo R$ 1) cortou a parte do app (Zero, R$ 4: o app fica com R$ 3 = 75%, não 80%), diz em reais
     _a, _t = int(round(app * 100)), max(0, int(round(float(total or 0) * 100)))
@@ -860,7 +885,13 @@ def _preco_garcom(b):
 # (_preco_total_fixo). Vale na ponte Efí (o Garage), no split, no Asaas e no PIX manual, com qualquer env de taxa, e passa
 # por cima do preço salvo do bar (precos_custom). O TIPOS_PEDIDO fica como catálogo (os preços de antes). ⚡ furar comum
 # (R$ 5), namoro, 🙋, gorjeta e donates não mudam. O 👑 vip (oculto; vira o 🚀 Super fura fila) já nasce a R$ 8,90
-PRECO_TOTAL_FIXO = {'parabens': 8.90, 'dedicatoria': 7.90, 'brinde': 5.90, 'cantada': 5.90, 'salve': 5.90, 'vip': 8.90}
+# 💰 29/11/26 (Diogo, item 7): a tabela nova, o TOTAL que o cliente paga. O ⚡ furar comum entrou na tabela (5,90): o
+# painel grava todo campo de preço, então o salvo de antes (R$ 4 + R$ 1 = R$ 5) prenderia o bar no preço velho. O 🎤
+# karaokê (4,90) mora no pubshow_karaoke (PIX_TOTAL_CENT) e a música do FREE (1,00) em MUSICA_FREE_TOTAL
+# 💰 29/11/26 ~21h (Diogo): "O fura fila precisa ser 4,90, não 5,90". O ⚡ comum = R$ 4,90 no total (o 🚀 segue 9,90)
+PRECO_TOTAL_FIXO = {'parabens': 9.90, 'vip': 9.90, 'dedicatoria': 8.90, 'brinde': 7.90, 'cantada': 6.90, 'salve': 6.90,
+                    'flash': 4.90}
+MUSICA_FREE_TOTAL = 1.00   # 💰 29/11/26: escolher a música no Plano FREE (o ⏩ pular_espera), o total do PIX
 
 
 def _preco_total_fixo(b, k):
@@ -908,9 +939,23 @@ def _karaoke_com_valor(txt, cent):
     return (txt or '').replace(_K.PRECO_TXT, _karaoke_txt_cent(cent))
 
 
-def _karaoke_bar_txt(cent):
-    """🎤 23/11/26: a parte do bar de uma vez paga de `cent` centavos, na proporção de hoje (metade): 390 → 'R$ 1,95'."""
-    return _karaoke_txt_cent(int(round(int(cent) * _K.PIX_BAR_CENT / _K.PIX_TOTAL_CENT)))
+def _karaoke_partes_cent(b, cent):
+    """💰 29/11/26: (bar, app) em centavos de uma vez paga de `cent` centavos. Bar com plano = a regra única do plano
+    (divisao_do_tipo); bar sem plano = a proporção de sempre das constantes do _K (metade), meio centavo pra cima pro bar
+    (o mesmo ROUND do SQL da TV)."""
+    cent = int(cent)
+    if _nivel_do_bar(b):
+        bar, app = divisao_do_tipo('karaoke', cent / 100, b)
+        bc = int(round(bar * 100))
+        return bc, cent - bc
+    bc = int((Decimal(cent) * _K.PIX_BAR_CENT / _K.PIX_TOTAL_CENT).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    return bc, cent - bc
+
+
+def _karaoke_bar_txt(cent, b=None):
+    """🎤 23/11/26: a parte do bar de uma vez paga de `cent` centavos: 490 → 'R$ 2,45' sem plano; 💰 29/11/26: no plano,
+    o % do plano DESTE bar (b)."""
+    return _karaoke_txt_cent(_karaoke_partes_cent(b, cent)[0])
 
 
 def _karaoke_cent_tela(pix_pendente):
@@ -982,15 +1027,13 @@ def plano_frase_txt(b):
     if not n:
         return ''
     mus = _musica_paga(b)
+    itens = 'momentos, furar a fila, karaokê, 🙋 garçom' + (' e a música' if mus else '')
     if _emergencia_app():
-        itens = 'os momentos, a música e o 🙋 garçom' if mus else 'os momentos e o 🙋 garçom'
-        return f'Hoje o app não fica com nada: {itens} são 100% pro bar (o karaokê segue metade pro bar, metade pro app).'
-    pct, minimo = _regra_app(b)
+        return f'Hoje o app não fica com nada: tudo é 100% pro bar ({itens}).'
+    # 💰 29/11/26: regra única do plano, sem mínimo e sem exceção por tipo (o % do MESMO lugar que cobra)
+    pct, _minimo = _regra_app(b)
     p, q = (f'{float(x):g}'.replace('.', ',') for x in (pct, 100 - pct))
-    mins = ([f'{_reais_curto(float(minimo))} pro app'] if minimo > 0 else []) + ['R$ 1 pro bar']
-    fixos = 'A música, o karaokê e o 🙋 garçom' if mus else 'O karaokê e o 🙋 garçom'
-    return (f'De cada momento, o app fica com {p}% e o bar com {q}% (no mínimo ' + ' e '.join(mins) + f'). '
-            f'{fixos}: metade pro bar, metade pro app.')
+    return f'De cada pedido pago, o app fica com {p}% e o bar com {q}%. Vale pra tudo: {itens}.'
 
 # Tetos anti-flood (15/10/26). SEM trava por IP (decisão 11/09/26: no Wi-Fi do bar todo mundo tem o
 # mesmo IP) — por bar e por client_id do celular. "Aberto" = aguardando_pix recente.
@@ -2890,7 +2933,9 @@ def _precos_do_bar(b):
             if _ponte:
                 t['preco'] = PRECO_PULAR_EFI
             if _nivel_do_bar(b) == 'zero':
-                t.update(nome='Escolher a música', emoji='🎵')   # 💎 23/11/26: no Zero o ⏩ é a música de R$ 2
+                t.update(nome='Escolher a música', emoji='🎵')   # 💎 23/11/26: no FREE o ⏩ é a música
+                # 💰 29/11/26: R$ 1,00 no total (no plano não tem taxa por cima: _taxa_pix_bar = 0)
+                t['preco'] = round(MUSICA_FREE_TOTAL - _taxa_pix_bar(b, 'pular_espera'), 2)
             tipos[k] = t
             continue
         if k == 'garcom':
@@ -3105,11 +3150,11 @@ def _super_teto(b, cid='', conn=None, curto=False):
     if cel >= SUPER_MAX_CEL:
         if curto:
             return 'o teu ainda não tocou: 1 por vez'
-        txt = '🚀 Teu super fura fila ainda não tocou. Espera ele tocar pra pedir outro'
+        txt = '🚀 Teu Furar fila REI ainda não tocou. Espera ele tocar pra pedir outro'   # 💰 29/11/26: o nome novo
     elif bar >= SUPER_MAX_BAR:
         if curto:
             return f'já tem {SUPER_MAX_BAR} esperando: tenta daqui a pouco'
-        txt = f'🚀 Já tem {SUPER_MAX_BAR} super fura fila esperando a vez. Tenta daqui a pouco'
+        txt = f'🚀 Já tem {SUPER_MAX_BAR} Furar fila REI esperando a vez. Tenta daqui a pouco'
     else:
         return ''
     try:
@@ -3846,8 +3891,9 @@ def _site_faq(taxa_txt: str, modelo_novo: bool, fundador: str = '') -> list:
                                'pelo QR Code, sem baixar app, e o clipe entra na fila da TV.'),
         # 💎 23/11/26 (planos): os 3 planos, com os números do código. Nunca "grátis" enganoso: no Zero a música é paga
         # (só com o PIX automático ligado e o app com parte: taxa_txt; senão, as respostas de antes)
-        ('Pedir música é pago?', ('No Básico e no VIP, não: música é grátis, escolhida na lista do bar ou buscada entre '
-                                  'todas as músicas do estilo (se o bar liberar). No Zero, que não tem mensalidade, cada '
+        ('Pedir música é pago?', (f"No {NIVEIS['basico']['nome']} e no {NIVEIS['vip']['nome']}, não: música é grátis, "
+                                  'escolhida na lista do bar ou buscada entre todas as músicas do estilo (se o bar '
+                                  f"liberar). No {NIVEIS['zero']['nome']}, que não tem mensalidade, cada "
                                   f'música custa {musica_zero_txt()} pro cliente no PIX. Os momentos na TV são pagos nos 3.')
                                  if taxa_txt else musica),
         ('Quanto custa pro bar?', _planos_custa_txt(preco) if taxa_txt else
@@ -3857,19 +3903,16 @@ def _site_faq(taxa_txt: str, modelo_novo: bool, fundador: str = '') -> list:
                                         'pelo celular. A cantada sempre espera o seu OK.'),
         ('E se ninguém pedir música?', 'A TV segue tocando clipes do estilo da casa, sozinha.'),
         ('Como eu acompanho o dinheiro?',
-         'No painel você vê, a qualquer hora, quanto os momentos e os donates renderam pro bar. Dúvida sobre '
+         'No painel você vê, a qualquer hora, quanto os momentos renderam pro bar. Dúvida sobre '
          'como o dinheiro chega até o bar? Chama a gente no WhatsApp antes de assinar.'),
-        # 27/10/26 (D5): a gorjeta virou o Donate para o bar (dinheiro da casa)
-        ('E o Donate para o bar?', 'O cliente escolhe R$ ' + ', '.join(f'{v:g}' for v in DONATE_VALORES['donate_bar'][:-1])
-                                   + f' ou {DONATE_VALORES["donate_bar"][-1]:g} e o valor é do bar, como um '
-                                   'momento.' + (f' Do total, o app fica com {app_regra_txt()}.' if taxa_txt else '')),   # 💎 23/11/26: o donate fica na regra de antes
+        # 💰 29/11/26 (Diogo: "menos é mais"): o Donate para o bar saiu do celular, do painel e do site (o FAQ dele também)
     ]
     if taxa_txt:
         # Lote D B (16/10/26): nunca "taxa de serviço" (no bar isso é o 10% do garçom). 27/10/26 (D2): os 20% do app
         # 💎 23/11/26 (planos): depende do plano; karaokê e 🙋 garçom são metade/metade nos 3
         faq.append(('Quanto fica com o app?', f'Depende do plano. Do total que o cliente paga no PIX, o app fica com '
-                                              f'{taxa_txt}; o resto é do bar. Karaokê e chamar o garçom: metade '
-                                              'pro bar, metade pro app. O cliente vê o total antes de pagar.'))
+                                              f'{taxa_txt}; o resto é do bar. Vale pra todo pedido pago, inclusive '
+                                              'karaokê e chamar o garçom. O cliente vê o total antes de pagar.'))   # 💰 29/11/26
     faq += [
         ('O que preciso ter no bar?', instalar),
         ('Funciona em qualquer cidade?', 'Sim. Funciona pela internet em todo o Brasil, e o suporte é pelo WhatsApp.'),
@@ -3930,8 +3973,9 @@ def index():
                          'sem baixar app, e paga no PIX só pelos momentos na TV, como parabéns e chamar o garçom.')
                         if (modelo_novo or not taxa_txt) else   # 💎 23/11/26 (planos): no Zero a música é paga
                         ('Jukebox digital para bar: a TV do bar vira jukebox, o cliente pede música pelo QR Code, '
-                         'sem baixar app (grátis nos planos Básico e VIP), e paga no PIX pelos momentos na TV, como '
-                         'parabéns e chamar o garçom. 3 planos: Zero, Básico e VIP.'),
+                         f"sem baixar app (grátis nos planos {NIVEIS['basico']['nome']} e {NIVEIS['vip']['nome']}), e "
+                         'paga no PIX pelos momentos na TV, como parabéns e chamar o garçom. 3 planos: '
+                         + ', '.join(NIVEIS[k]['nome'] for k in NIVEIS_ORDEM[:-1]) + f" e {NIVEIS['vip']['nome']}."),
          'offers': {'@type': 'Offer', 'price': preco_str, 'priceCurrency': 'BRL',
                     'url': 'https://www.4kitem.com.br/pubshow/#preco',
                     'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': preco_str,
@@ -4604,6 +4648,9 @@ def _pix_pendente_de_pedido(b, row, precos_bar):
         'tipo_emoji': t.get('emoji', '🎵'),
         'tipo':       row.get('tipo'),
         'via_asaas':  via_asaas or bool(row.get('efi_txid')),   # ponte Efí também confirma sozinha (sem "Já paguei")
+        # 🎵 29/11/26 (leva29): a música que vai junto e o tema do 🎂 (a tela do PIX conta o que vem depois)
+        'musica_tit': _yt_titulo_limpo(row.get('musica_tit') or '') if row.get('musica_yt') else '',
+        'parab_tema': (_PT.ficha(row.get('parab_tema')) or {}).get('nome', ''),
     }
 
 
@@ -4701,6 +4748,17 @@ def jukebox(token, pix_id=None):
             if tipo == 'garcom':
                 nome_cliente = _mesa_garcom(request.form.get('nome_cliente', ''))   # 🙋 15/11/26: a MESA vai no nome
             mensagem      = _sem_invisiveis(request.form.get('mensagem', '')).strip()[:RECADO_MAX]   # 16/11/26 (L2): 80 → 60
+            # 🎵 29/11/26 (leva29): 💌 🍻 😏 = "pra quem" + texto de até 80 letras; a música que vai junto (opcional, 🎂 💌 🍻
+            # 😏 📣); o tema do 🎂 (sem tema = a cena de antes: página aberta antes da subida)
+            para_quem = ''
+            if tipo in TIPOS_DE_PARA:
+                mensagem  = _sem_invisiveis(request.form.get('mensagem', '')).strip()[:DE_PARA_TEXTO_MAX]
+                para_quem = _nome_tv(_sem_invisiveis(request.form.get('para_quem', '')))
+            _mm_yt  = (request.form.get('musica_yt') or '').strip() if tipo in TIPOS_COM_MUSICA else ''
+            _mm_tit = _sem_invisiveis(request.form.get('musica_tit', '')).strip()[:80] if _mm_yt else ''
+            _ptema  = _parab_tema_ok(request.form.get('tema')) if tipo == 'parabens' else ''
+            if _ptema:
+                mensagem = ''   # 🎂 com tema: o cliente só digita o NOME; as frases são nossas
             if tipo == 'garcom':
                 mensagem = ''   # 🙋 15/11/26: só a mesa (a TV narra "Eiiii, garçom!", não a mesa)
             if tipo == 'donate_sistema':
@@ -4753,6 +4811,9 @@ def jukebox(token, pix_id=None):
                     pix_pendente = _pix_pendente_de_pedido(b, _rr, precos_bar)   # 1 PIX aberto: o mesmo
                 else:
                     erro, erro_tipo, _kara_meu = _kt['erro'], _kt['erro_tipo'], _kt.get('meu')
+            elif tipo in TIPOS_DONATE + TIPOS_EQUIPE and tipo not in tipos_bar:
+                # 💰 29/11/26: o POST antigo de donate/gorjeta (página aberta de antes) recebe o aviso, nunca erro 500
+                erro, erro_tipo = MSG_DONATE_FORA, 'donate_fora'
             elif (tipo not in tipos_bar and not _kara) or tipo not in precos_bar:
                 # 🎤 09/11/26 (V2b): o pedido do cartão 🎤 vale mesmo com o "Pedir qualquer música" fechado no bar
                 erro = 'Tipo de pedido inválido.'
@@ -4764,6 +4825,11 @@ def jukebox(token, pix_id=None):
                         else 'Informe o número da tua mesa. 🙋' if tipo == 'garcom' else 'Informe seu nome.')
             elif tipo == 'garcom' and not _mesa_garcom_ok(nome_cliente):
                 erro = 'Digite só o número da tua mesa.'   # 🙋 15/11/26 (travas): 1 a 3 dígitos
+            elif tipo in TIPOS_PARA_OBRIGATORIO and 'para_quem' in request.form and not para_quem:
+                # (o celular de antes da subida não manda o campo: segue como era, só o nome)
+                erro, erro_tipo = MSG_PARA_QUEM, 'para_quem'   # 🎵 29/11/26: "Seu nome" → "Pra quem"
+            elif para_quem and (_tem_palavrao(para_quem) or _texto_politico(para_quem) or _tem_link_ou_fone(para_quem)):
+                erro, erro_tipo = MSG_PARA_QUEM_RUIM, 'para_quem'
             elif _tem_palavrao(nome_cliente) or _tem_palavrao(mensagem) or _tem_palavrao(remetente):
                 erro = 'Sem palavrão, beleza? 😉 Troca o nome ou a mensagem, que aparecem na TV.'
             elif _texto_politico(nome_cliente, mensagem, remetente):
@@ -4830,7 +4896,12 @@ def jukebox(token, pix_id=None):
                 # 🎤 18/11/26: vídeo de karaokê só pelo cartão 🎤 (pago, com o nome na TV); grátis, ⚡ e 👑 não (o título e o
                 # canal de verdade, do oEmbed ou do acervo). O 🎂 em karaokê não passa por aqui (a TV toca sozinha)
                 erro, erro_tipo = _msg_karaoke_so_cartao(b), 'karaoke_so_cartao'
+            elif _mm_yt and (_mm := _momento_musica_erro(b, _mm_yt, _mm_tit, ip_cliente, nome_cliente))[0]:
+                # 🎵 29/11/26: a música que vai junto passa pelas travas do ⚡, antes de qualquer PIX
+                erro, erro_tipo = 'A música que vai junto: ' + _mm[0], 'momento_musica'
             else:
+                if _mm_yt:
+                    _mm_tit = _mm[1].get('titulo') or ('' if _tem_palavrao(_mm_tit) else _mm_tit)   # o título de verdade
                 # Título = o do acervo/oEmbed (15/10/26); o do formulário só se o YouTube não respondeu.
                 # Sem vídeo não há título (antes um pedido 'musica' levava texto livre pro ranking da TV).
                 if not youtube_id:
@@ -4885,6 +4956,12 @@ def jukebox(token, pix_id=None):
                          '-30 minutes' if _cid else '-60 seconds')
                     ).fetchone()
                     _cx.close()
+                    try:
+                        if _ab is not None and ((_ab['musica_yt'] or '') != _mm_yt or (_ab['para_quem'] or '') != para_quem
+                                                or (_ab['parab_tema'] or '') != _ptema):
+                            _ab = None   # 🎵 29/11/26: outra música / outro "pra quem" / outro tema = pedido novo
+                    except (IndexError, KeyError):
+                        pass
                     if (_ab and _ab['via_gateway'] and _ab['efi_txid'] is None and not _ab['asaas_payment_id']
                             and not _efi_pix_vivo(_ab['id'])):
                         # Lote C: o QR Efí do split vale 15 min — vencido/cancelado não reabre, sai um novo.
@@ -4964,7 +5041,8 @@ def jukebox(token, pix_id=None):
                         # 🎤 03/11/26 (V2a): a parte do bar e a do app, de constante (nem APP_PCT nem PUBSHOW_CONV_CENT). A linha
                         # fica com valor=0 até a TV começar: assim repasse e somas nunca contam quem não cantou
                         _valor_cobranca = _K.PIX_TOTAL_CENT / 100
-                        _bar_parte, _app_parte = _K.PIX_BAR_CENT / 100, _K.PIX_APP_CENT / 100
+                        _kb, _ka = _karaoke_partes_cent(b, _K.PIX_TOTAL_CENT)   # 💰 29/11/26: o % do plano (sem plano: metade)
+                        _bar_parte, _app_parte = _kb / 100, _ka / 100
                         _valor_linha = 0.0
 
                     # ── Cria pedido como aguardando_pix (sem asaas_payment_id ainda) ─
@@ -4984,6 +5062,7 @@ def jukebox(token, pix_id=None):
                          ip_cliente, txid, 1 if _gateway else 0, '' if _ponte else None)
                     )
                     pedido_id = cur.lastrowid
+                    _momento_extras_grava(conn2, pedido_id, para_quem, _mm_yt, _mm_tit, _ptema)   # 🎵 29/11/26
                     if _kara_pix:
                         # 🎤 03/11/26 (V2a): a marca nasce aqui e manda até o fim, mesmo que a env mude depois
                         conn2.execute('UPDATE pubshow_pedidos SET karaoke=1, karaoke_pago=1, karaoke_nome_oculto=? WHERE id=?',
@@ -5114,8 +5193,14 @@ def jukebox(token, pix_id=None):
                         _bid, _emoji, _tnome, _nome, _preco = b['id'], tipo_emoji, tipo_nome, nome_cliente, _bar_parte
                         _via_asaas = bool(asaas_data or efi_data) or _efi_ok   # confirma sozinho (Asaas, ponte ou split)
                         _bd_copy = dict(b)
+                        # 😏 29/11/26 (a cantada de 24/11 que "não apareceu"): o pedido que espera o OK do dono avisa ISSO
+                        # (antes dizia "confirma sozinho" e ninguém abria o painel nos 10 min)
+                        _ok_txt = ('\n🛡️ Quando o PIX cair, ele espera o TEU OK no painel (aba Controle)'
+                                   + (f', em até {CANTADA_OK_SEG // 60} min.' if tipo == 'cantada' else '.')) if _precisa_ok(b, tipo) else ''
                         def _notif_pix():
-                            if _via_asaas:
+                            if _via_asaas and _ok_txt:
+                                _msg = f'🎵 *Novo pedido no Jukebox!*{_hh_txt}\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar{_ok_txt}'
+                            elif _via_asaas:
                                 # Confirmação automática — o dono não precisa fazer nada (27/10/26: a parte do bar)
                                 _msg = f'🎵 *Novo pedido no Jukebox!*{_hh_txt}\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar\n✅ Confirma sozinho assim que o PIX cair.'
                             else:
@@ -5144,6 +5229,8 @@ def jukebox(token, pix_id=None):
                             'tipo_nome':  tipo_nome,
                             'tipo_emoji': tipo_emoji,
                             'tipo':       tipo,   # a tela do PIX troca o texto por tipo quando paga (16/10/26)
+                            'musica_tit': _yt_titulo_limpo(_mm_tit) if _mm_yt else '',   # 🎵 29/11/26
+                            'parab_tema': (_PT.ficha(_ptema) or {}).get('nome', ''),
                             'via_asaas':  _via_asaas,       # = gateway automático (Asaas, ponte ou split): sem "Já paguei"
                             'via_efi':    bool(efi_data),   # ponte Efí
                             # Lote C, fatia b (16/10/26): tela da Efí ("vale 15 min", "confirma sozinho em segundos")
@@ -5203,6 +5290,7 @@ def jukebox(token, pix_id=None):
                     # BUG antigo (corrigido 11/09/26): Connection não tem lastrowid — todo pedido
                     # sem PIX dava 500 e deixava a transação aberta (database is locked).
                     pedido_id_sucesso = _cur2.lastrowid
+                    _momento_extras_grava(conn2, pedido_id_sucesso, para_quem, _mm_yt, _mm_tit, _ptema)   # 🎵 29/11/26
                     if _kara:   # 🎤 29/10/26: a marca do karaokê (o INSERT de sempre fica igual com o modo desligado)
                         # 🙈 celular que o dono escondeu nas últimas 12 h: o pedido novo já nasce "Convidado"
                         conn2.execute('UPDATE pubshow_pedidos SET karaoke=1, karaoke_sem_rank=?, karaoke_nome_oculto=? '
@@ -5332,6 +5420,10 @@ def jukebox(token, pix_id=None):
                            # 😏 16/11/26 (L2): o prazo da cantada (0 = não vence: split ou PIX manual; nada de "10 min")
                            cantada_ok_min=(CANTADA_OK_SEG // 60) if (_gw and _rota_efi(b) != 'split') else 0,
                            recado_max=RECADO_MAX,   # 16/11/26 (L2): o campo do recado no celular
+                           # 🎵 29/11/26 (leva29): o texto do 💌 🍻 😏, quem leva música junto e os temas do 🎂
+                           de_para_max=DE_PARA_TEXTO_MAX, tipos_de_para=list(TIPOS_DE_PARA),
+                           tipos_com_musica=list(TIPOS_COM_MUSICA), parab_temas=_PT.para_celular(),
+                           tema_padrao=_PT.TEMA_PADRAO,
                            # 24/10/26 (momentos no telão, D8): "O próximo brinde sai lá pelas 22h40." antes do PIX
                            brinde_proximo=(_brinde_proximo(b, (pix_pendente or {}).get('pedido_id') or locals().get('pedido_id_sucesso'))
                                            if 'brinde' in tipos_bar else ''),
@@ -5446,6 +5538,20 @@ def _pedido_para_tv(row):
     d = {k: row[k] for k in _CAMPOS_PEDIDO_TV}
     if (d['tipo'] == 'musica' or d['tipo'] in TIPOS_MUSICA_FILA) and _dia_da_votacao():
         d['nome_cliente'] = ''   # 18/10/26 (C1): no domingo o nome livre da música não vai pra TV (ela mostra "alguém")
+    try:
+        _ks = row.keys()
+        # 🎵 29/11/26: "pra quem" (💌 🍻 😏), o título da música que vem junto e o tema do 🎂 (só o que a TV precisa)
+        if 'para_quem' in _ks and row['para_quem'] and not _dia_da_votacao():
+            d['para'] = row['para_quem']
+        if 'musica_yt' in _ks and row['musica_yt'] and d['tipo'] in TIPOS_COM_MUSICA:
+            d['mt'] = _yt_titulo_limpo(row['musica_tit'] or '') or ''
+        if d['tipo'] == 'parabens' and 'parab_tema' in _ks and row['parab_tema']:
+            _t = _PT.ficha(row['parab_tema'])
+            _vs = _PT.videos_ok(_t) if _t else []
+            if _vs:
+                d.update(tema=_t['id'], tv=_vs, tn=_t['nome'], te=_t['emoji'], tc=_t['cor'])
+    except Exception as ex:
+        log.warning('[PUBSHOW] 🎵 extras do pedido pra TV: %s', ex)
     return d
 
 
@@ -5512,6 +5618,147 @@ MSG_GARCOM_TV_MUDA = '🔇 A TV do bar está sem som agora. Chama no aceno e ten
 TIPOS_MOMENTO_TV = ('parabens', 'dedicatoria', 'brinde', 'salve', 'cantada')
 MSG_MOMENTO_TV_OFF = '📺 A TV do bar está desligada agora. Tenta de novo daqui a pouco.'
 MSG_MOMENTO_TV_MUDA = '🔇 A TV do bar está sem som agora. Tenta de novo daqui a pouco.'
+# ── 🎵 29/11/26 (Diogo, leva29 itens 1 e 2): TODO pedido pago (🎂 💌 🍻 😏 📣) dá direito a escolher 1 música que entra
+# FURANDO A FILA, já inclusa no preço (um PIX, um preço). 🙋 garçom e 🎤 karaokê não. A escolha é opcional. É a mecânica
+# do ⚡ que já existe: quando o momento fica pago (e aprovado, na cantada), nasce uma linha ⚡ 'flash' de valor 0 com
+# musica_pai = o momento (_momento_musicas_soltar, no /api/status). O dinheiro é todo da linha do momento: a do ⚡ nunca
+# cobra, nunca entra em repasse e nunca vira "PIX a devolver". 💌 🍻 😏 📣: o momento sai na TV no intervalo LOGO ANTES da
+# música dele (o /api/status o manda quando o ⚡ dele é a próxima música) e a música toca com o recado na tarja. 🎂: a
+# música nasce DEPOIS do momento do parabéns (status 'exibido'). Sem música escolhida, tudo igual a antes.
+TIPOS_COM_MUSICA = ('parabens', 'dedicatoria', 'brinde', 'cantada', 'salve')
+# 💌 🍻 😏: "Seu nome" → "Pra quem" + um texto curto de até DE_PARA_TEXTO_MAX letras (os outros seguem no RECADO_MAX)
+TIPOS_DE_PARA = ('dedicatoria', 'brinde', 'cantada')
+DE_PARA_TEXTO_MAX = 80
+TIPOS_PARA_OBRIGATORIO = ('dedicatoria', 'cantada')   # 🍻 o brinde pode ser geral (sem "pra quem" = o bar todo)
+MSG_PARA_QUEM = 'Diz pra quem é. O nome sai na TV. 💌'
+MSG_PARA_QUEM_RUIM = 'Sem palavrão, política, link ou telefone no "pra quem", beleza? 😉'
+
+
+def _momento_musica_erro(b, yt, tit, ip_cliente, nome):
+    """🎵 29/11/26: a música que vai junto do momento passa pelas MESMAS travas do ⚡ furar (id, karaokê só no cartão,
+    10 min, estilo do bar, já na fila, vídeo que não toca, política). Devolve (erro, info do vídeo); erro '' = pode."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{11}', yt or ''):
+        return 'Música inválida. Escolhe na lista. 🎵', {}
+    if _karaoke_video(tit, '', yt):
+        return _msg_karaoke_so_cartao(b), {}
+    if _musica_longa(b, yt, 'flash'):
+        return MSG_MUSICA_LONGA, {}
+    _fe = _fora_do_estilo(b, yt, tit)
+    if _fe:
+        return _fe, {}
+    if _musica_na_fila(b, yt, ip_cliente, 'flash', nome):
+        return '🎵 Essa música já foi pedida e vai tocar. Escolhe outra.', {}
+    info = {}
+    _e = _validar_video_pedido(b, yt, info)
+    if _e:
+        return _e, {}
+    if _tem_politica(info.get('titulo') or tit, _janela_eleitoral()):
+        return MSG_POLITICA_MUSICA, {}
+    if info.get('karaoke_video'):
+        return _msg_karaoke_so_cartao(b), {}
+    return '', info
+
+
+def _momento_extras_grava(conn, pid, para_quem, musica_yt, musica_tit, tema):
+    """🎵 29/11/26: grava "pra quem", a música junto e o tema do 🎂 no pedido novo (UPDATE à parte, como o karaokê: banco
+    sem as colunas perde só isso, nunca o pedido). Quem chama faz o commit."""
+    if not (para_quem or musica_yt or tema):
+        return
+    try:
+        conn.execute('UPDATE pubshow_pedidos SET para_quem=?, musica_yt=?, musica_tit=?, parab_tema=? WHERE id=?',
+                     (para_quem or None, musica_yt or None, (musica_tit or '')[:80] or None, tema or None, pid))
+    except sqlite3.OperationalError as ex:
+        log.warning('[PUBSHOW] 🎵 os extras do pedido %s não gravaram: %s', pid, ex)
+
+
+def _momento_musicas_soltar(conn, bid):
+    """🎵 29/11/26: o momento PAGO com música escolhida ganha a linha ⚡ dela (1 vez só, valor 0). 💌 🍻 😏 📣: assim que
+    o momento fica 'pendente' (pago, e aprovado na cantada); a vez é a hora do PIX (como o ⚡). 🎂: depois que o momento
+    passou na TV ('exibido'), com a vez de agora. Roda no /api/status (a TV pergunta a cada ~3 s). Dá o commit quando
+    criou. Erro = 0 (nunca derruba a TV)."""
+    try:
+        rows = conn.execute(
+            f"""SELECT * FROM pubshow_pedidos p WHERE business_id=? AND tipo IN ({','.join('?' * len(TIPOS_COM_MUSICA))})
+                 AND status IN ('pendente','exibido') AND created_at >= {_JANELA_FILA}
+                 AND musica_yt IS NOT NULL AND TRIM(musica_yt)<>'' AND (tipo<>'parabens' OR status='exibido')
+                 AND NOT EXISTS (SELECT 1 FROM pubshow_pedidos f WHERE f.musica_pai=p.id)
+               ORDER BY created_at, id LIMIT 20""", (bid, *TIPOS_COM_MUSICA)).fetchall()
+        # ↑ "created_at, id" usa o idx_pedidos_musica_yt (o "ORDER BY id" levava o SQLite pro índice do bar inteiro: m14)
+        n = 0
+        for r in rows:
+            vez = None if r['tipo'] == 'parabens' else (str(r['pago_em'] or '').strip()[:19] or None)
+            conn.execute(
+                """INSERT INTO pubshow_pedidos (business_id, tipo, nome_cliente, mensagem, categoria, status, valor,
+                       valor_cobrado, youtube_id, titulo_pedido, ip_cliente, via_gateway, musica_pai, created_at)
+                   VALUES (?, 'flash', ?, '', ?, 'pendente', 0, 0, ?, ?, ?, 0, ?, COALESCE(?, datetime('now')))""",
+                (bid, r['nome_cliente'], r['categoria'], r['musica_yt'], r['musica_tit'], r['ip_cliente'], r['id'], vez))
+            n += 1
+        if n:
+            conn.commit()
+            _karaoke_cache_limpar(bid)   # a fila mudou (o "entra em Nº" do karaokê)
+        return n
+    except Exception as ex:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        log.warning('[PUBSHOW] 🎵 a música junto do momento (bar %s) não entrou: %s', bid, ex)
+        return 0
+
+
+def _rec_do_momento(conn, pai_id):
+    """🎵 29/11/26: o recado que a TV escreve enquanto a música do momento toca: {t: tipo, e: emoji, de, para, msg}.
+    None = o momento sumiu, ou o dono o tirou (revisão 29/11, B1: só 'pendente' ou 'exibido' vai pra tarja)."""
+    try:
+        r = conn.execute('SELECT tipo, nome_cliente, para_quem, mensagem, status FROM pubshow_pedidos WHERE id=?',
+                         (pai_id,)).fetchone()
+    except Exception:
+        return None
+    if not r or r['status'] not in ('pendente', 'exibido'):
+        return None
+    vot = _dia_da_votacao()
+    return {'t': r['tipo'], 'e': TIPOS_PEDIDO.get(r['tipo'], {}).get('emoji', '🎵'),
+            'de': '' if vot else (r['nome_cliente'] or ''), 'para': '' if vot else (r['para_quem'] or ''),
+            'msg': '' if r['tipo'] == 'parabens' else (r['mensagem'] or '')}
+
+
+# ── 🎂 29/11/26 (Diogo, leva29 item 3): o PARABÉNS POR TEMA (fichas em pubshow_parabens_temas.py). O 🎂 com tema
+# espera _PT.MUSICAS_ANTES músicas começarem na TV depois do PIX (a TV avisa pelo /api/tv-musica; teto de
+# _PT.ESPERA_MAX_MIN min), com as chamadas na tarja (parabens_vem do /api/status). Depois é o momento: 3·2·1·CANTA!, o
+# trecho do clipe do tema com o nome grande e 10-15 s de frases + a frase do bar. A música escolhida fura a fila depois.
+_TV_MUSICA_ULT = {}   # {bar: o último clipe que a TV avisou} (1 worker: memória basta; reiniciou = conta 1 a mais, no máx.)
+
+
+def _parab_tema_ok(tid):
+    """O id do tema se ele existe e tem clipe válido; senão '' (o 🎂 sem tema = a cena de 16 s de antes)."""
+    t = _PT.ficha(tid)
+    return t['id'] if t and _PT.videos_ok(t) else ''
+
+
+def _sql_parab_segura():
+    """O pedaço do WHERE que SEGURA o 🎂 com tema até as músicas de antes começarem (ou o teto de minutos)."""
+    return ("NOT (tipo='parabens' AND TRIM(COALESCE(parab_tema,''))<>'' AND COALESCE(parab_musicas,0) < %d "
+            "AND datetime(COALESCE(NULLIF(TRIM(pago_em),''), created_at)) > datetime('now','-%d minutes'))"
+            % (int(_PT.MUSICAS_ANTES), int(_PT.ESPERA_MAX_MIN)))
+
+
+# o 💌 😏 📣 com música só sai no intervalo logo antes da música dele (quem o manda é o /api/status); o ⚡ dele recusado
+# ou tirado da fila = o momento volta a sair sozinho, como antes. 🍻 revisão 29/11 (C4): o brinde NÃO espera a música: ele
+# segue a trava dele (1 a cada BRINDE_INTERVALO_MIN) e a música toca quando chegar a vez, com o recado na tarja
+TIPOS_MOMENTO_SOZINHO = ('parabens', 'brinde')   # não sai "logo antes da música" nem conta exibido quando ela começa
+
+
+def _sql_nao_sozinho():
+    """O pedaço do WHERE do momento que sai logo antes da música dele (💌 😏 📣): fora o 🎂 e o 🍻."""
+    return 'tipo NOT IN (' + ','.join("'%s'" % t for t in TIPOS_MOMENTO_SOZINHO) + ')'
+
+
+_SQL_MOMENTO_ESPERA_MUSICA = ("NOT (tipo NOT IN ('parabens','brinde') AND TRIM(COALESCE(musica_yt,''))<>'' AND NOT EXISTS (SELECT 1 FROM "
+                              "pubshow_pedidos f WHERE f.musica_pai=pubshow_pedidos.id AND f.status IN ('recusado','dispensado')))")
+# 🎵 revisão 29/11 (C5): na fila do painel, a música que veio paga dentro de um momento leva o tipo e o nome do momento
+# (o selo "🎵 JÁ PAGA" e o aviso da 🗑️); a linha dela não tem pago_em nem valor
+_SQL_PAI_PAINEL = (", (SELECT x.tipo FROM pubshow_pedidos x WHERE x.id=pubshow_pedidos.musica_pai) AS pai_tipo"
+                   ", (SELECT x.nome_cliente FROM pubshow_pedidos x WHERE x.id=pubshow_pedidos.musica_pai) AS pai_nome")
 CANTADA_OK_SEG = 600       # 😏 16/11/26 (L2): a cantada paga sem o OK do dono em 10 min (do PIX) vence: o bar devolve no balcão
 CANTADA_VENCE_ATE_SEG = 3600   # 😏 só vence a paga há menos disso (a antiga parada no OK fica no OK, como antes)
 # 😏 só vence a paga na PONTE Efí ou no Asaas: o PIX está na conta do PubShow e volta 100% pro bar no repasse. No split o
@@ -6146,6 +6393,8 @@ def api_status(code):
                          (b['id'], _ini, *_mus))
             conn.commit()
 
+    # 🎵 29/11/26: o momento pago com música escolhida ganha o ⚡ dela (antes de montar a fila)
+    _momento_musicas_soltar(conn, b['id'])
     # Pedido especial (parabéns, dedicatória etc.). Só conta pedidos confirmados (pendente), nunca aguardando_pix.
     # 24/10/26 (momentos no telão): a TV não abre mais por cima do clipe; guarda, anuncia na coluna e mostra no
     # intervalo. Trava do brinde: 1 a cada BRINDE_INTERVALO_MIN — com um brinde exibido há menos que isso, vem o próximo
@@ -6158,9 +6407,12 @@ def api_status(code):
            AND NOT (tipo="brinde" AND EXISTS (SELECT 1 FROM pubshow_pedidos x WHERE x.business_id=? AND x.tipo="brinde"
                     AND x.status="exibido" AND x.created_at >= datetime('now','-1 day')
                     AND x.exibido_at >= datetime('now','-3 hours',?)))
+           AND ''' + _sql_parab_segura() + ' AND ' + _SQL_MOMENTO_ESPERA_MUSICA + '''
            ORDER BY (tipo<>'parabens'), created_at ASC LIMIT 1''',
         (b['id'], b['id'], f'-{BRINDE_INTERVALO_MIN} minutes')
     ).fetchone()
+    # ↑ 🎂 29/11/26: o parabéns com tema espera as músicas de antes (_sql_parab_segura); 🎵 o 💌 🍻 😏 📣 com música espera
+    # a música dele virar a próxima (abaixo, depois da fila)
     # ↑ 15/11/26 (Diogo: "quanto mais paga ... melhor e prioridades"): com mais de um momento pago esperando, o 🎂
     # parabéns sai primeiro; os outros seguem a ordem de sempre (created_at)
     # 🎂 24/10/26 (momentos no telão, D7): o pino "Aniversariante na casa" — o 1º nome dos parabéns EXIBIDOS neste bar
@@ -6201,6 +6453,19 @@ def api_status(code):
     _fila_rows, _frente = _fila_real_e_frente(conn, b['id'], _fila_rows)
     _fila_rows = _fila_rows[:30]
     pedido_musica = _fila_rows[0] if _fila_rows else None
+    _rec = None
+    try:
+        if pedido_musica is not None and pedido_musica['musica_pai']:
+            # 🎵 29/11/26: a próxima música é a de um momento: o momento dele sai neste intervalo (antes de qualquer outro
+            # que esperava: ele já está na vez) e a música toca com o recado na tarja
+            _pai = conn.execute("SELECT * FROM pubshow_pedidos WHERE id=? AND business_id=? AND status='pendente' "
+                                "AND " + _sql_nao_sozinho(),   # 🍻 revisão 29/11 (C4): o brinde segue a trava dele
+                                (pedido_musica['musica_pai'], b['id'])).fetchone()
+            if _pai is not None:
+                pedido_especial = _pai
+            _rec = _rec_do_momento(conn, pedido_musica['musica_pai'])
+    except (IndexError, sqlite3.Error) as ex:
+        log.warning('[PUBSHOW] 🎵 música do momento (bar %s): %s', b['id'], ex)
 
     # Contagem da fila: só pedidos confirmados (exclui aguardando_pix)
     total_fila = conn.execute(
@@ -6265,6 +6530,27 @@ def api_status(code):
         'aniversariantes': aniversariantes,   # 🎂 24/10/26 (momentos no telão): o pino da coluna
         'precos_canto':   _precos_canto_tv(b),   # 24/10/26 (momentos no telão, visual): o preço no canto das cenas
     }
+    try:
+        # 🍻 revisão 29/11 (C4): o brinde não espera a música; o "🎵 Já vem: …" do cartão só quando ela é mesmo a próxima
+        if (result['pedido'] and result['pedido'].get('tipo') == 'brinde' and 'mt' in result['pedido']
+                and not (pedido_musica is not None and pedido_musica['musica_pai'] == pedido_especial['id'])):
+            result['pedido'].pop('mt', None)
+    except (IndexError, KeyError, sqlite3.Error):
+        pass
+    if _rec and result['pedido_musica']:
+        result['pedido_musica']['rec'] = _rec   # 🎵 29/11/26: "💌 DIOGO dedica pra THAIS" + o texto, na tarja da música dele
+    try:
+        # 🎂 29/11/26: o parabéns com tema que ainda espera as músicas de antes (as chamadas da tarja; a TV conta as músicas)
+        _pv = conn.execute("SELECT id, nome_cliente, parab_tema, COALESCE(parab_musicas,0) AS n FROM pubshow_pedidos "
+                           "WHERE business_id=? AND status='pendente' AND tipo='parabens' AND TRIM(COALESCE(parab_tema,''))<>'' "
+                           "AND created_at >= datetime('now','-1 day') AND id<>? ORDER BY created_at, id LIMIT 1",
+                           (b['id'], int(pedido_especial['id']) if pedido_especial is not None else 0)).fetchone()
+        # ↑ revisão 29/11 (C3): o 🎂 que está na vez não é chamada; a tarja já chama o próximo que espera
+        if _pv is not None and _parab_tema_ok(_pv['parab_tema']):
+            result['parabens_vem'] = {'id': _pv['id'], 'n': _nome_tv(_pv['nome_cliente']),   # 30/11: o nome todo (20 letras)
+                                      'tema': _pv['parab_tema'], 'faltam': max(1, int(_PT.MUSICAS_ANTES) - int(_pv['n']))}
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎂 parabéns que vem (bar %s): %s', b['id'], ex)
     # 📺 18/11/26 (chamadas, pacote 1): a noite do bar e as marcas da PRÓXIMA (só números: o celular não sai daqui)
     try:
         _nk, _nl = _noite_linhas(conn, b['id'])
@@ -6566,6 +6852,58 @@ def api_cartao_tv(token, pedido_id):
     return jsonify({'pronto': False, 'fim': True})
 
 
+@pubshow_bp.route('/api/parabens-temas/<code>')
+def api_parabens_temas(code):
+    """🎂 29/11/26: as frases dos temas do parabéns + a frase do bar, pra TV (1 vez por página; fora do tv.html, que tem
+    teto de peso). Só leitura."""
+    conn = get_pubshow_db()
+    try:
+        b = conn.execute('SELECT nome FROM pubshow_businesses WHERE code=?', (code,)).fetchone()
+    finally:
+        conn.close()
+    if not b:
+        return jsonify({'error': 'not_found'}), 404
+    r = jsonify(_PT.para_tv(b['nome']))
+    r.headers['Cache-Control'] = 'public, max-age=600'
+    return r
+
+
+# revisão 29/11 (C3): a música nova conta só pro 🎂 com tema MAIS ANTIGO que AINDA ESPERA (o mesmo que o parabens_vem
+# mostra na tarja). O que já chegou na vez (as músicas ou o teto de minutos) não leva mais; o 2º só começa a contar
+# quando o 1º sai da espera, e ganha as chamadas "Faltam N" dele. {n}/{m} = _PT.MUSICAS_ANTES/_PT.ESPERA_MAX_MIN
+_SQL_TV_MUSICA_SOMA = ("UPDATE pubshow_pedidos SET parab_musicas=COALESCE(parab_musicas,0)+1 WHERE id=(SELECT id FROM "
+                       "pubshow_pedidos WHERE business_id=? AND tipo='parabens' AND status='pendente' "
+                       "AND TRIM(COALESCE(parab_tema,''))<>'' AND created_at >= datetime('now','-1 day') "
+                       "AND COALESCE(parab_musicas,0) < {n} "
+                       "AND datetime(COALESCE(NULLIF(TRIM(pago_em),''), created_at)) > datetime('now','-{m} minutes') "
+                       "ORDER BY created_at, id LIMIT 1)")
+
+
+@pubshow_bp.route('/api/tv-musica/<code>', methods=['POST'])
+def api_tv_musica(code):
+    """🎂 29/11/26: a TV avisa que COMEÇOU uma música (só enquanto um parabéns com tema espera: parabens_vem). Cada
+    clipe novo soma 1 no parab_musicas do 🎂 com tema mais antigo que espera neste bar; o mesmo clipe 2 vezes seguidas
+    não soma."""
+    v = str((request.get_json(silent=True) or {}).get('v') or request.form.get('v') or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{11}', v):
+        return jsonify({'ok': False}), 400
+    conn = get_pubshow_db()
+    try:
+        b = conn.execute('SELECT id FROM pubshow_businesses WHERE code=?', (code,)).fetchone()
+        if not b:
+            return jsonify({'error': 'not_found'}), 404
+        if _TV_MUSICA_ULT.get(b['id']) == v:
+            return jsonify({'ok': True, 'n': 0})
+        _TV_MUSICA_ULT[b['id']] = v
+        # revisão 29/11 (C3): soma só no 🎂 mais antigo que ainda espera (o mesmo do parabens_vem)
+        n = conn.execute(_SQL_TV_MUSICA_SOMA.format(n=int(_PT.MUSICAS_ANTES), m=int(_PT.ESPERA_MAX_MIN)),
+                         (b['id'],)).rowcount
+        conn.commit()
+        return jsonify({'ok': True, 'n': n})
+    finally:
+        conn.close()
+
+
 @pubshow_bp.route('/api/pedido-exibido/<int:pedido_id>', methods=['POST'])
 def api_pedido_exibido(pedido_id):
     """Marca pedido como exibido. Valida que a TV (code) é dona do pedido."""
@@ -6609,6 +6947,13 @@ def api_pedido_exibido(pedido_id):
     if not ok:
         conn.close()
         return jsonify({'ok': False, 'error': 'status'}), 409
+    try:
+        # 🎵 29/11/26: começou a música de um momento → o momento dele também passou (a tarja escreve o recado)
+        conn.execute("UPDATE pubshow_pedidos SET status='exibido', exibido_at=datetime('now','-3 hours') WHERE id=("
+                     "SELECT musica_pai FROM pubshow_pedidos WHERE id=?) AND business_id=? AND status='pendente' "
+                     "AND " + _sql_nao_sozinho(), (pedido_id, b['id']))   # 🍻 revisão 29/11 (C4)
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎵 o momento da música #%s não marcou: %s', pedido_id, ex)
     if pedido['karaoke']:
         # 🎤 revisão 29/10 noite (fluxo-2): a TV começou ESTE pedido agora; o relato do kp só chegava no poll seguinte
         # (~2,5 s) e um 2º ⏭️ Pular nessa janela marcava quem já tinha saído do palco. Pedido sem karaokê não passa aqui
@@ -6617,9 +6962,18 @@ def api_pedido_exibido(pedido_id):
         # roda em qualquer estado das envs, senão quem pagou cantaria e o bar não receberia
         # 🎤 23/11/26 (preço novo): a parte do bar sai do que ESTA linha cobrou (R$ 3 de antes = R$ 1,50; R$ 3,90 = R$ 1,95),
         # na proporção de hoje; sem valor_cobrado, a constante
-        conn.execute('UPDATE pubshow_pedidos SET valor=CASE WHEN COALESCE(valor_cobrado,0) > 0 '
-                     'THEN ROUND(ROUND(valor_cobrado * 100) * ? / ?) / 100.0 ELSE ? END WHERE id=? AND karaoke_pago=1',
-                     (_K.PIX_BAR_CENT, _K.PIX_TOTAL_CENT, _K.PIX_BAR_CENT / 100, pedido_id))
+        _kn = _nivel_por_id(conn, b['id'])
+        if _kn:
+            # 💰 29/11/26: bar com plano = a regra única do plano (app = % do total, meio centavo pra cima; o bar o resto)
+            _kpct = float(_regra_app({'nivel': _kn})[0])
+            conn.execute('UPDATE pubshow_pedidos SET valor=CASE WHEN COALESCE(valor_cobrado,0) > 0 '
+                         'THEN (ROUND(valor_cobrado * 100) - ROUND(ROUND(valor_cobrado * 100) * ? / 100.0)) / 100.0 '
+                         'ELSE ? END WHERE id=? AND karaoke_pago=1',
+                         (_kpct, _karaoke_partes_cent({'nivel': _kn}, _K.PIX_TOTAL_CENT)[0] / 100, pedido_id))
+        else:
+            conn.execute('UPDATE pubshow_pedidos SET valor=CASE WHEN COALESCE(valor_cobrado,0) > 0 '
+                         'THEN ROUND(ROUND(valor_cobrado * 100) * ? / ?) / 100.0 ELSE ? END WHERE id=? AND karaoke_pago=1',
+                         (_K.PIX_BAR_CENT, _K.PIX_TOTAL_CENT, _K.PIX_BAR_CENT / 100, pedido_id))
     # Acervo que cresce com o uso (11/09/26): música do YouTube que TOCOU na TV entra no acervo,
     # na categoria do canal que estava no ar. O cardápio vira o que o público daquele bar pede.
     _yid = (pedido['youtube_id'] or '').strip()
@@ -8537,7 +8891,8 @@ def _karaoke_cantadas_n(conn, bid, de, ate):
 
 def _karaoke_texto_cobranca(b, rota):
     """A frase do cartão do painel: por que está grátis, ou que a cobrança está ligada."""
-    return _K.motivo_gratis(b, rota) or f'Cobrança ligada: {_K.PRECO_TXT} por vez no palco, no PIX. {_K.BAR_TXT} é do bar.'
+    return _K.motivo_gratis(b, rota) or (f'Cobrança ligada: {_K.PRECO_TXT} por vez no palco, no PIX. '
+                                         f'{_karaoke_bar_txt(_K.PIX_TOTAL_CENT, b)} é do bar.')   # 💰 29/11/26: o plano
 
 
 def _karaoke_painel_extra(conn, b, pk):
@@ -8559,7 +8914,7 @@ def _karaoke_painel_extra(conn, b, pk):
                               {'nome': nome, 'pid': r['id'], 'oculto': False,
                                'devolver': pago and r['repasse_manual_id'] is None})
         if pago:   # 🎤 23/11/26: o "Não cantou" diz o valor DESTA linha (quem pagou R$ 3 antes do preço novo)
-            g.update(valor_txt=_karaoke_txt_cent(_karaoke_cent(r)), bar_txt=_karaoke_bar_txt(_karaoke_cent(r)))
+            g.update(valor_txt=_karaoke_txt_cent(_karaoke_cent(r)), bar_txt=_karaoke_bar_txt(_karaoke_cent(r), b))
         g['pid'] = r['id']
         g['oculto'] = g['oculto'] or bool(r['karaoke_nome_oculto'])
     palco = {}
@@ -8584,14 +8939,14 @@ def _karaoke_painel_flags(bd):
     fora da lista); karaoke_cobrar_ok = o interruptor "💰 Cobrar" aparece (bar na lista, com rota Efí)."""
     if not (_K.pix_bares() and _K.permitido(bd) and 'modo_karaoke' in bd):
         # 🎤 23/11/26: os textos fixos do cartão leem o preço do _K (nunca número escrito no painel.html)
-        return {'karaoke_pix': False, 'k_preco_txt': _K.PRECO_TXT, 'k_bar_txt': _K.BAR_TXT}
+        return {'karaoke_pix': False, 'k_preco_txt': _K.PRECO_TXT, 'k_bar_txt': _karaoke_bar_txt(_K.PIX_TOTAL_CENT, bd)}
     rota = _karaoke_rota_pix(bd)
     cobrando = _K.cobra(bd, rota)
     return {'karaoke_pix': True, 'karaoke_cobrando': cobrando, 'karaoke_cobrar_on': _K.cobrar_aceso(bd),
             'karaoke_cobrar_ok': _K.pix_permitido(bd) and rota in ('ponte', 'split'),
             'karaoke_na_lista': _K.pix_permitido(bd), 'karaoke_cobra_txt': _karaoke_texto_cobranca(bd, rota),
             'karaoke_falha': bool(cobrando and _karaoke_falha_recente(bd)),
-            'k_preco_txt': _K.PRECO_TXT, 'k_bar_txt': _K.BAR_TXT}   # 🎤 23/11/26
+            'k_preco_txt': _K.PRECO_TXT, 'k_bar_txt': _karaoke_bar_txt(_K.PIX_TOTAL_CENT, bd)}   # 💰 29/11/26: o plano
 
 
 def _karaoke_resp_pago(conn, row, pedido_id, status, out, b):
@@ -9512,13 +9867,18 @@ def painel():
     gorjeta_hoje_n = _gorj['n']
     gorjeta_7dias = [{'dia': d, 'n': v['n'], 'tot': v['total']} for d, v in
                      sorted(somar_pagos(conn, b['id'], _7d, _hoje, 'gorjeta', por='dia').items(), reverse=True)]
-    fila = conn.execute(   # crítico leigo A2 (17/10/26): a ordem da TV (vip, furar a fila, chegada)
-        # 25/10/26: pix_volta = pago com o PIX na conta do PubShow (a 🗑️ avisa "o PIX volta pro cliente")
-        # 🎤 09/11/26 (V2b, D2): ⚡ → cantor pago → grátis (_SQL_GRUPO_FILA), a mesma ordem da TV
-        f'''SELECT *, {_SQL_PIX_VOLTA} AS pix_volta FROM pubshow_pedidos WHERE business_id=? AND status="pendente"
-           AND tipo<>"garcom" ORDER BY {_SQL_GRUPO_FILA}, created_at ASC, id ASC LIMIT 200''',   # 🙋 16/11/26: não é fila
-        (b['id'],)
-    ).fetchall()
+    def _fila_painel(pai):
+        return conn.execute(   # crítico leigo A2 (17/10/26): a ordem da TV (vip, furar a fila, chegada)
+            # 25/10/26: pix_volta = pago com o PIX na conta do PubShow (a 🗑️ avisa "o PIX volta pro cliente")
+            # 🎤 09/11/26 (V2b, D2): ⚡ → cantor pago → grátis (_SQL_GRUPO_FILA), a mesma ordem da TV
+            f'''SELECT *, {_SQL_PIX_VOLTA} AS pix_volta{pai} FROM pubshow_pedidos WHERE business_id=? AND status="pendente"
+               AND tipo<>"garcom" ORDER BY {_SQL_GRUPO_FILA}, created_at ASC, id ASC LIMIT 200''',   # 🙋 16/11/26: não é fila
+            (b['id'],)
+        ).fetchall()
+    try:   # 🎵 revisão 29/11 (C5): + o momento da música que veio junto; banco sem a coluna = a consulta de antes
+        fila = _fila_painel(_SQL_PAI_PAINEL)
+    except sqlite3.OperationalError:
+        fila = _fila_painel('')
     # 09/11/26 (revisão V2b): LIMIT 20 → 200 e o corte em 20 só DEPOIS da trava (a mesma ordem da TV)
     fila = _fila_com_trava(conn, b['id'], fila)[:20]   # 25/10/26 (trava do ⚡ furar): as músicas na ordem real da TV
     aguardando_pix = conn.execute(
@@ -9751,8 +10111,10 @@ def painel():
                            # 💎 23/11/26 (planos): a regra do plano DESTE bar (passa por cima do context_processor, que não
                            # sabe o bar): o selo de cada momento, a frase da regra e o 🙋
                            divisao_txt=lambda total, tipo=None: divisao_txt(total, tipo, bd),
-                           APP_REGRA_TXT=app_regra_txt(bd), GARCOM_APP_TXT=garcom_app_txt(bd),
-                           DONATE_APP_TXT=app_regra_txt() if _nivel_do_bar(bd) else '',   # o donate: a regra de antes
+                           APP_REGRA_TXT=app_regra_txt(bd),
+                           # 💰 29/11/26: no plano o 🙋 segue a mesma regra (nada de "no 🙋, R$ 0,70") e o donate saiu
+                           GARCOM_APP_TXT='' if _nivel_do_bar(bd) else garcom_app_txt(bd), DONATE_APP_TXT='',
+                           musica_div_txt=divisao_txt(MUSICA_FREE_TOTAL, 'pular_espera', bd) if _musica_paga(bd) else '',
                            nivel=_nivel_do_bar(bd), nivel_info=_nivel_info(bd), nivel_rotulo=nivel_txt(bd),
                            musica_paga=_musica_paga(bd), musica_preco_txt=_musica_preco_txt(bd),
                            # conserto da revisão: a frase do plano lida da regra que cobra; Básico/VIP no split sem
@@ -10461,10 +10823,14 @@ def painel_fila_json():
     # 09/11/26 (revisão V2b): o karaoke_pago vem SEMPRE (antes só com as envs do piloto): o _fila_com_trava põe o cantor
     # depois do ⚡ como a TV (D2), mesmo com as envs vazias. Banco sem a coluna (migração falhou) = a consulta de antes.
     # LIMIT 20 → 200 e o corte em 20 só DEPOIS da trava (a mesma ordem da TV)
+    _kcols = ((', karaoke, karaoke_nome_oculto, karaoke_mesa' if _K.ligado(b) else '')   # 🎤 18/11/26: + a mesa
+              + ', COALESCE(karaoke_pago,0) AS karaoke_pago'
+              + (', karaoke_faltas' if _K.pix_bares() else ''))
     try:
-        fila = _fila_sql((', karaoke, karaoke_nome_oculto, karaoke_mesa' if _K.ligado(b) else '')   # 🎤 18/11/26: + a mesa
-                         + ', COALESCE(karaoke_pago,0) AS karaoke_pago'
-                         + (', karaoke_faltas' if _K.pix_bares() else ''), _SQL_GRUPO_FILA)
+        try:   # 🎵 revisão 29/11 (C5): + o momento da música que veio junto; banco sem a coluna = sem ele
+            fila = _fila_sql(_kcols + _SQL_PAI_PAINEL, _SQL_GRUPO_FILA)
+        except sqlite3.OperationalError:
+            fila = _fila_sql(_kcols, _SQL_GRUPO_FILA)
     except sqlite3.OperationalError:
         fila = _fila_sql('', 'CASE tipo WHEN "vip" THEN 1 WHEN "flash" THEN 2 ELSE 3 END')
     fila = _fila_com_trava(conn, b['id'], fila)[:20]   # 25/10/26 (trava do ⚡ furar): as músicas na ordem real da TV
@@ -11494,7 +11860,26 @@ def _tirar_da_fila(conn, bid, pid=None, de='pendente', resto='dispensado', motiv
                         'chave do bar), já entrou num repasse ou o banco não confirma o pagamento → %s, como antes',
                         bid, fora, motivo, resto)
         conn.execute(f'UPDATE pubshow_pedidos SET status=? WHERE {filtro}', [resto, *params])
+    _musicas_do_momento_tirar(conn, bid, motivo)
     return volta + _kvolta
+
+
+def _musicas_do_momento_tirar(conn, bid, motivo=''):
+    """🎵 revisão 29/11 (B1): o momento que saiu sem passar (o dono tirou da fila, ou o PIX volta pro cliente) leva junto
+    a música dele que ainda não tocou: vira 'dispensado'. Ela não tem pago_em nem valor (o dinheiro é todo do momento),
+    então nunca entra no "PIX a devolver". Sem isso ela tocava de graça, furando a fila, com o recado tirado na tarja.
+    Só SQL, na transação de quem chama. Erro = nada muda (nunca derruba a lixeira)."""
+    try:
+        n = conn.execute(
+            "UPDATE pubshow_pedidos SET status='dispensado' WHERE business_id=? AND status='pendente' "
+            "AND musica_pai IS NOT NULL AND EXISTS (SELECT 1 FROM pubshow_pedidos x WHERE x.id=pubshow_pedidos.musica_pai "
+            "AND x.business_id=? AND x.status IN ('recusado','dispensado'))", (bid, bid)).rowcount
+        if n:
+            log.warning('[PUBSHOW] bar %s: %s música(s) de momento tirado saíram junto (%s)', bid, n, motivo)
+        return n
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎵 bar %s: a música do momento tirado não saiu junto: %s', bid, ex)
+        return 0
 
 
 def _musica_nao_abriu(conn, bid, pid):
@@ -11628,7 +12013,7 @@ def _pago_tocando(conn, bid):
     if 'karaoke_pago' in r.keys() and r['karaoke_pago']:
         _pg['karaoke'] = True   # 🎤 o painel troca o texto da pergunta
         _pg['k_valor'] = _karaoke_txt_cent(_karaoke_cent(r))   # 🎤 23/11/26: o valor DESTA linha e a parte do bar
-        _pg['k_bar'] = _karaoke_bar_txt(_karaoke_cent(r))
+        _pg['k_bar'] = _karaoke_bar_txt(_karaoke_cent(r), {'nivel': _nivel_por_id(conn, bid)})   # 💰 29/11/26
     return _pg
 
 
@@ -12593,7 +12978,10 @@ def admin_dashboard():
             p['efi_espera_ok'] = p['id'] in _espera_ok
         if p.get('karaoke_pago'):
             p['karaoke_motivo'] = _K.MOTIVO_PULADO.get(int(p.get('karaoke_pulado') or 0), 'karaokê')
+    _garc = _garcom_contador(conn)   # 🙋 29/11/26: o contador do garçom de cada bar
     conn.close()
+    for _b in bars:
+        _b['_garcom'] = _garc.get(_b['id'], _GARCOM_ZERO)
     # Lote D A3 (16/10/26): pausa de 60 dias (só bar com a Efí ligada) — o admin vê quem está pausado ou perto disso
     # e reativa com 1 botão. No modo Asaas nada disso é lido (o pubshow_pay não é chamado).
     for _b in bars:
@@ -12620,8 +13008,12 @@ def admin_dashboard():
 
 _NIVEL_MSGS = {
     'ok':            ('ok', '✅ Plano salvo. A mensalidade e a assinatura não mudaram.'),
-    'sem_efi':       ('erro', '⚠️ O Zero só vale em bar que vende pela Efí: põe o código em PUBSHOW_EFI_BARES (e no karaokê, '
+    'sem_efi':       ('erro', f"⚠️ O {NIVEIS['zero']['nome']} só vale em bar que vende pela Efí: põe o código em PUBSHOW_EFI_BARES (e no karaokê, "
                               'se tiver) antes.'),
+    'sem_efi_vip':   ('erro', f"⚠️ O {NIVEIS['vip']['nome']} só vale em bar que vende pela Efí (no Asaas a tarifa do PIX come a parte "
+                              'do app): põe o código em PUBSHOW_EFI_BARES (e no karaokê, se tiver) antes.'),
+    'sem_efi_plano': ('erro', f"⚠️ O {NIVEIS['basico']['nome']} só vale em bar que vende pela Efí (o PIX do PubShow é sempre pela "
+                              'Efí): põe o código em PUBSHOW_EFI_BARES (e no karaokê, se tiver) antes.'),
     'invalido':      ('erro', 'Plano inválido. Nada mudou.'),
     'mens_ok':       ('ok', '✅ Mensalidade salva. Agora atualize o valor da assinatura no Asaas (nunca cancele a assinatura).'),
     'mens_invalida': ('erro', 'Valor inválido (de R$ 1 a R$ 1.000). Nada mudou.'),
@@ -12645,6 +13037,30 @@ def _admin_nivel_ctx(b):
                 'tem_ass_ativa': False, 'mensal_fmt': '', 'zero_com_ass': False, 'nivel_msg': None}
 
 
+def _garcom_contador(conn, bid=None):
+    """🙋 29/11/26 (Diogo: "contador de uso por bar no SaaS Admin"): {business_id: {'hoje', 'd7', 'd30', 'total'}} das
+    chamadas de garçom PAGAS (o pedido 'garcom' que o PIX confirmou: os status pagos do pubshow_db, o mesmo que a TV
+    recebe). Lê o que já é gravado (pubshow_pedidos), nada novo no banco. Hoje = o dia de Brasília. Erro = {}."""
+    try:
+        from pubshow_db import STATUS_PAGOS as _SP
+        _ph = ','.join('?' * len(_SP))
+        sql = (f"SELECT business_id, "
+               f"SUM(CASE WHEN date(created_at,'-3 hours') = date('now','-3 hours') THEN 1 ELSE 0 END), "
+               f"SUM(CASE WHEN created_at >= datetime('now','-7 days') THEN 1 ELSE 0 END), "
+               f"SUM(CASE WHEN created_at >= datetime('now','-30 days') THEN 1 ELSE 0 END), COUNT(*) "
+               f"FROM pubshow_pedidos WHERE tipo='garcom' AND status IN ({_ph})"
+               + (' AND business_id=?' if bid is not None else '') + ' GROUP BY business_id')
+        args = list(_SP) + ([int(bid)] if bid is not None else [])
+        return {r[0]: {'hoje': r[1] or 0, 'd7': r[2] or 0, 'd30': r[3] or 0, 'total': r[4] or 0}
+                for r in conn.execute(sql, args).fetchall()}
+    except Exception as ex:
+        log.warning('[PUBSHOW] 🙋 contador do garçom: %s', ex)
+        return {}
+
+
+_GARCOM_ZERO = {'hoje': 0, 'd7': 0, 'd30': 0, 'total': 0}
+
+
 @pubshow_bp.route('/admin/bar/<int:bid>')
 @_admin_required
 def admin_bar(bid):
@@ -12660,6 +13076,7 @@ def admin_bar(bid):
     ass = conn.execute(
         'SELECT * FROM pubshow_assinaturas WHERE business_id=?', (bid,)
     ).fetchone()
+    garcom_n = _garcom_contador(conn, bid).get(bid, _GARCOM_ZERO)   # 🙋 29/11/26: o contador do garçom
     conn.close()
     try:
         anuncios_list = _json.loads(b['anuncios_json'] or '[]')
@@ -12672,7 +13089,7 @@ def admin_bar(bid):
                            ass=dict(ass) if ass else None,
                            canais=CANAIS, planos=PLANOS, tipos=TIPOS_PEDIDO,
                            asaas_ativo=bool(os.environ.get('ASAAS_API_KEY')),
-                           anuncios_list=anuncios_list,
+                           anuncios_list=anuncios_list, garcom_n=garcom_n,
                            **_admin_nivel_ctx(dict(b)))   # 💎 23/11/26: o plano do bar e a mensalidade
 
 
@@ -13238,14 +13655,17 @@ def admin_bar_acao(bid):
         conn.execute('UPDATE pubshow_businesses SET plano=?, plano_ativo=1 WHERE id=?', (plano, bid))
     elif acao == 'definir_nivel':
         # 💎 23/11/26 (planos): o nível do bar. NUNCA mexe no plano_cent nem na assinatura (o Garage é VIP pagando R$ 79,90,
-        # fundador). Zero só em bar que vende pela Efí (ponte ou split): sem ela a música de R$ 2 não existe. O Zero liga o
+        # fundador). Zero só em bar que vende pela Efí (ponte ou split): sem ela a música de R$ 1 não existe. O Zero liga o
         # plano_ativo (não tem mensalidade); sair do Zero não desliga nada
         _nv = (request.form.get('nivel') or '').strip().lower()
         _bn = conn.execute('SELECT * FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()
         if _bn is None or (_nv and _nv not in NIVEIS):
             _nivel_msg = 'invalido'
-        elif _nv == 'zero' and _rota_efi(dict(_bn)) not in ('ponte', 'split'):
-            _nivel_msg = 'sem_efi'
+        elif _nv and _rota_efi(dict(_bn)) not in ('ponte', 'split'):
+            # 💰 29/11/26 16h (Diogo: "o pagamento sempre será pelo Efí"): plano (FREE, Inicial, Premium) só em bar na Efí
+            # (no Asaas a tarifa fixa do PIX come a parte do app no Premium: ⚡ 1,48, 😏/📣 1,73, 🍻 1,98). Tirar o plano
+            # (voltar pra regra antiga) segue livre; o bar que já tem plano no Asaas não muda sozinho
+            _nivel_msg = {'zero': 'sem_efi', 'vip': 'sem_efi_vip'}.get(_nv, 'sem_efi_plano')
         else:
             conn.execute('UPDATE pubshow_businesses SET nivel=? WHERE id=?', (_nv or None, bid))
             if _nv == 'zero':

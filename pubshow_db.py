@@ -278,6 +278,20 @@ def init_pubshow_db():
         # 💎 23/11/26 (planos): o NÍVEL do bar ('zero' | 'basico' | 'vip'); NULL = a regra de antes. A coluna 'plano' não
         # serve: o boot zera ela pra 'bar' (plano único de 15/10/26)
         'ALTER TABLE pubshow_businesses ADD COLUMN nivel TEXT DEFAULT NULL',
+        # 🎵 29/11/26 (Diogo, leva29 itens 1-3): o pedido pago (🎂 💌 🍻 😏 📣) leva 1 música que fura a fila, já inclusa.
+        # Na linha do momento: a música escolhida (musica_yt/musica_tit) e "pra quem" (💌 🍻 😏). Na linha do ⚡ que nasce
+        # dela quando o momento fica pago: musica_pai = o id do momento (valor 0: o dinheiro é todo do momento). No 🎂:
+        # o tema (parab_tema) e quantas músicas começaram na TV desde o PIX (parab_musicas: as chamadas de antes)
+        'ALTER TABLE pubshow_pedidos ADD COLUMN para_quem TEXT DEFAULT NULL',
+        'ALTER TABLE pubshow_pedidos ADD COLUMN musica_yt TEXT DEFAULT NULL',
+        'ALTER TABLE pubshow_pedidos ADD COLUMN musica_tit TEXT DEFAULT NULL',
+        'ALTER TABLE pubshow_pedidos ADD COLUMN musica_pai INTEGER DEFAULT NULL',
+        'ALTER TABLE pubshow_pedidos ADD COLUMN parab_tema TEXT DEFAULT NULL',
+        'ALTER TABLE pubshow_pedidos ADD COLUMN parab_musicas INTEGER DEFAULT 0',
+        'CREATE INDEX IF NOT EXISTS idx_pedidos_musica_pai ON pubshow_pedidos(musica_pai)',   # o /api/status procura a cada 3 s
+        # 🎵 29/11/26: só as linhas com música escolhida (poucas): o /api/status acha o momento que ganha o ⚡ dele sem ler
+        # o histórico do bar (t_momentos m14)
+        'CREATE INDEX IF NOT EXISTS idx_pedidos_musica_yt ON pubshow_pedidos(business_id, created_at) WHERE musica_yt IS NOT NULL',
     ]:
         try:
             conn.execute(m); conn.commit()

@@ -182,7 +182,7 @@
             {%- endif %}
           </td>
           <td style="font-size:12px">{{ canais.get(b.canal_atual or 'rock', {}).get('emoji','') }} {{ canais.get(b.canal_atual or 'rock', {}).get('nome','—') }}</td>
-          <td style="text-align:center">{{ b.total_pedidos }}</td>
+          <td style="text-align:center">{{ b.total_pedidos }}{% if b._garcom and b._garcom.total %}<div class="garcom-n" id="garcom-n-{{ b.id }}" style="font-size:11px;color:#8888aa;white-space:nowrap">🙋 {{ b._garcom.hoje }} hoje · {{ b._garcom.d7 }} 7d · {{ b._garcom.d30 }} 30d · {{ b._garcom.total }}</div>{% endif %}</td>
           <td>R$ {{ '%.2f'|format(b.total_receita)|replace('.',',') }}</td>
           <td style="text-align:center">
             {% if b.fila_atual > 0 %}<span style="color:#f59e0b;font-weight:700">{{ b.fila_atual }}</span>{% else %}—{% endif %}

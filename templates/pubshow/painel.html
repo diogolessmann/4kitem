@@ -324,7 +324,7 @@
 
   {# ── Trial countdown ── #}
   {# VCa-02 (16/10/26): bar na Efí não tem teste nem assinatura no Asaas (a mensalidade sai dos momentos) #}
-  {% if not b.plano_ativo and b.trial_ends and (not efi or nivel) and nivel != 'zero' %}{#- 💎 23/11/26: o Zero não tem teste nem assinatura; Básico/VIP no split assinam no Asaas #}
+  {% if not b.plano_ativo and b.trial_ends and (not efi or nivel) and nivel != 'zero' %}{#- 💎 23/11/26: o Zero não tem teste nem assinatura; Inicial/Premium no split assinam no Asaas #}
     {% set dias_str = b.trial_ends[:10] %}
   <div style="background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(234,179,8,.06));border:1px solid rgba(249,115,22,.25);border-radius:14px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
     <div style="display:flex;align-items:center;gap:10px">
@@ -526,6 +526,9 @@
       <div style="flex:1;min-width:0">
         <div style="font-size:14px;font-weight:700">{{ p.nome_cliente }} <span style="font-size:12px;color:var(--text2);font-weight:600">· {{ t.get('nome', p.tipo) }} · R$ {{ '%.2f'|format(p.valor or 0)|replace('.',',') }}{% if asaas_ativo %} pro bar{% endif %}{% if efi and efi_ok_info and efi_ok_info.get(p.id) %} (o cliente pagou {{ brl_cent(efi_ok_info[p.id].valor_cent) }}){% endif %}</span></div>
         {% if p.mensagem %}<div style="font-size:15px;color:#fde68a;margin-top:2px;word-break:break-word">“{{ p.mensagem }}”</div>{% endif %}
+        {#- 🎵 29/11/26 (leva29): pra quem e a música que vai junto (o dono vê tudo antes do OK) #}
+        {%- if p.para_quem %}<div style="font-size:13px;color:var(--text2);margin-top:2px">💌 pra {{ p.para_quem }}</div>{% endif %}
+        {%- if p.musica_yt %}<div style="font-size:13px;color:var(--text2);margin-top:2px">🎵 toca junto: {{ p.musica_tit or 'música escolhida' }}</div>{% endif %}
         {%- if p.ok_resta_s is number %}
         {#- 😏 16/11/26 (L2): a cantada paga espera o OK até 10 min contados do PIX; depois o bar devolve no balcão #}
         <div class="ok-prazo" data-resta="{{ p.ok_resta_s }}" style="font-size:13px;color:#fbbf24;font-weight:700;margin-top:4px">⏱️ {% if p.ok_resta_s < 60 %}falta menos de 1 min{% else %}falta {{ ((p.ok_resta_s + 59) // 60)|int }} min{% endif %} · sem teu OK, o bar devolve no balcão</div>
@@ -597,16 +600,18 @@
           <span class="pedido-emoji">{{ t.get('emoji','🎵') }}</span>
           <div class="pedido-info">
             {% if loop.first %}<span class="selo-prox">▶ Próximo</span>{% endif %}
-            <div class="pedido-nome">{{ p.nome_cliente }}{% if p.tipo == 'vip' and p.pago_em %}<span class="selo-pago selo-super">🚀 SUPER</span>{% elif p.tipo in ('flash', 'pular_espera') and p.pago_em %}<span class="selo-pago">⚡ PAGO</span>{% elif p.karaoke_pago and p.pago_em %}<span class="selo-pago">🎤 PAGO</span>{% endif %}</div>{% if karaoke_on and p.karaoke and p.karaoke_mesa %}{# 🎤 18/11/26: a mesa do cantor (só com o modo ligado) #}
+            <div class="pedido-nome">{{ p.nome_cliente }}{% if p.tipo == 'vip' and p.pago_em %}<span class="selo-pago selo-super">🚀 REI</span>{% elif p.tipo in ('flash', 'pular_espera') and p.pago_em %}<span class="selo-pago">⚡ PAGO</span>{% elif p.karaoke_pago and p.pago_em %}<span class="selo-pago">🎤 PAGO</span>{% elif p.pai_tipo %}<span class="selo-pago">🎵 JÁ PAGA</span>{% endif %}</div>{% if karaoke_on and p.karaoke and p.karaoke_mesa %}{# 🎤 18/11/26: a mesa do cantor (só com o modo ligado) #}
             <div class="k-mesa">🪑 {{ 'Balcão' if p.karaoke_mesa == 'BALCÃO' else 'Mesa ' ~ p.karaoke_mesa }}</div>{% endif %}
-            <div class="pedido-tipo">{% if p.titulo_pedido %}🎵 {{ p.titulo_pedido[:40] }}{% else %}{{ t.get('nome', p.tipo) }}{% endif %}{% if p.mensagem %} · "{{ p.mensagem[:30] }}"{% endif %}</div>{% if karaoke_on and p.karaoke %}
+            <div class="pedido-tipo">{% if p.titulo_pedido %}🎵 {{ p.titulo_pedido[:40] }}{% else %}{{ t.get('nome', p.tipo) }}{% endif %}{% if p.mensagem %} · "{{ p.mensagem[:30] }}"{% endif %}</div>{% if p.pai_tipo %}{# 🎵 revisão 29/11 (C5): a música que veio paga num momento #}
+            <div class="pedido-tipo">🎵 Vem com {{ tipos.get(p.pai_tipo, {}).get('emoji', '🎵') }} {{ tipos.get(p.pai_tipo, {}).get('nome', '') }} de {{ p.pai_nome or 'cliente' }}</div>{% endif %}{% if karaoke_on and p.karaoke %}
             {% if p.karaoke_nome_oculto %}<div class="pedido-tipo">🙈 Na TV: Convidado</div>{% else %}<button type="button" class="btn-k-esconder" style="margin-top:6px" onclick="karaokeEsconder({{ p.id|int }}, this)">🙈 Esconder</button>{% endif %}{% endif %}
           </div>
-          {% if (p.valor or 0) > 0 or p.karaoke_pago %}<span class="pedido-valor">R$ {{ '%.2f'|format(p.valor_cobrado or p.valor or 0)|replace('.',',') }}</span>{% else %}<span class="pedido-gratis">grátis</span>{% endif %}
+          {% if (p.valor or 0) > 0 or p.karaoke_pago %}<span class="pedido-valor">R$ {{ '%.2f'|format(p.valor_cobrado or p.valor or 0)|replace('.',',') }}</span>{% elif p.pai_tipo %}<span class="pedido-gratis">no pedido</span>{% else %}<span class="pedido-gratis">grátis</span>{% endif %}
           <button type="button" class="pedido-dispensar" aria-expanded="false" aria-label="Tirar da fila" title="Tirar da fila" onclick="abrirTirar({{ p.id }})">🗑️</button>
         </div>
         <div class="tirar-box" id="tirar-{{ p.id }}" hidden>
           {# 16/10/26 (C1-05): pedido JÁ PAGO avisa. 25/10/26: PIX na conta do PubShow (pix_volta) vai pro "PIX a devolver"; split/chave do bar como antes #}
+          {% if p.pai_tipo %}<div class="aviso-pago">⚠️ Essa música já foi paga junto com {{ tipos.get(p.pai_tipo, {}).get('emoji', '🎵') }} {{ tipos.get(p.pai_tipo, {}).get('nome', 'o pedido') }} de {{ p.pai_nome or 'cliente' }}. Se tirar, ela não toca e o dinheiro NÃO volta sozinho.</div>{% endif %}{# 🎵 revisão 29/11 (C5): a linha da música do momento não tem pago_em, então o aviso abaixo não sai pra ela #}
           {% if p.karaoke_pago and p.pago_em %}<div class="aviso-pago">⚠️ Essa pessoa pagou R$ {{ _pago_cli }}. Se tirar, ela não canta e o PIX volta pra ela. Não sai do teu bolso.</div>{% elif p.pix_volta %}<div class="aviso-pago">⚠️ Esse cliente pagou R$ {{ _pago_cli }} no PIX. Se tirar, a música não toca e o PIX volta pro cliente. Não sai do seu bolso.</div>{% elif p.pago_em %}<div class="aviso-pago">⚠️ Esse cliente PAGOU R$ {{ _pago_cli }} no PIX. Se tirar, a TV não mostra e o dinheiro NÃO volta sozinho: devolva na mão.</div>{% endif %}
           <div class="botoes">
             <form method="POST" action="/pubshow/painel/pedido/{{ p.id }}/dispensar"><button type="submit" class="btn-tirar">🗑️ Tirar da fila</button></form>
@@ -827,7 +832,7 @@
   {#- 15/11/26: 🙋 Ei, garçom! no lugar do namoro (só nos bares da Efí; preço fixo R$ 1,40 desde 17/11) #}
   {#- 🚀 23/11/26: o Super fura fila logo depois do ⚡ (só no bar com PIX automático: _tipos_config) #}
   {% set PRINCIPAIS = ['flash', 'vip', 'pular_espera', 'garcom', 'parabens', 'cantada', 'brinde', 'donate_bar', 'dedicatoria', 'chegada', 'salve'] %}
-  {% set NOMES_CURTOS = {'flash': 'Furar a fila', 'vip': 'Super fura fila', 'pular_espera': 'Pular a espera', 'parabens': 'Parabéns', 'dedicatoria': 'Dedicatória', 'brinde': 'Brinde',
+  {% set NOMES_CURTOS = {'flash': 'Furar a fila', 'vip': 'Furar fila REI', 'pular_espera': 'Pular a espera', 'parabens': 'Parabéns', 'dedicatoria': 'Dedicatória', 'brinde': 'Brinde',
                          'chegada': 'Chegamos', 'cantada': 'Cantada', 'salve': 'Salve pro pessoal', 'garcom': 'Ei, garçom!',
                          'donate_bar': 'Donate para o bar'} %}
   {% set _princ = [] %}{% set _resto = [] %}
@@ -866,7 +871,7 @@
     {% if loop.last and _resto %}</details>{% endif %}
     {% endfor %}
     {#- Lote D B (aprovado): nunca "taxa de serviço" — o selo já é o que o cliente paga. 27/10/26 (D2): os 20% do app #}
-    {% if asaas_ativo %}<div class="momento-preco-txt" id="taxa-app" style="margin-top:10px">💡 Rosa = o que o cliente paga no PIX. O app fica com {{ APP_REGRA_TXT }} do total{% if 'garcom' in tipos_config and 'garcom' not in bloqueados_parsed and GARCOM_APP_TXT %} (no 🙋, {{ GARCOM_APP_TXT }}){% endif %}{% if DONATE_APP_TXT and DONATE_APP_TXT != APP_REGRA_TXT and 'donate_bar' in tipos_config and 'donate_bar' not in bloqueados_parsed %} (no donate, {{ DONATE_APP_TXT }}){% endif %}; o resto é do bar.{% if musica_paga %} A música ({{ musica_preco_txt }} no PIX): metade pro bar, metade pro app.{% endif %}</div>{% endif %}{% if promo_fds and promo_fds|reject('in', bloqueados_parsed)|list %}<div class="momento-preco-txt" id="promo-fds-aviso" style="margin-top:8px">Preço de lançamento até sábado. Volta sozinho no domingo.</div>{% endif %}
+    {% if asaas_ativo %}<div class="momento-preco-txt" id="taxa-app" style="margin-top:10px">💡 Rosa = o que o cliente paga no PIX. O app fica com {{ APP_REGRA_TXT }} do total{% if 'garcom' in tipos_config and 'garcom' not in bloqueados_parsed and GARCOM_APP_TXT %} (no 🙋, {{ GARCOM_APP_TXT }}){% endif %}; o resto é do bar.{% if musica_paga %} A música ({{ musica_preco_txt }} no PIX) segue a mesma regra.{% endif %}</div>{% endif %}{% if promo_fds and promo_fds|reject('in', bloqueados_parsed)|list %}<div class="momento-preco-txt" id="promo-fds-aviso" style="margin-top:8px">Preço de lançamento até sábado. Volta sozinho no domingo.</div>{% endif %}
     {#- 17/10/26 (Lote D, críticos CD2/CD3): preço salvo fora da faixa diz QUAL momento e o preço de antes #}
     {%- if precos_cortados %}
     <div id="precos-cortados" style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.6">
@@ -891,10 +896,10 @@
   </div>
 
   <!-- 🎵 A regra da música grátis (só leitura) -->
-  {#- 💎 24/11/26 (revisão final): no Plano Zero a música é paga: o card diz o preço, nunca "grátis" #}
+  {#- 💎 24/11/26 (revisão final): no Plano FREE a música é paga: o card diz o preço, nunca "grátis" #}
   <div class="card" id="sec-gratis" style="font-size:15px;line-height:1.5">
     <div style="font-weight:900">🎵 Música é {% if musica_paga %}{{ musica_preco_txt }} no PIX{% else %}grátis{% endif %}</div>
-    <div style="color:var(--text2)">{% if musica_paga %}Metade pro bar, metade pro app. {% elif gratis_min %}1 a cada {{ gratis_min }} min por celular. {% endif %}Pressa? ⚡ Furar a fila.</div>
+    <div style="color:var(--text2)">{% if musica_paga %}{{ musica_div_txt }}. {% elif gratis_min %}1 a cada {{ gratis_min }} min por celular. {% endif %}Pressa? ⚡ Furar a fila.</div>
   </div>
   </div><!-- /z-pedidos -->
 
@@ -950,7 +955,7 @@
     <div style="font-size:15px;line-height:1.7">Caiu na tua conta Efí este mês: <strong id="md-caiu" style="color:var(--green)">{{ brl_cent(md.caiu_cent.casa) }}</strong>{% if md.caiu_cent.gorjeta %} + <strong style="color:#4ade80">{{ brl_cent(md.caiu_cent.gorjeta) }}</strong> de gorjetas{% endif %}</div>
     <div style="font-size:13px;color:var(--text2)">Pagos pelos clientes: momentos {{ brl_cent(md.f.momentos_cent) }} · gorjetas da equipe {{ brl_cent(md.f.gorjetas_cent) }}</div>
     <div style="font-size:13px;color:var(--text2);margin-top:2px">Mensalidade:
-      {% if md.mens_no_asaas %}{% if md.mens_nivel and md.mens_nivel.chave == 'zero' %}Plano Zero, sem mensalidade{% elif md.mens_nivel and not md.mens_tem_ass %}pela assinatura, ainda não assinada (🧾 Plano e senha){% else %}paga pela assinatura do Asaas{% endif %}
+      {% if md.mens_no_asaas %}{% if md.mens_nivel and md.mens_nivel.chave == 'zero' %}Plano FREE, sem mensalidade{% elif md.mens_nivel and not md.mens_tem_ass %}pela assinatura, ainda não assinada (🧾 Plano e senha){% else %}paga pela assinatura do Asaas{% endif %}
       {% elif md.f.plano_cent <= 0 %}✅ isento
       {% elif md.mens_mes_pago and not md.f.mensalidade_quitada %}os momentos não tiram mensalidade este mês (mês já pago)
       {% elif md.f.mensalidade_quitada %}✅ quitada{% if md.f.mensalidade_quitada_em %} no dia {{ md.f.mensalidade_quitada_em[8:10]|int }}{% endif %}
@@ -1382,9 +1387,9 @@
     <div class="dentro">
     <div id="conta-plano">
     {% if nivel == 'zero' %}
-    {#- 💎 23/11/26 (planos): o Plano Zero não tem mensalidade: nem Assinar nem Cancelar (o /assinar e o cancelar voltam pra cá) #}
+    {#- 💎 23/11/26 (planos): o Plano FREE não tem mensalidade: nem Assinar nem Cancelar (o /assinar e o cancelar voltam pra cá) #}
     <div id="plano-zero" style="font-size:13px;color:var(--text2);line-height:1.6">
-      <div style="font-weight:800;font-size:15px;margin-bottom:4px;color:var(--text)">⚪ Plano Zero · sem mensalidade</div>
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;color:var(--text)">⚪ Plano FREE · sem mensalidade</div>
       {#- conserto da revisão: a música só quando é paga de verdade (sem a Efí ela volta a ser grátis); a frase do plano
           vem da regra que cobra (plano_frase_txt: emergência = 100% pro bar; no mínimo R$ 1 pro bar) #}
       {% if musica_paga %}O cliente paga {{ musica_preco_txt }} por música no PIX.{% else %}A música está grátis enquanto a Efí estiver desligada.{% endif %} {{ plano_frase }}
@@ -1404,7 +1409,7 @@
     {%- if nivel_info %}
     <div id="plano-regra" style="font-size:13px;color:var(--text2);margin-top:4px">💎 {{ plano_frase }}</div>
     {%- endif %}
-    {%- if nivel_assinar %}{#- conserto da revisão: Básico/VIP no split pagam a mensalidade só no Asaas #}
+    {%- if nivel_assinar %}{#- conserto da revisão: Inicial/Premium no split pagam a mensalidade só no Asaas #}
     <div id="plano-assinar" style="font-size:13px;color:#fbbf24;margin:8px 0">A mensalidade do Plano {{ nivel_info.nome }} ({{ PLANO.preco_fmt }}/mês) é paga pela assinatura: os momentos não pagam mensalidade.</div>
     <a href="/pubshow/assinar/bar" class="btn-primary">{{ PLANO.emoji }} Assinar o Plano {{ nivel_info.nome }} · {{ PLANO.preco_fmt }}/mês →</a>
     {%- endif %}
@@ -2200,7 +2205,10 @@ function renderFila(fila) {
     // 16/10/26 (C1-05): pedido JÁ PAGO avisa que o dinheiro não volta sozinho
     const _pagoCli = (p.valor_cobrado || p.valor || 0).toFixed(2).replace('.', ',');
     // 25/10/26: PIX na conta do PubShow (pix_volta) vai pro "PIX a devolver"; split/chave do bar como antes
-    const avisoPago = {% if karaoke_pix %}(p.karaoke_pago && p.pago_em) ? `<div class="aviso-pago">⚠️ Essa pessoa pagou R$ ${_pagoCli}. Se tirar, ela não canta e o PIX volta pra ela. Não sai do teu bolso.</div>` : {% endif %}p.pix_volta
+    // 🎵 revisão 29/11 (C5): a música que veio paga dentro de um momento (não tem pago_em: o dinheiro é do momento)
+    const _pai = p.pai_tipo ? (TIPOS_INFO[p.pai_tipo] || {}) : null;
+    const _paiTxt = _pai ? `${_pai.emoji || '🎵'} ${_escHtml(_pai.nome || '')} de ${_escHtml(p.pai_nome || 'cliente')}` : '';
+    const avisoPago = _pai ? `<div class="aviso-pago">⚠️ Essa música já foi paga junto com ${_paiTxt}. Se tirar, ela não toca e o dinheiro NÃO volta sozinho.</div>` : {% if karaoke_pix %}(p.karaoke_pago && p.pago_em) ? `<div class="aviso-pago">⚠️ Essa pessoa pagou R$ ${_pagoCli}. Se tirar, ela não canta e o PIX volta pra ela. Não sai do teu bolso.</div>` : {% endif %}p.pix_volta
       ? `<div class="aviso-pago">⚠️ Esse cliente pagou R$ ${_pagoCli} no PIX. Se tirar, a música não toca e o PIX volta pro cliente. Não sai do seu bolso.</div>`
       : (p.pago_em
       ? `<div class="aviso-pago">⚠️ Esse cliente PAGOU R$ ${_pagoCli} no PIX. Se tirar, a TV não mostra e o dinheiro NÃO volta sozinho: devolva na mão.</div>`
@@ -2213,12 +2221,12 @@ function renderFila(fila) {
     const isProximo = idx === 0;
     const proxStyle = isProximo ? ' style="border-left:3px solid #22c55e;padding-left:10px"' : '';
     const proxLabel = isProximo ? '<span class="selo-prox">▶ Próximo</span>' : '';
-    const seloPago = (p.tipo === 'vip' && p.pago_em) ? '<span class="selo-pago selo-super">🚀 SUPER</span>' :   // 🚀 23/11/26
-      (p.tipo === 'flash' || p.tipo === 'pular_espera') && p.pago_em ? '<span class="selo-pago">⚡ PAGO</span>' : {% if karaoke_pix %}(p.karaoke_pago && p.pago_em) ? '<span class="selo-pago">🎤 PAGO</span>' : {% endif %}'';
+    const seloPago = (p.tipo === 'vip' && p.pago_em) ? '<span class="selo-pago selo-super">🚀 REI</span>' :   // 🚀 23/11/26
+      (p.tipo === 'flash' || p.tipo === 'pular_espera') && p.pago_em ? '<span class="selo-pago">⚡ PAGO</span>' : {% if karaoke_pix %}(p.karaoke_pago && p.pago_em) ? '<span class="selo-pago">🎤 PAGO</span>' : {% endif %}_pai ? '<span class="selo-pago">🎵 JÁ PAGA</span>' : '';
     const extra = idx >= FILA_VISIVEL;
     const aberto = String(p.id) === String(_tirarAberto);
     // música grátis: "grátis" em cinza (o "R$ 0,00" em verde em quase toda linha só poluía)
-    const valorHtml = (p.valor || 0) > 0{% if karaoke_pix %} || p.karaoke_pago{% endif %} ? `<span class="pedido-valor">R$ ${valor}</span>` : '<span class="pedido-gratis">grátis</span>';
+    const valorHtml = (p.valor || 0) > 0{% if karaoke_pix %} || p.karaoke_pago{% endif %} ? `<span class="pedido-valor">R$ ${valor}</span>` : (_pai ? '<span class="pedido-gratis">no pedido</span>' : '<span class="pedido-gratis">grátis</span>');
     return `<div class="pedido-item${extra ? ' fila-extra' : ''}" data-id="${p.id}"${extra && !_filaAberta ? ' hidden' : ''}>
       <div class="pedido-row"${proxStyle}>
         <span class="pedido-emoji">${emoji}</span>
@@ -2226,7 +2234,7 @@ function renderFila(fila) {
           ${proxLabel}
           <div class="pedido-nome">${_escHtml(p.nome_cliente)}${seloPago}</div>{% if karaoke_ok %}
           ${p.karaoke && p.karaoke_mesa ? `<div class="k-mesa">🪑 ${p.karaoke_mesa === 'BALCÃO' ? 'Balcão' : 'Mesa ' + _escHtml(p.karaoke_mesa)}</div>` : ''}{% endif %}
-          <div class="pedido-tipo">${musica || nome_tipo}${msg}</div>{% if karaoke_ok %}
+          <div class="pedido-tipo">${musica || nome_tipo}${msg}</div>${_pai ? `<div class="pedido-tipo">🎵 Vem com ${_paiTxt}</div>` : ''}{% if karaoke_ok %}
           ${p.karaoke ? (p.karaoke_nome_oculto ? '<div class="pedido-tipo">🙈 Na TV: Convidado</div>'
             : `<button type="button" class="btn-k-esconder" style="margin-top:6px" onclick="karaokeEsconder(${Number(p.id) || 0}, this)">🙈 Esconder</button>`) : ''}{% endif %}
         </div>

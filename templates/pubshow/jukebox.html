@@ -184,6 +184,19 @@
   .sheet-titulo{font-size:16px;font-weight:900;color:#67e8f9;line-height:1.3}
   .sheet-sub{font-size:12px;color:var(--text2);margin:2px 0 14px}
   .dica-nome{font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4}
+  /* 🎵 29/11/26 (leva29): o tema do 🎂 e a música que vai junto: botões grandes, 1 toque */
+  .tema-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 8px;padding:10px 14px;text-align:left;
+    border-radius:14px;border:2px solid #ffffff22;background:rgba(255,255,255,.04);color:var(--text);font-family:inherit;cursor:pointer}
+  .tema-opt.on{border-color:var(--accent-cor,#f59e0b);background:rgba(245,158,11,.12)}
+  .tema-opt .tema-em{font-size:30px}
+  .tema-opt b{display:block;font-size:16px}
+  .tema-opt small{display:block;font-size:12px;color:var(--text2);margin-top:2px}
+  .mm-btn{width:100%;min-height:56px;border-radius:14px;border:2px dashed var(--accent-cor,#22c55e);background:transparent;
+    color:var(--text);font:800 15px/1.3 inherit;font-family:inherit;cursor:pointer;padding:10px}
+  .mm-ok{border:2px solid var(--accent-cor,#22c55e);border-radius:14px;padding:10px 12px}
+  .mm-tit{font-weight:800;font-size:15px}
+  .mm-mini{min-height:40px;margin:8px 8px 0 0;padding:6px 14px;border-radius:10px;border:1px solid #ffffff33;
+    background:rgba(255,255,255,.06);color:var(--text);font-weight:700;font-family:inherit;cursor:pointer}
   .btn-gratis,.btn-flash,.btn-pular{display:block;width:100%;min-height:54px;padding:12px;border:none;border-radius:14px;
     color:#fff;font-size:16px;font-weight:900;font-family:inherit;cursor:pointer;margin-top:10px;-webkit-tap-highlight-color:transparent}
   .btn-gratis{background:linear-gradient(135deg,#16a34a,#15803d)}
@@ -574,6 +587,18 @@ const PIX_OK_SUB    = {{ (('O bar confere tua cantada. Se não liberar em ' ~ ca
                           ~ brl(pix_pendente.valor or 0) ~ ' na hora.')
                          if (pix_pendente.tipo == 'cantada' and pix_pendente.via_asaas and cantada_ok_min)
                          else 'O bar está conferindo tua mensagem antes de mostrar na TV.')|tojson }};
+const PIX_MUSICA = {{ (pix_pendente.musica_tit or '')|tojson }}, PIX_TEMA = {{ (pix_pendente.parab_tema or '')|tojson }};   {#- 🎵 29/11/26 #}
+let _viuOk = false;   {#- 😏 29/11/26: passou pelo "esperando o bar aprovar" (o pendente vira "o bar aprovou") #}
+{#- revisão 29/11 (C1/C4): 💌 😏 📣 saem logo antes da música; o 🎂 antes dela; o 🍻 segue a trava dele #}
+const MOMENTO_ANTES_DA_MUSICA = ['dedicatoria', 'cantada', 'salve'];
+function _subMusica() {
+  const e = document.createElement('span');
+  e.textContent = !PIX_MUSICA ? ''
+    : PIX_TIPO === 'parabens' ? '🎵 Depois, tua música toca furando a fila: ' + PIX_MUSICA
+    : PIX_TIPO === 'brinde' ? '🎵 Tua música entra furando a fila: ' + PIX_MUSICA
+    : '🎵 Tua música, furando a fila: ' + PIX_MUSICA;
+  return e.textContent ? '<br>' + e.innerHTML : '';
+}
 const BRINDE_PROX_PIX = {{ (brinde_proximo or '')|tojson }};   // 24/10/26 (D8): brinde na trava de 15 min → a hora
 const FRENTE_PIX      = {{ (momentos_frente or 0)|int }};       // revisão CEL-1: momentos pagos que a TV mostra antes
 {%- if pix_pendente.efi %}
@@ -650,11 +675,15 @@ function _textoPago() {
   if (PIX_TIPO === 'pular_espera') return '✅ Pago! Tua música entrou na fila.';
   {#- 🙋 16/11/26 (L1): sai na hora, sem prometer que alguém vai até a mesa #}
   if (PIX_TIPO === 'garcom') return '✅ Pago! A TV chama a tua mesa em instantes. Quando tocar, levanta a mão 🙋';
-  if (PIX_TIPO === 'vip') return '✅ Pago! Super fura fila: tua música passa na frente de todo ⚡. 🚀';   // 🚀 23/11/26
+  if (PIX_TIPO === 'vip') return '✅ Pago! Furar fila REI: tua música passa na frente de todo ⚡. 🚀';   // 🚀 23/11/26
   if (TIPOS_MUSICA.includes(PIX_TIPO)) return '✅ Pago! Tua música entra na frente da fila.';
   // 24/10/26 (momentos no telão, D9): o momento sai no próximo intervalo (nada por cima do clipe), não "em instantes"
   // revisão CEL-1: a TV mostra 1 momento por intervalo; com N na frente, sai depois de N+1 músicas
   const dep = FRENTE_PIX > 0 ? `depois de ${FRENTE_PIX + 1} músicas` : 'depois da música que está tocando';
+  {#- revisão 29/11 (C1): com música, o momento espera ela virar a próxima (atrás do ⚡ e do 🚀 pagos antes) #}
+  if (PIX_MUSICA && MOMENTO_ANTES_DA_MUSICA.includes(PIX_TIPO))
+    return '✅ Pago! Aparece na TV logo antes da tua música. Ela fura a fila: só espera quem pagou antes.';
+  if (PIX_TIPO === 'parabens' && PIX_TEMA) return `✅ Pago! O ${PIX_TEMA} entra daqui a umas 3 músicas. A TV avisa antes. Prepara a câmera 📸`;
   if (PIX_TIPO === 'parabens') return `✅ Pago! Teu parabéns aparece na TV ${dep}. Prepara a câmera 📸`;
   if (PIX_TIPO === 'donate_bar') return `✅ Pago! Obrigado! Teu donate aparece na TV ${dep}. 🙏`;   // 27/10/26 (D5)
   if (PIX_TIPO === 'salve') return '✅ Pago! Teu salve sai na TV entre uma música e outra. 📣';   {#- 📣 16/11/26 (L2) #}
@@ -734,12 +763,15 @@ async function _atualizarPosicao() {
       clearInterval(_posicaoTimer);
       _pixStatus('pago', '💙', '✅ Pago! Obrigado pelo donate.', 'Chegou no sistema. Não aparece na TV.');
     } else if (d.status === 'aguardando_ok') {
-      _pixStatus('pago', '🛡️', '✅ Pago!', PIX_OK_SUB);
+      {#- 😏 29/11/26 (Diogo: a cantada de 24/11 "não apareceu"): o cliente vê que é o BAR que falta aprovar #}
+      _viuOk = true;
+      _pixStatus('pago', '⏳', '✅ Pago! ⏳ Esperando o bar aprovar.', PIX_OK_SUB);
     } else if (d.status === 'pendente') {
       let sub = PIX_TIPO === 'garcom' ? '' : 'Já está na fila da TV.';   {#- 🙋 16/11/26 (L1): o 🙋 não entra na fila #}
       // 25/10/26 (trava do ⚡ furar): a posição real numa frase só (#pix-pos-frase), a mesma do cartão antes do PIX
       if (musica && d.posicao) sub = `<span id="pix-pos-frase">${_frasePosicao(d.posicao, d.tempo_min)}</span>`;
-      _pixStatus('pago', '✅', _textoPago(), sub);
+      else sub += _subMusica();
+      _pixStatus('pago', '✅', _viuOk ? '✅ O bar aprovou! Já está na fila da TV.' : _textoPago(), sub);
       _fraseFama(PIX_TIPO === 'flash' || PIX_TIPO === 'vip');   // 25/10/26 (leva 1 da fama): "Teu nome entra na TV antes da música. 📸 …"
     } else if (d.status === 'exibido' && PIX_TIPO === 'garcom') {   {#- 🙋 16/11/26 (L1) #}
       clearInterval(_posicaoTimer);
@@ -845,6 +877,8 @@ async function jaPaguei() {
       {#- 24/10/26 (momentos no telão, D9): o momento sai no próximo intervalo, não "em instantes". Revisão CEL-1: com N
           momentos pagos na frente (a TV mostra 1 por intervalo), sai depois de N+1 músicas #}
       {%- set dep = ('depois de ' ~ ((momentos_frente or 0)|int + 1) ~ ' músicas') if (momentos_frente or 0)|int > 0 else 'depois da música que está tocando' %}
+      {#- revisão 29/11 (C1): com música, 💌 😏 📣 saem logo antes dela (ela fura a fila, atrás de quem pagou antes) #}
+      {%- if sucesso in ('dedicatoria', 'cantada', 'salve') and (request.form.get('musica_yt') or '').strip() %}{% set dep = 'logo antes da tua música (ela fura a fila: só espera quem pagou antes)' %}{% endif %}
       {% if sucesso == 'flash' %}Furou a fila! Tua música entra na frente da fila. ⚡
       {% elif sucesso == 'parabens' %}O Parabéns aparece na TV {{ dep }}. Prepara a câmera! 📸
       {% elif sucesso == 'dedicatoria' %}Sua dedicatória aparece na TV {{ dep }}. ❤️
@@ -1211,7 +1245,7 @@ async function jaPaguei() {
       {#- 🚀 23/11/26 (Diogo: "Sim, assim"): o Super fura fila, embaixo do ⚡. Toca logo depois da música que está tocando
           (nunca corta) e passa na frente de todo ⚡. 1 por celular e 3 esperando no bar: cheio, fica cinza e diz por quê #}
       <button type="button" class="btn-flash btn-super" id="btn-super" onclick="enviarMusica('super')">
-        🚀 Super fura fila · {{ brl(tipos.vip.preco + pix_conv) }}
+        🚀 Furar fila REI · {{ brl(tipos.vip.preco + pix_conv) }}
         <small id="sh-super-sub">toca logo depois desta música</small>
       </button>
       {%- if 'flash' not in tipos %}
@@ -1284,6 +1318,35 @@ async function jaPaguei() {
       <div class="dica-nome">Sai pequeno, junto do recado: "de Zé".</div>
     </div>
 
+    {#- 💌 29/11/26 (leva29): dedicatória, brinde e cantada = DE QUEM (o "Teu nome" acima) → PRA QUEM + texto #}
+    <div class="form-group" id="para-group" style="display:none">
+      <label for="inp-para" id="inp-para-label">Pra quem? *</label>
+      <input type="text" name="para_quem" id="inp-para" placeholder="Ex.: Thais" maxlength="40" autocomplete="off">
+      <div class="dica-nome">Sai na TV junto com o teu nome. Sem palavrão, beleza? 😉</div>
+    </div>
+    {#- 🎂 29/11/26: o tema do parabéns, 3 botões grandes (o cliente só digita o nome) #}
+    <div class="form-group" id="tema-group" style="display:none">
+      <input type="hidden" name="tema" id="inp-tema" value="">
+      <label>Escolha o parabéns *</label>
+      {%- for t in parab_temas %}
+      <button type="button" class="tema-opt" data-t="{{ t.id }}" onclick="escolherTema('{{ t.id }}')">
+        <span class="tema-em">{{ t.emoji }}</span><span><b>{{ t.nome }}</b><small>{{ t.desc }}</small></span>
+      </button>
+      {%- endfor %}
+      <div class="dica-nome">A TV avisa antes, todo mundo canta junto e no fim sai um recado do bar.</div>
+    </div>
+    {#- 🎵 29/11/26: a música que toca junto (opcional, já inclusa no preço) #}
+    <div class="form-group" id="mm-group" style="display:none">
+      <input type="hidden" name="musica_yt" id="inp-mm-yt" value="">
+      <input type="hidden" name="musica_tit" id="inp-mm-tit" value="">
+      <button type="button" class="mm-btn" id="mm-btn" onclick="mmEscolher()">🎵 Escolha a música que vai tocar junto (já incluso)</button>
+      <div class="mm-ok" id="mm-ok" style="display:none">
+        <div class="mm-tit">🎵 <span id="mm-tit"></span></div>
+        <div class="dica-nome" id="mm-dica">Toca furando a fila. Já está no preço.</div>
+        <button type="button" class="mm-mini" onclick="mmEscolher()">Trocar</button>
+        <button type="button" class="mm-mini" onclick="mmTirar()">Tirar</button>
+      </div>
+    </div>
     <div class="form-group" id="msg-group" style="display:none">
       {#- 27/10/26 (D5/D6): o valor do donate (o TOTAL do PIX); o servidor aceita só os de DONATE_VALORES #}
       <input type="hidden" name="valor_donate" id="inp-valor-donate" value="">
@@ -1302,7 +1365,8 @@ async function jaPaguei() {
       {%- endfor %}
       <label id="msg-label" for="inp-msg">Mensagem (opcional)</label>
       <textarea name="mensagem" id="inp-msg" rows="2"
-        placeholder="Aparece na tela do bar..." maxlength="{{ recado_max|default(60) }}"></textarea>
+        placeholder="Aparece na tela do bar..." maxlength="{{ recado_max|default(60) }}" oninput="_msgConta()"></textarea>
+      <div class="dica-nome" id="msg-conta" style="display:none;text-align:right"></div>
       {#- 📣 16/11/26 (L2): a prévia de 1 linha do Salve pro pessoal (o que sai na TV), viva enquanto digita #}
       <div class="dica-nome" id="salve-previa" style="display:none;color:#7dd3fc;font-weight:700"></div>
       {%- if eleicao %}
@@ -1452,6 +1516,7 @@ function irBusca(modo) {   // fichas "🎵 Tocar grátis", "⚡ Furar a fila" e 
 let _formDe = 'tv';   // de onde o formulário abriu (os momentos ou o furar a fila sem PIX automático): o ← Voltar volta lá
 function voltarGrid() {
   videoSel = null;
+  _mmTipo = '';
   mostrarAba(_formDe);
 }
 function esconderTudo() {
@@ -1586,11 +1651,26 @@ function _ccAjusta(el) {
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
   _ccAjusta(document.getElementById('cc-nome')); _ccAjusta(document.getElementById('sh-cc-nome'));
 }).catch(() => {});
+function _temaEscolhido() {   {#- revisão 29/11 (C2) #}
+  const t = document.getElementById('inp-tema'), g = document.getElementById('tema-group');
+  return !!(t && t.value && g && g.style.display !== 'none');
+}
+function _musicaEscolhida() {   {#- revisão 29/11 (C1) #}
+  const y = document.getElementById('inp-mm-yt');
+  return !!(y && y.value);
+}
 function _quandoSai(key) {
   {#- 🙋 16/11/26 (L1): 2 linhas antes do PIX (o .cc-quando quebra no \n): quando sai e o que acontece se a TV não chamar #}
   if (key === 'garcom') return {t: 'Sai na TV na hora, por cima do clipe: a tua mesa grande por 15 s. A música não para.'
                                   + (GARCOM_VOLTA ? '\n' + GARCOM_VOLTA : '')};
   if (key === 'brinde' && BRINDE_PROX) return {t: `⏳ O próximo brinde sai lá pelas ${BRINDE_PROX}.`, espera: true};
+  {#- revisão 29/11 (C2): o 🎂 com tema espera umas 3 músicas (a mesma frase da tela do PIX) #}
+  const _confere = TIPOS_MOMENTO.includes(key) && ((PRECOS[key] && PRECOS[key].ok && MODERA_OK) || ELEICAO_OK) ? 'O bar confere. ' : '';
+  if (key === 'parabens' && _temaEscolhido()) return {t: _confere + 'Entra daqui a umas 3 músicas. A TV avisa antes.'};
+  {#- revisão 29/11 (C1): com música, 💌 😏 📣 saem logo antes dela (ela fura a fila, atrás de quem pagou antes) #}
+  if (_musicaEscolhida() && ['dedicatoria', 'cantada', 'salve'].includes(key))
+    return {t: _confere + 'Sai na TV logo antes da tua música. Ela fura a fila: só espera quem pagou antes.'
+               + (key === 'cantada' && _confere && CANTADA_VOLTA ? '\n' + CANTADA_VOLTA : '')};
   if (TIPOS_MOMENTO.includes(key) && ((PRECOS[key] && PRECOS[key].ok && MODERA_OK) || ELEICAO_OK))
     return {t: `O bar confere e aí sai na TV ${MOMENTOS_FRENTE > 0 ? _depoisDe() : 'depois da música que estiver tocando'}.`
                + (key === 'cantada' && CANTADA_VOLTA ? '\n' + CANTADA_VOLTA : '')};   {#- 😏 16/11/26 (L2) #}
@@ -1636,7 +1716,12 @@ function _pintarCartao() {
   const put = (id, t) => { document.getElementById(id).textContent = t; };
   // 24/10/26 (momentos no telão, visual): o quadro da cena nova (data-cena); as peças fixas aparecem pelo CSS
   let cena = '', pre = '', n = '', sub = '', txt = '';
-  if (key === 'parabens') {
+  const _tm = key === 'parabens' && _temaEscolhido() ? document.querySelector('.tema-opt.on') : null;
+  if (_tm) {   {#- revisão 29/11 (C2): com tema, o nome grande fica, mas o texto é o do tema (não o da cena velha) #}
+    cena = 'parabens'; n = nome || 'NOME';
+    pre = ((_tm.querySelector('.tema-em') || {}).textContent || '🎂') + ' ' + ((_tm.querySelector('b') || {}).textContent || '');
+    txt = 'A TV avisa antes, umas 3 músicas. Na hora: 3, 2, 1 e a música do parabéns com o nome grande. No fim, um recado do bar.';
+  } else if (key === 'parabens') {
     cena = 'parabens'; pre = '🎂 hoje é dia de'; n = nome || 'NOME';
     // revisão CEL-5: o pino da coluna guarda até 3 nomes por ANIVERSARIO_PINO_H (1 h desde 26/10/26); não promete "até o bar fechar"
     // 24/10/26 (momentos no telão, visual): o parabéns da TV não tem 3, 2, 1 (o bar canta com o bolo aceso)
@@ -1654,6 +1739,9 @@ function _pintarCartao() {
   document.getElementById('cc-tela').dataset.cena = cena;
   put('cc-pre', pre); put('cc-nome', n); put('cc-sub', sub); put('cc-txt', txt);
   _ccMusica(document.getElementById('cc-linha'), cena === 'furar' ? document.getElementById('inp-titulo-pedido').value : '');
+  {#- 30/11/26 (pente fino B1): o 🍻 mostra pra quem é o brinde, como a TV #}
+  const _com = cena === 'brinde' ? _nomeTV(document.getElementById('inp-para').value) : '';
+  if (_com) document.getElementById('cc-linha').textContent = 'brinda com ' + _com.toLocaleUpperCase('pt-BR');
   _ccAjusta(document.getElementById('cc-nome'));
 }
 // Um botão só: "Pagar R$ X no PIX" com o total certo (preço + o R$ 1 do app; o preço da Efí quando o bar é Efí)
@@ -1692,6 +1780,8 @@ function _pintarCartaoFurar(d, rotulo) {   // rotulo: só na abertura da folha (
 document.addEventListener('DOMContentLoaded', () => {
   const ni = document.getElementById('inp-nome'), ns = document.getElementById('sh-nome');
   if (ni) ni.addEventListener('input', _pintarCartao);
+  const ip = document.getElementById('inp-para');   {#- 30/11/26: o "brinda com" anda com o que a pessoa digita #}
+  if (ip) ip.addEventListener('input', _pintarCartao);
   const im = document.getElementById('inp-msg');   {#- 📣 16/11/26 (L2): a prévia anda com o recado #}
   if (im) im.addEventListener('input', _previaSalve);
   if (ns) ns.addEventListener('input', () => _pintarCartaoFurar(_filaInfo));
@@ -1729,9 +1819,100 @@ function escolherDonate(v, btn) {
   _mostrarValor(v);
 }
 
+// 🎵 29/11/26 (leva29): os campos novos dos momentos pagos
+const TIPOS_DE_PARA = {{ (tipos_de_para or [])|tojson }}, TIPOS_COM_MUSICA = {{ (tipos_com_musica or [])|tojson }};
+const DE_PARA_MAX = {{ de_para_max|default(80) }}, RECADO_MAX = {{ recado_max|default(60) }}, TEMA_PADRAO = {{ (tema_padrao or '')|tojson }};
+let _mmTipo = '';   // escolhendo a música que vai junto (a busca abriu pelo formulário)
+function _msgConta() {
+  const im = document.getElementById('inp-msg'), c = document.getElementById('msg-conta');
+  if (!im || !c) return;
+  const on = TIPOS_DE_PARA.includes(tipoAtual);
+  c.style.display = on ? 'block' : 'none';
+  c.textContent = on ? `${im.value.length} de ${im.maxLength} letras` : '';
+}
+function escolherTema(id) {
+  document.getElementById('inp-tema').value = id;
+  document.querySelectorAll('.tema-opt').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+  _pintarCartao();
+}
+function _camposNovos(key) {
+  const pg = document.getElementById('para-group'), tg = document.getElementById('tema-group');
+  const mg = document.getElementById('mm-group'), im = document.getElementById('inp-msg');
+  const dp = TIPOS_DE_PARA.includes(key);
+  if (pg) {
+    const obrig = dp && key !== 'brinde';   // 🍻 o brinde pode ser geral
+    pg.style.display = dp ? 'block' : 'none';
+    document.getElementById('inp-para').required = obrig;
+    document.getElementById('inp-para-label').textContent = obrig ? 'Pra quem? *' : 'Pra quem? (opcional)';
+  }
+  if (tg) {
+    const temTema = key === 'parabens' && document.querySelectorAll('.tema-opt').length > 0;
+    tg.style.display = temTema ? 'block' : 'none';
+    if (temTema && !document.getElementById('inp-tema').value) escolherTema(TEMA_PADRAO);
+    if (!temTema) document.getElementById('inp-tema').value = '';
+    {#- com tema o cliente só digita o nome: o recado sai (as frases são nossas) #}
+    if (temTema) document.getElementById('msg-group').style.display = 'none';
+    if (temTema) document.getElementById('remetente-group').style.display = 'none';
+  }
+  if (mg) mg.style.display = TIPOS_COM_MUSICA.includes(key) ? 'block' : 'none';
+  if (!TIPOS_COM_MUSICA.includes(key)) mmTirar();
+  {#- revisão 29/11 (C1): o que acontece de verdade com a música, por pedido #}
+  const md = document.getElementById('mm-dica');
+  if (md) md.textContent = key === 'parabens' ? 'Toca depois do parabéns, furando a fila. Já está no preço.'
+    : key === 'brinde' ? 'Entra furando a fila. Já está no preço.'
+    : 'Fura a fila. Teu pedido sai na TV logo antes dela. Já está no preço.';
+  if (im) im.maxLength = dp ? DE_PARA_MAX : RECADO_MAX;
+  if (im && im.value.length > im.maxLength) im.value = im.value.slice(0, im.maxLength);
+  _msgConta();
+}
+function mmEscolher() {
+  _mmTipo = tipoAtual;
+  irBusca('junto');
+  const df = document.getElementById('dica-flash');
+  if (df) {
+    df.textContent = '';
+    df.appendChild(document.createTextNode('🎵 Escolhe a música que vai tocar junto e toca nela. '));
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mm-mini'; b.textContent = '← Voltar pro pedido';
+    b.onclick = () => _mmVolta();
+    df.appendChild(b);
+    df.style.display = 'block';
+  }
+  const inp = document.getElementById('busca-input');
+  if (inp) inp.focus();
+}
+function _mmVolta() {
+  const k = _mmTipo;
+  _mmTipo = '';
+  const df = document.getElementById('dica-flash'); if (df) df.style.display = 'none';
+  if (!k) return;
+  esconderTudo();
+  document.getElementById('form-section').classList.add('show');
+  const mg = document.getElementById('mm-group');
+  if (mg) mg.scrollIntoView({block: 'center'}); else window.scrollTo({top: 0});
+}
+function _mmPega(v) {
+  if (!v || !v.id) return;
+  document.getElementById('inp-mm-yt').value = v.id;
+  document.getElementById('inp-mm-tit').value = String(v.titulo || '').slice(0, 80);
+  document.getElementById('mm-tit').textContent = v.titulo || '';
+  document.getElementById('mm-ok').style.display = 'block';
+  document.getElementById('mm-btn').style.display = 'none';
+  _mmVolta();
+  _pintarCartao();
+}
+function mmTirar() {
+  const y = document.getElementById('inp-mm-yt');
+  if (!y) return;
+  y.value = ''; document.getElementById('inp-mm-tit').value = '';
+  document.getElementById('mm-ok').style.display = 'none';
+  document.getElementById('mm-btn').style.display = '';
+  _pintarCartao();
+}
 function selecionarTipo(key, precoForcado) {
   const t = PRECOS[key];
   if (!t) return;
+  _mmTipo = '';
   const preco = (precoForcado !== undefined) ? precoForcado : t.preco;
   document.querySelectorAll('.donate-valores').forEach(el => { if (el.id !== 'donate-valores-' + key) el.style.display = 'none'; });
   if (!DONATES[key]) { const _iv = document.getElementById('inp-valor-donate'); if (_iv) _iv.value = ''; }
@@ -1768,6 +1949,7 @@ function selecionarTipo(key, precoForcado) {
   document.getElementById('musica-preview').style.display = 'none';
   document.getElementById('inp-youtube-id').value = '';
   document.getElementById('inp-titulo-pedido').value = '';
+  _camposNovos(key);   // 🎵 29/11/26
   document.getElementById('btn-confirmar').style.background = `linear-gradient(135deg,${t.cor},${t.cor}cc)`;
   document.getElementById('form-section').style.setProperty('--accent-cor', t.cor);
 
@@ -2071,6 +2253,7 @@ function pedirDireto(ev, i, origem, modo) {
   if (ev) ev.stopPropagation();
   const v = origem === 'mp' ? (_maisPedidas || [])[i] : _listaAtual[i];
   if (!v) return;
+  if (_mmTipo) { _mmPega(v); return; }   // 🎵 29/11/26
   abrirSheet(v);
   _modoDireto = modo;
   const bg = document.getElementById('btn-gratis'), bf = document.getElementById('btn-flash');
@@ -2298,6 +2481,7 @@ async function _carregarFilaInfo(yid) {
 
 // ── Folha da música: 1 toque na música → Tocar grátis / Furar a fila ──────────
 function abrirSheet(v) {
+  if (_mmTipo) { _mmPega(v); return; }   // 🎵 29/11/26: escolhendo a música que vai junto
   // tocou num card com a busca ainda pra disparar (continuou digitando): cancela, senão ela zera a escolha
   // (verificador da busca 2.0, ALTO: os botões ficavam mortos)
   _cancelarBusca();
@@ -2399,7 +2583,7 @@ function _pintarSheet(v, d, fresco) {
     bs.disabled = naFila || cheio;
     const ss = document.getElementById('sh-super-sub');
     if (ss && sv) ss.textContent = cheio ? sv.cheio : sv.na_frente === 0 ? 'toca logo depois desta música'
-      : `entra em ${sv.posicao}º: depois de ${sv.na_frente} super`;
+      : `entra em ${sv.posicao}º: depois de ${sv.na_frente} REI`;
   }
   _pintarCartaoFurar(d);   // 24/10/26: a posição e a fila de agora no cartão do ⚡
 }
@@ -2572,9 +2756,17 @@ function copiarPix() {
     selecionarTipo({{ tipo_post|tojson }});
     {% endif %}
     document.getElementById('inp-nome').value = {{ (request.form.get('nome_cliente') or '')[:40]|tojson }};   {#- 27/10/26 (C3): 20 → 40, o campo #}
-    document.getElementById('inp-msg').value  = {{ (request.form.get('mensagem') or '')[:(recado_max|default(60))]|tojson }};
+    document.getElementById('inp-msg').value  = {{ (request.form.get('mensagem') or '')[:(de_para_max|default(80))]|tojson }};
     const _rem = document.getElementById('inp-remetente');
     if (_rem) _rem.value = {{ (request.form.get('remetente') or '')[:40]|tojson }};
+    {#- 🎵 29/11/26: pra quem, o tema e a música que vai junto voltam (a música só se o erro não foi dela) #}
+    const _pq = document.getElementById('inp-para');
+    if (_pq) _pq.value = {{ (request.form.get('para_quem') or '')[:40]|tojson }};
+    if ({{ (request.form.get('tema') or '')|tojson }}) escolherTema({{ (request.form.get('tema') or '')[:20]|tojson }});
+    {%- if erro_tipo != 'momento_musica' and request.form.get('musica_yt') %}
+    _mmPega({id: {{ request.form.get('musica_yt', '')[:11]|tojson }}, titulo: {{ (request.form.get('musica_tit') or '')[:80]|tojson }}});
+    {%- endif %}
+    _msgConta();
     _pintarCartao();   // 24/10/26 (revisão CEL-2): o .value não dispara 'input'; o cartão mostra o nome que voltou
   } catch(e) {}
   {% elif erro and tipo_post in ['musica','musica_especifica','musica_externa','flash','vip'] %}

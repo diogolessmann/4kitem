@@ -110,9 +110,9 @@ nav strong{font-size:15px}
   <div class="card" id="din-mensalidade">
     <h2>Mensalidade</h2>
     {% if mens_no_asaas and mens_nivel %}
-    {#- 💎 23/11/26 (planos): com plano, a mensalidade nunca sai dos momentos. O Zero não tem; Básico/VIP só na assinatura #}
+    {#- 💎 23/11/26 (planos): com plano, a mensalidade nunca sai dos momentos. O FREE não tem; Inicial/Premium só na assinatura #}
     {%- if mens_nivel.chave == 'zero' %}
-    <div class="selo ok" id="din-plano-zero">✅ Plano Zero: sem mensalidade. Os momentos não pagam mensalidade.</div>
+    <div class="selo ok" id="din-plano-zero">✅ Plano FREE: sem mensalidade. Os momentos não pagam mensalidade.</div>
     {%- else %}
     <div class="linha"><span>Plano {{ mens_nivel.nome }}</span><span class="val">{{ brl_cent(f.plano_cent) }}</span></div>
     {%- if mens_tem_ass %}

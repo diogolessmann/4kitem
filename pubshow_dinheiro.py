@@ -788,7 +788,7 @@ def mensalidade(b, ass, rota, agora, pagamentos=None, desconhecida=None):
         return _m('🟡', 'amar', f'em teste até {te.strftime("%d/%m")}', 'teste')
     _nv = str(b.get('nivel') or '').strip().lower()   # 💎 23/11/26 (planos)
     if _nv == 'zero':   # o Zero não tem mensalidade
-        return _m('⚪', 'cinza', 'Plano Zero · sem mensalidade', 'zero')
+        return _m('⚪', 'cinza', f"Plano {_ps.NIVEIS['zero']['nome']} · sem mensalidade", 'zero')   # 💰 29/11/26: FREE
     # 💎 conserto da revisão: Básico/VIP no split NÃO têm a mensalidade tirada dos momentos (o _sem_mens do jukebox): ela é
     # só no Asaas. Sem assinatura (os casos de cima), cai no 🟠 "aberto sem cobrança", o alarme, nunca no 'split'
     _nv_split = rota == 'split' and _nv in ('basico', 'vip')
@@ -804,7 +804,7 @@ def mensalidade(b, ass, rota, agora, pagamentos=None, desconhecida=None):
         return _m('🟠', 'amar', f'aberto sem cobrança há {dias} {_plural(dias, "dia", "dias")}'
                   + (f' (teste acabou {te.strftime("%d/%m")})' if te else ''), 'aberto', dias=dias,
                   teste_fim=(te.strftime('%d/%m') if te else ''),
-                  nivel_split=(f"Plano {'Básico' if _nv == 'basico' else 'VIP'} no split: a mensalidade"
+                  nivel_split=(f"Plano {_ps.NIVEIS[_nv]['nome'] if _nv in _ps.NIVEIS else 'Inicial'} no split: a mensalidade"
                                + (f' ({brl(_pc / 100)})' if _pc > 0 else '') + ' não sai dos momentos, só da '
                                'assinatura no Asaas (o bar assina no painel, em 🧾 Plano e senha). ') if _nv_split else '')
     return _m('⚪', 'cinza', 'fechado', 'fechado')
