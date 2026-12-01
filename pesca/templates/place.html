@@ -14,6 +14,7 @@
 <div class="card warn"><p>⚠️ <b>We couldn't read the TPWD page for {{ p.name }} right now,</b> so there's no fish list or best time. We never guess which fish live in a lake.</p></div>
 {% elif r.head %}
 <div class="card hero" id="hero">{{ m.hero(r.head) }}</div>
+<p class="sharebar" id="sharebar" hidden><button type="button" class="sharebtn" id="share" data-place="{{ p.short or p.name }}">📤 Send to a fishing buddy</button> <span class="small mute" id="sharemsg" aria-live="polite"></span></p>
 <script type="application/json" id="heroes" data-valid-until="{{ r.valid_until.isoformat() }}">{{ r.hero_json|tojson }}</script>
 {% endif %}
 {% if now_first %}<div class="card now" id="now">{{ m.nowwx(now_first) }}</div>
@@ -34,9 +35,10 @@
 <section class="tab" id="week">
 <h2>📅 Best time to fish, next 7 days</h2>
 <div class="card days">
+{% if r.no_standout %}<p class="small mute">📊 {% if r.no_standout.why == 'tie' %}No standout day this week: {{ r.no_standout.n }} days share the top score ({{ r.no_standout.top }}{% if r.no_standout.bonus %}, not counting today's pressure bonus{% endif %}). Pick the one that suits you.{% else %}No good day this week: the best day only scores {{ r.no_standout.top }}.{% endif %}</p>{% endif %}
 {% for d in r.days %}{% set o = d.opt %}
-<div class="day" data-d="{{ d.date.isoformat() }}">
-  <div><b>{{ m.dn(d.date) }}</b>{% if o %} · ⏰ {{ o.best_start|hm }}{% endif %}</div>
+<div class="day{% if d.date in r.best_days %} best{% endif %}" data-d="{{ d.date.isoformat() }}">
+  <div><b>{{ m.dn(d.date) }}</b>{% if o %} · ⏰ {{ o.best_start|hm }}{% endif %}{% if d.date in r.best_days %} <span class="star">⭐ Best day</span>{% endif %}</div>
   {% if o %}{{ m.grade(o.score) }}{% else %}<span class="pill none">–</span>{% endif %}
   {% if o %}<div>🐟 {{ fishname(o.species) }}{% if o.bait.short %} · 🐛 {{ o.bait.short }}{% endif %}{% if o.weak %} · 😴 slow day{% endif %}</div>
   {% if o.against %}<div class="small warnline">⚠️ {{ o.against|join(", ") }}</div>{% endif %}
@@ -135,7 +137,7 @@
 <ul class="check" id="checklist">
 {% set items = [('license', '🎫', 'Fishing license'), ('water', '💧', 'Drinking water'), ('sun', '🧴', 'Sunscreen and hat'), ('bugs', '🦟', 'Bug spray'), ('pliers', '🔧', 'Pliers or knife'), ('headlamp', '🔦', 'Headlamp'), ('lifejacket', '🦺', 'Life jacket'), ('firstaid', '🩹', 'First-aid kit')] %}
 {% for n in k.needs if n[0] in ('layers', 'rain') %}<li class="need"><label><input type="checkbox" data-k="{{ n[0] }}"><span>{{ n[1] }} {{ n[2] }} <span class="small">· {{ n[3] }}</span></span></label></li>
-{% endfor %}{% for key, ic, label in items %}<li{% if key in k.need %} class="need"{% endif %}><label><input type="checkbox" data-k="{{ key }}"><span>{{ ic }} {{ label }}{% if key in k.need %} <span class="small">· {{ k.need[key] }}</span>{% endif %}</span></label></li>
+{% endfor %}{% for key, ic, label in items %}<li{% if key in k.need %} class="need"{% endif %}><label><input type="checkbox" data-k="{{ key }}"><span>{{ ic }} {{ label }}{% if key in k.need %} <span class="small">· {{ k.need[key] }}</span>{% elif key in k.note %} <span class="small mute">· {{ k.note[key] }}</span>{% endif %}</span></label></li>
 {% endfor %}</ul>
 <p class="small"><button type="button" class="linkbtn" id="kitclear">Uncheck all</button> · ticks stay on this phone for today.</p>
 <p class="small">🎫 Texas: most anglers 17 and older need a fishing license with a freshwater or saltwater endorsement. <a href="https://tpwd.texas.gov/regulations/outdoor-annual/licenses/fishing-licenses-stamps-tags-packages/fishing-licenses-and-packages" rel="nofollow">Check before you fish (TPWD)</a>.{% if p.tpwd_slug == 'texoma' %} Lake Texoma borders Oklahoma: TPWD also sells a Lake Texoma license.{% endif %}</p>

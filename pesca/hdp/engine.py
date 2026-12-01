@@ -8,12 +8,13 @@ Regras desta versão (revisão Opus de 23/11):
 - lago sem dado do TPWD não ganha lista de peixe (antes virava lista de água salgada).
 """
 import json
+import math
 from bisect import bisect_left
 from datetime import date, datetime, time, timedelta, timezone
 
 from . import astro, baits, estacao, tpwd
 from .config import CACHE, DAYS, FICHAS, SLOT_MIN, TZ
-from .score import KMH_TO_MPH, Tide, Weather, best_window, c_to_f, light_rule, slot_score
+from .score import BASE, K, KMH_TO_MPH, SPAN, Tide, Weather, best_window, c_to_f, light_rule, slot_score
 
 UTC = timezone.utc
 RATING = {"Poor": 1, "Fair": 2, "Good": 3, "Excellent": 4, None: 0}
@@ -133,11 +134,14 @@ def build(place, raw, species_db, lakes, now=None):
         good, bad = _reasons(per[sid]["parts"][i + 2])
         low_light = any(k in w for w in good for k in ("dawn", "dusk", "low light"))
         st = slots[i]
-        return {"species": sid, "i": i, "score": round(m, 2), "best_start": st, "best_end": _plus(st, 60),
+        # "cmp": a mesma janela SEM o fator pressão, que só existe nas próximas horas (só "hoje" pode ganhá-lo).
+        # O selo ⭐ compara os dias por ela; a nota mostrada não muda.
+        cmp = sum(_sem_pressao(p) for p in per[sid]["parts"][i:i + WIN]) / WIN
+        return {"species": sid, "i": i, "score": round(m, 2), "cmp": round(cmp, 2), "best_start": st, "best_end": _plus(st, 60),
                 "date": st.date(), "why": good, "against": bad,
                 "bait": baits.pick(sp, st.date(), (lake or {}).get("tips", {}).get(sid), low_light, slug)}
 
-    def choose(lo, hi):
+    def choose(lo, hi, open_only=False):
         """Melhor janela que começa em [lo, hi): peixe-assinatura, salvo outro SWITCH acima.
         Cada faixa da janela tem de estar: com previsão do NWS, com a espécie aberta NAQUELA data (a janela
         pode entrar no dia seguinte) e com motivo de fonte positivo (luz ou maré). Sem nenhuma assim,
@@ -146,7 +150,7 @@ def build(place, raw, species_db, lakes, now=None):
             return None
         weak = False
         opts = []
-        for sid in per:
+        for sid in per if not open_only else ():
             i, m = best_window(per[sid]["scores"], lo, hi, per[sid]["ok_strong"], WIN)
             if i is not None:
                 opts.append((m, sid, i))
@@ -164,7 +168,7 @@ def build(place, raw, species_db, lakes, now=None):
         sig = next((o for o in opts if o[1] == sig_id), None)
         top = sig if sig and opts[0][0] - sig[0] < SWITCH else opts[0]
         o = option(top[1], top[2], top[0])
-        o["weak"] = weak
+        o["weak"] = weak and not all(per[top[1]]["ok_strong"][top[2]:top[2] + WIN])
         o["others"] = [(x[1], round(x[0], 2)) for x in opts if x[1] != top[1]][:3]
         return o
 
@@ -190,15 +194,46 @@ def build(place, raw, species_db, lakes, now=None):
                "tides": [(t_, ft, ty) for t_, ft, ty in (tide.hilo if tide and tide.ok else []) if a <= t_ < b]}
         days.append(day)
 
+    best_days, no_standout = _best_days(days)
+
+    def brief(o):
+        return {"date": o["date"], "best_start": o["best_start"], "score": o["score"], "species": o["species"],
+                "weak": o.get("weak", False)}
+
+    def with_next(o, lo):
+        """Manchete 'Poor' (abaixo de 3,5, o mesmo corte das cores).
+        1. A janela com fonte (luz ou maré) tem preferência, mas, se ela é Poor e uma janela de dia fraco nas
+           mesmas 24 h tem nota maior, a manchete passa a ser essa (marcada como dia fraco), como na aba Week.
+        2. Continuando Poor, a página diz que não há janela boa nas próximas 24 h e aponta a próxima janela
+           Good (5,5+, sem dia fraco) DEPOIS delas: o resto do dia em que as 24 h terminam e os dias seguintes.
+           Sem nenhuma Good, mostra a melhor nota que vier depois, mesmo de dia fraco (e diz que é)."""
+        if not o or o["score"] >= 3.5:
+            return o
+        alt = choose(lo, lo + DAY_SLOTS, open_only=True)
+        if alt and alt["score"] > o["score"]:
+            o = alt
+            if o["score"] >= 3.5:
+                return o
+        fim = lo + DAY_SLOTS
+        later = []
+        if fim < len(slots):
+            d0 = slots[fim].date()
+            rest = choose(fim, first_at_or_after(_midnight(d0 + timedelta(days=1))))
+            later = ([rest] if rest else []) + [d["opt"] for d in days if d["opt"] and d["date"] > d0]
+        good = next((x for x in later if x["score"] >= 5.5 and not x.get("weak")), None)
+        o["next_good"] = brief(good) if good else None
+        o["best_later"] = None if good or not later else brief(max(later, key=lambda x: x["score"]))
+        return o
+
     # manchete: melhor janela das próximas 24 h (não "o resto de hoje")
-    head = choose(0, min(DAY_SLOTS, len(slots)))
+    head = with_next(choose(0, min(DAY_SLOTS, len(slots))), 0)
     # uma manchete por hora para as próximas 48 h: o navegador mostra a da hora do leitor
     heroes = []
     for k in range(HERO_HOURS):
         lo = first_at_or_after((slots[0].astimezone(UTC) + timedelta(hours=k)).replace(minute=0) if k else slots[0])
         if lo + DAY_SLOTS > len(slots):
             break
-        o = choose(lo, lo + DAY_SLOTS)
+        o = with_next(choose(lo, lo + DAY_SLOTS), lo)
         if o:
             heroes.append((slots[lo], o))
 
@@ -241,12 +276,41 @@ def build(place, raw, species_db, lakes, now=None):
     return {"place": place, "now": now, "start": slots[0] if slots else now, "days": days, "head": head,
             "valid_until": valid_until,
             "heroes": heroes, "timeline": timeline, "species": species_list, "lake": lake, "kit": kit,
+            "best_days": best_days, "no_standout": no_standout,
             "no_lake_data": place["kind"] == "lake" and not lake, "lake_regs": lake_regs, "alerts": alerts,
             "tide_tiny": bool(tide and tide.ok and tide.tiny), "wx": wx, "raw_errors": raw.get("errors", []),
             "obs_station": (raw.get("obs") or {}).get("station"), "press": wx.press_trend,
             "fronts": [f.astimezone(TZ) for f in wx.fronts], "tide_station": place.get("noaa_station"),
             "tide_datum": (raw.get("tide") or {}).get("datum"),
             "nws_update": (raw.get("grid") or {}).get("updateTime"), "collected_at": collected.astimezone(TZ)}
+
+
+def _sem_pressao(parts):
+    """Nota de uma faixa recalculada sem o fator pressão (mesma conta de score.slot_score)."""
+    pos = sum(p for k, (p, _) in parts.items() if p > 0 and k != "pressure")
+    neg = sum(p for k, (p, _) in parts.items() if p < 0 and k != "pressure")
+    return max(0.0, min(10.0, BASE + SPAN * (1 - math.exp(-pos / K)) + neg))
+
+
+def _best_days(days):
+    """Selo "⭐ Best day this week" (aba Week). Compara as notas dos dias SEM o fator pressão (`cmp`), que só
+    existe nas próximas horas e daria o selo a "hoje" só por ele; a nota mostrada não muda. O selo vai para o
+    dia de maior nota arredondada se ele for "Good" (>= 5,5) e no máximo 2 dias empatarem nela.
+    Três ou mais empatados = nenhum dia se destaca, e a aba Week diz isso em vez de escolher no cara ou coroa.
+    Dia fraco (sem sinal de fonte) não ganha selo. Devolve (datas com selo, motivo de não ter selo ou None):
+    "tie" = 3+ dias empatados no topo; "low" = nem o melhor dia chega a Good."""
+    cand = [d for d in days if d["opt"] and not d["no_forecast"] and not d["opt"].get("weak")]
+    if len(cand) < 4:   # menos de 4 dias com nota não é "semana"
+        return [], None
+    v = lambda d: d["opt"].get("cmp", d["opt"]["score"])   # sem a pressão, que só "hoje" pode ter
+    top = max(int(round(v(d))) for d in cand)
+    tops = [d for d in cand if int(round(v(d))) == top]
+    if not all(v(d) >= 5.5 for d in tops):
+        return [], {"why": "low", "top": top, "n": len(tops)}
+    if len(tops) > 2:   # "bonus": algum dos empatados mostra 1 a mais na página só pela pressão (revisão A4 do estudo v2)
+        return [], {"why": "tie", "top": top, "n": len(tops),
+                    "bonus": any(int(round(d["opt"]["score"])) != top for d in tops)}
+    return [d["date"] for d in tops], None
 
 
 def _kit(head, species_list, days, hd, alerts, water, collected):
@@ -268,16 +332,39 @@ def _kit(head, species_list, days, hd, alerts, water, collected):
         needs.append(("layers", "🧥", "Warm layers", f"low of {wx['lo']}°F"))
     if wx.get("pop_max", 0) > 40:
         needs.append(("rain", "🌧️", "Rain jacket", f"{wx['pop_max']}% chance of rain"))
-    if head:
-        rise = next((t for t, k in day.get("sun", []) if k == "sunrise"), None)
-        sset = next((t for t, k in day.get("sun", []) if k == "sunset"), None)
-        if (rise and head["best_start"] < rise) or (sset and head["best_end"] > sset):
-            needs.append(("headlamp", "🔦", "Headlamp", "the best hour is in the dark"))
+    if head and head["score"] >= 3.5:   # manchete Poor não recomenda hora, então a lanterna não vale para ela
+        lamp = _headlamp(head["best_start"], head["best_end"], day.get("sun", []))
+        if lamp:
+            needs.append(("headlamp", "🔦", "Headlamp", lamp))
     water_alert = next((a for a in alerts if a.get("water")), None)
     if water_alert:
         needs.append(("lifejacket", "🦺", "Life jacket on", water_alert["event"]))
+    # Repelente: fica SEMPRE na lista. Com máxima abaixo de 55°F o mosquito quase some (AgriLife: "below the
+    # mid-50s"), mas o carrapato segue ativo o ano todo no Texas (AgriLife). Nem todo repelente serve para
+    # carrapato (a EPA manda escolher pelo rótulo), então a nota diz isso. Fontes em fichas/kit_regras.json.
+    note = {}
+    if wx.get("hi") is not None and wx["hi"] < 55:
+        note["bugs"] = "ticks stay active all year in Texas: pick one labeled for ticks"
     return {"species": s["id"], "bait": head["bait"] if head and head["species"] == s["id"] else s["bait"],
-            "gear": s["gear"], "needs": needs, "need": {n[0]: n[3] for n in needs}, "water": w_now}
+            "gear": s["gear"], "needs": needs, "need": {n[0]: n[3] for n in needs}, "note": note, "water": w_now}
+
+
+DARK_MIN = 30   # o crepúsculo civil no Texas dura 23–29 min (Skyfield, 26–34°N); 30 min depois do pôr já é escuro
+
+
+def _headlamp(a, b, sun):
+    """Motivo da lanterna para a janela [a, b): 'in the dark' só quando a janela inteira é noite fechada
+    (30 min ou mais depois do pôr, ou antes do nascer); se ela só cruza o pôr ou o nascer, diz isso."""
+    rise = next((t for t, k in sun if k == "sunrise"), None)
+    sset = next((t for t, k in sun if k == "sunset"), None)
+    dark = timedelta(minutes=DARK_MIN)
+    if (sset and a >= sset + dark) or (rise and b <= rise - dark):
+        return "the best hour is in the dark"
+    if sset and b > sset:
+        return "the best hour runs past sunset" if a < sset else "the best hour starts after sunset"
+    if rise and a < rise:
+        return "the best hour is before sunrise" if b <= rise else "the best hour starts before sunrise"
+    return None
 
 
 def _day_list(ev, keys, a, b):

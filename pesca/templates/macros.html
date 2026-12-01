@@ -2,14 +2,24 @@
 
 {% macro grade(s) %}<span class="pill {{ s|scls }}">{{ s|sc }} · {{ s|sword }}</span>{% endmacro %}
 
-{% macro hero(h) %}<div class="score {{ h.score|scls }}">🎣 <b>{{ h.score|sc }}</b> · {{ h.score|sword }}</div>
+{# texto do botão Share (A4): o dia da semana e a hora valem para quem recebe a mensagem depois #}
+{% macro share(o) %}<span class="sh" hidden data-wd="{{ o.best_start.strftime('%a') }}" data-md="{{ o.best_start.strftime('%b') }} {{ o.best_start.day }}" data-hm="{{ o.best_start|hm }}" data-start="{{ o.best_start.isoformat() }}" data-end="{{ (o.best_end or o.best_start).isoformat() }}" data-endhm="{{ (o.best_end or o.best_start)|hm }}" data-sc="{{ o.score|sc }}"></span>{% endmacro %}
+
+{% macro hero(h) %}{% if h.score < 3.5 %}<div class="score s-poor nogood">😴 No good window in the next 24 hours</div>
+<ul class="facts">
+<li class="mute">Best hour in the next 24 h: {{ dn(h.date) }} {{ h.best_start|hm }}, only {{ h.score|sc }} of 10{% if h.weak %} · slow day, no strong signal{% endif %}</li>
+{% if h.against %}<li class="warnline">⚠️ {{ h.against|join(", ") }}</li>{% endif %}
+{% if h.next_good %}<li>⏭️ <b>Next good window: {{ dn(h.next_good.date) }}, {{ h.next_good.best_start|hm }}</b> · {{ h.next_good.score|sc }} · {{ h.next_good.score|sword }}</li>
+<li>🐟 {{ fishname(h.next_good.species) }}</li>
+{% elif h.best_later %}<li>📅 Best later this week: {{ dn(h.best_later.date) }}, {{ h.best_later.best_start|hm }} · {{ h.best_later.score|sc }} · {{ h.best_later.score|sword }}{% if h.best_later.weak %} · slow day{% endif %}</li>{% endif %}
+</ul>{% if h.next_good %}{{ share(h.next_good) }}{% endif %}{% else %}<div class="score {{ h.score|scls }}">🎣 <b>{{ h.score|sc }}</b> · {{ h.score|sword }}</div>
 <ul class="facts">
 <li>⏰ <b>{{ dn(h.date) }}, {{ h.best_start|hm }}</b> <span class="mute">to {{ h.best_end|hm }}</span></li>
 <li>🐟 {{ fishname(h.species) }}</li>
 {% if h.bait.short %}<li>🐛 {{ h.bait.short|capitalize }}</li>{% endif %}
 {% if h.weak %}<li class="mute">😴 Slow day: no strong signal</li>{% elif h.why %}<li class="mute">💡 {{ h.why|join(" + ") }}</li>{% endif %}
 {% if h.against %}<li class="warnline">⚠️ {{ h.against|join(", ") }}</li>{% endif %}
-</ul>{% endmacro %}
+</ul>{{ share(h) }}{% endif %}{% endmacro %}
 
 {% macro nowwx(w) %}<b>Now</b> · {{ w.short|sky }} {{ w.temp_f }}°F · 💨 {{ w.wind }}{% if w.wind_dir %} {{ w.wind_dir }}{% endif %}{% if w['pop'] and w['pop'] >= 20 %} · 💧 {{ w['pop'] }}%{% endif %}{% endmacro %}
 
@@ -20,4 +30,4 @@
 <a href="{% if here %}#bring{% else %}#{% endif %}" data-tab="bring">🎒<span>What to bring</span></a>
 </nav>{% endmacro %}
 
-{% macro row(r, h) %}<span><b>{{ r.place.name }}</b><br><span class="small mute">{% if h %}⏰ {{ dn(h.date) }} {{ h.best_start|hm }} · 🐟 {{ fishname(h.species) }}{% if h.weak %} · 😴 slow day{% endif %}{% elif r.no_lake_data %}No lake data right now{% else %}No forecast right now{% endif %}</span></span>{% if h %}{{ grade(h.score) }}{% endif %}{% endmacro %}
+{% macro row(r, h) %}<span><b>{{ r.place.name }}</b><br><span class="small mute">{% if h and h.score < 3.5 %}😴 No good window in the next 24 h{% if h.next_good %} · next: {{ dn(h.next_good.date) }} {{ h.next_good.best_start|hm }}{% endif %}{% elif h %}⏰ {{ dn(h.date) }} {{ h.best_start|hm }} · 🐟 {{ fishname(h.species) }}{% if h.weak %} · 😴 slow day{% endif %}{% elif r.no_lake_data %}No lake data right now{% else %}No forecast right now{% endif %}</span></span>{% if h %}{{ grade(h.score) }}{% endif %}{% endmacro %}

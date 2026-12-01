@@ -148,7 +148,9 @@ def main():
             t = h["best_start"]
             isca = PT_BAIT.get(h["bait"]["short"], h["bait"]["short"]) if h["bait"]["short"] else "sem isca com fonte"
             resumo.append(f"{dia}, {t.hour}h{t.minute:02d}, {p['name']}, {PT_FISH.get(h['species'], h['species'])}, "
-                          f"{isca}. Nota {int(round(h['score']))}." + (" (dia fraco)" if h.get("weak") else ""))
+                          f"{isca}. Nota {int(round(h['score']))}." + (" (dia fraco)" if h.get("weak") else "")
+                          + (" (sem janela boa em 24 h)" if h["score"] < 3.5 else "")
+                          + (f" Melhor dia: {', '.join(d.strftime('%d/%m') for d in r['best_days'])}." if r["best_days"] else ""))
         else:
             resumo.append(f"{p['name']}: sem manchete ({'sem dado do TPWD' if r['no_lake_data'] else 'sem previsão'}).")
     (SITE / "index.html").write_text(env.get_template("index.html").render(

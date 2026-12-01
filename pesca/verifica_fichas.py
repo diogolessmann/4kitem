@@ -59,7 +59,7 @@ def walk(obj, path=""):
 
 def main():
     ok = bad = unreach = 0
-    for fn in ("fresh.json", "salt.json", "estacoes.json"):   # estacoes.json: isca por estação + kit (leva 2)
+    for fn in ("fresh.json", "salt.json", "estacoes.json", "kit_regras.json"):   # estacoes.json: isca por estação + kit (leva 2)
         if not (FICHAS / fn).exists():
             continue
         dados = json.loads((FICHAS / fn).read_text(encoding="utf-8"))

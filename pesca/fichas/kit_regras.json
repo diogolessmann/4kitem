@@ -1,0 +1,22 @@
+[
+ {
+  "id": "bug_spray",
+  "rule": "Bug spray stays on the checklist all year. When the forecast high is under 55°F the item says ticks stay active all year in Texas and to pick a repellent labeled for ticks (not every bug spray is).",
+  "mosquitoes_cold": {
+   "quote": "they typically aren't around when the thermometer dips below the mid-50s",
+   "source_url": "https://research.entomology.tamu.edu/2020/06/25/agrilife-extension-experts-time-to-say-no-to-mosquitoes/",
+   "source": "Texas A&M AgriLife Extension (entomology)"
+  },
+  "ticks_year_round": {
+   "quote": "Although ticks are active year-round in Texas",
+   "source_url": "https://agrilifetoday.tamu.edu/2024/06/19/keep-your-family-safe-from-ticks",
+   "source": "Texas A&M AgriLife Today"
+  },
+  "repellent_ticks": {
+   "quote": "Do you need protection from mosquitoes, ticks or both?",
+   "source_url": "https://www.epa.gov/insect-repellents/find-repellent-right-you",
+   "source": "U.S. EPA",
+   "use": "EPA: repellents are registered against mosquitoes and/or ticks; choose by the label"
+  }
+ }
+]
