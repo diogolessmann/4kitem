@@ -3071,6 +3071,12 @@ def _gratis_espera_min(b, ip):
 
 
 TIPOS_MUSICA_FILA = ('musica_especifica', 'musica_externa', 'flash', 'vip', 'pular_espera')   # + ⏩ (20/10/26)
+# 🎂 30/11/26 (leva30): a música escolhida num momento pago que ainda não ganhou a linha ⚡ dela (o 🎂 só a solta depois
+# de passar na TV; a 😏 depois do OK do dono) já conta como "na fila": outro cliente que pede a MESMA ouviria 2 vezes.
+# O PIX aberto do momento não conta (o mesmo celular reabre o mesmo PIX, crítico C2)
+_SQL_MUSICA_DO_MOMENTO = ("SELECT musica_yt FROM pubshow_pedidos WHERE business_id=? AND musica_yt IN ({ph}) "
+                          "AND tipo IN ('parabens','dedicatoria','brinde','cantada','salve') "
+                          "AND status IN ('pendente','aguardando_ok') AND created_at >= datetime('now','-1 day')")
 
 
 def _musica_na_fila(b, youtube_id, ip_cliente=None, tipo=None, nome=None):
@@ -3096,6 +3102,8 @@ def _musica_na_fila(b, youtube_id, ip_cliente=None, tipo=None, nome=None):
                 LIMIT 1""",
             (b['id'], yid, *TIPOS_MUSICA_FILA, *((ip_cliente, tipo, nome or '') if _proprio else ()))
         ).fetchone()
+        if not row:   # 🎂 30/11/26: a do momento que ainda não soltou a linha dela
+            row = conn.execute(_SQL_MUSICA_DO_MOMENTO.format(ph='?') + ' LIMIT 1', (b['id'], yid)).fetchone()
         return bool(row)
     except Exception:
         return False   # em erro, não bloqueia
@@ -5674,8 +5682,9 @@ def _momento_extras_grava(conn, pid, para_quem, musica_yt, musica_tit, tema):
 def _momento_musicas_soltar(conn, bid):
     """🎵 29/11/26: o momento PAGO com música escolhida ganha a linha ⚡ dela (1 vez só, valor 0). 💌 🍻 😏 📣: assim que
     o momento fica 'pendente' (pago, e aprovado na cantada); a vez é a hora do PIX (como o ⚡). 🎂: depois que o momento
-    passou na TV ('exibido'), com a vez de agora. Roda no /api/status (a TV pergunta a cada ~3 s). Dá o commit quando
-    criou. Erro = 0 (nunca derruba a TV)."""
+    passou na TV ('exibido'), com musica_frente=1: 🎂 30/11/26 (Garage) ela é a PRÓXIMA música, na frente de 🚀, ⚡ e da
+    trava (grupo 0 do _SQL_GRUPO_FILA). Roda no /api/status (a TV pergunta a cada ~3 s) e no /api/pedido-exibido do 🎂
+    (nasce na hora em que o parabéns começa, sem esperar o poll). Dá o commit quando criou. Erro = 0 (nunca derruba a TV)."""
     try:
         rows = conn.execute(
             f"""SELECT * FROM pubshow_pedidos p WHERE business_id=? AND tipo IN ({','.join('?' * len(TIPOS_COM_MUSICA))})
@@ -5689,9 +5698,11 @@ def _momento_musicas_soltar(conn, bid):
             vez = None if r['tipo'] == 'parabens' else (str(r['pago_em'] or '').strip()[:19] or None)
             conn.execute(
                 """INSERT INTO pubshow_pedidos (business_id, tipo, nome_cliente, mensagem, categoria, status, valor,
-                       valor_cobrado, youtube_id, titulo_pedido, ip_cliente, via_gateway, musica_pai, created_at)
-                   VALUES (?, 'flash', ?, '', ?, 'pendente', 0, 0, ?, ?, ?, 0, ?, COALESCE(?, datetime('now')))""",
-                (bid, r['nome_cliente'], r['categoria'], r['musica_yt'], r['musica_tit'], r['ip_cliente'], r['id'], vez))
+                       valor_cobrado, youtube_id, titulo_pedido, ip_cliente, via_gateway, musica_pai, musica_frente,
+                       created_at)
+                   VALUES (?, 'flash', ?, '', ?, 'pendente', 0, 0, ?, ?, ?, 0, ?, ?, COALESCE(?, datetime('now')))""",
+                (bid, r['nome_cliente'], r['categoria'], r['musica_yt'], r['musica_tit'], r['ip_cliente'], r['id'],
+                 1 if r['tipo'] == 'parabens' else 0, vez))
             n += 1
         if n:
             conn.commit()
@@ -5717,8 +5728,10 @@ def _rec_do_momento(conn, pai_id):
     if not r or r['status'] not in ('pendente', 'exibido'):
         return None
     vot = _dia_da_votacao()
+    pb = r['tipo'] == 'parabens'   # 🎂 01/12/26 (pente fino): no 🎂 o nome_cliente é o ANIVERSARIANTE: "🎂 pra NOME"
     return {'t': r['tipo'], 'e': TIPOS_PEDIDO.get(r['tipo'], {}).get('emoji', '🎵'),
-            'de': '' if vot else (r['nome_cliente'] or ''), 'para': '' if vot else (r['para_quem'] or ''),
+            'de': '' if vot or pb else (r['nome_cliente'] or ''),
+            'para': '' if vot else ((r['nome_cliente'] if pb else r['para_quem']) or ''),
             'msg': '' if r['tipo'] == 'parabens' else (r['mensagem'] or '')}
 
 
@@ -5726,6 +5739,10 @@ def _rec_do_momento(conn, pai_id):
 # espera _PT.MUSICAS_ANTES músicas começarem na TV depois do PIX (a TV avisa pelo /api/tv-musica; teto de
 # _PT.ESPERA_MAX_MIN min), com as chamadas na tarja (parabens_vem do /api/status). Depois é o momento: 3·2·1·CANTA!, o
 # trecho do clipe do tema com o nome grande e 10-15 s de frases + a frase do bar. A música escolhida fura a fila depois.
+# 🎂 30/11/26 (Garage, leva30): MUSICAS_ANTES = 2 (eram 3 que COMEÇAVAM depois do PIX: na prática 4, com a que tocava).
+# Conta qualquer clipe que a TV começa (grátis, ⚡, 🚀, música da casa): pago depois do 🎂 não o empurra. A que JÁ tocava
+# na hora do PIX conta como a 1ª quando ainda tem _PT.ATUAL_MIN_S pela frente (a TV sabe e avisa no /api/tv-musica);
+# senão o 🎂 sai depois das 2 seguintes. A música escolhida no 🎂 toca LOGO depois dele (grupo 0 da fila).
 _TV_MUSICA_ULT = {}   # {bar: o último clipe que a TV avisou} (1 worker: memória basta; reiniciou = conta 1 a mais, no máx.)
 
 
@@ -5740,6 +5757,71 @@ def _sql_parab_segura():
     return ("NOT (tipo='parabens' AND TRIM(COALESCE(parab_tema,''))<>'' AND COALESCE(parab_musicas,0) < %d "
             "AND datetime(COALESCE(NULLIF(TRIM(pago_em),''), created_at)) > datetime('now','-%d minutes'))"
             % (int(_PT.MUSICAS_ANTES), int(_PT.ESPERA_MAX_MIN)))
+
+
+# 🎉 01/12/26 (leva30, etapa 2; Diogo: "o parabéns é o momento em que o bar inteiro olha; a plateia vira participante").
+# (a) Do 1º aviso do 🎂 (pago, esperando) até PLATEIA_DEPOIS_S depois da cena, cada celular com o QR aberto manda 1
+# "🎉 parabéns" GRÁTIS, sem texto livre; a TV escreve "🎉 A mesa 4 mandou parabéns!" ou "🎉 Mais um parabéns pra NOME!
+# (7)" numa linha só (várias seguidas = a mesma linha com o número). Não é pedido: nada de fila, PIX, cota de busca ou
+# dinheiro, e nada de placar entre mesas. O dono desliga no painel (parab_plateia, ligado por padrão). Sem endpoint de
+# polling novo: a TV lê no /api/status (1 SELECT a mais, só com o interruptor ligado) e o celular no /api/fila-info?so=parab.
+# (b) Logo depois da cena, o convite "🎁 Mandar uma música pra NOME": a 💌 dedicatória de hoje com o "pra quem" já
+# preenchido (preço e divisão sem mudar). A TV mostra ~20 s (tv_pedidos.js); o celular, até a janela fechar.
+PLATEIA_CENA_S = 60       # a cena do 🎂 (3·2·1, o trecho do tema e as frases) dura ~1 min depois do exibido_at
+PLATEIA_DEPOIS_S = 120    # e o botão fica mais 2 min depois dela
+PLATEIA_POR_IP = 40       # por 🎂, no mesmo IP: o Wi-Fi do bar inteiro sai num IP só (folga larga)
+PLATEIA_TETO = 150        # por 🎂, no bar inteiro (revisão e2, C3: um bar não tem 400 celulares; o XFF vem do cliente)
+
+
+def _plateia_ligada(b):
+    """🎉 o interruptor do dono (ligado por padrão; banco sem a coluna = ligado)."""
+    try:
+        v = b['parab_plateia'] if 'parab_plateia' in b.keys() else 1
+    except (AttributeError, IndexError, KeyError, TypeError):
+        v = 1
+    return v is None or bool(v)
+
+
+def _plateia_parab(conn, bid, cid=''):
+    """🎉 O 🎂 da plateia agora: o que acabou de passar (até PLATEIA_CENA_S + PLATEIA_DEPOIS_S do exibido_at, que o
+    /api/pedido-exibido grava na hora de Brasília) ou, sem ele, o 1º pago que espera. 1 SELECT, pelo índice
+    bar+status+created_at; as contas da plateia pelo índice único (parab_id, cid).
+    Devolve {id, n (o nome como a TV escreve), f: 'vem' | 'agora' (a cena) | 'depois', q (quantos mandaram),
+    m (a mesa do último, ou ''), ja (este celular já mandou)} ou None."""
+    r = conn.execute(
+        "SELECT p.id, p.nome_cliente, p.status, CAST(strftime('%s', datetime('now','-3 hours')) AS INTEGER) - "
+        "CAST(strftime('%s', p.exibido_at) AS INTEGER) AS ha, "
+        "(SELECT COUNT(*) FROM pubshow_parab_plateia x WHERE x.parab_id=p.id) AS q, "
+        "(SELECT x.mesa FROM pubshow_parab_plateia x WHERE x.parab_id=p.id ORDER BY x.id DESC LIMIT 1) AS m, "
+        "EXISTS (SELECT 1 FROM pubshow_parab_plateia x WHERE x.parab_id=p.id AND x.cid=?) AS ja "
+        "FROM pubshow_pedidos p WHERE p.business_id=? AND p.status IN ('pendente','exibido') "
+        "AND p.created_at >= datetime('now','-6 hours') AND p.tipo='parabens' "
+        "AND (p.status='pendente' OR p.exibido_at >= datetime('now','-3 hours',?)) "
+        "ORDER BY p.status='exibido' DESC, p.exibido_at DESC, p.created_at, p.id LIMIT 1",
+        (cid or '', bid, f'-{PLATEIA_CENA_S + PLATEIA_DEPOIS_S} seconds')).fetchone()
+    if not r:
+        return None
+    ha = r['ha'] if r['status'] == 'exibido' else None
+    return {'id': int(r['id']), 'n': '' if _dia_da_votacao() else _nome_tv(r['nome_cliente']),
+            'f': 'vem' if ha is None else ('agora' if ha < PLATEIA_CENA_S else 'depois'),
+            'q': int(r['q'] or 0), 'm': str(r['m'] or ''), 'ja': bool(r['ja'])}
+
+
+def _plateia_mesa(conn, bid, cid):
+    """🎉 A mesa deste celular hoje: a do último 🙋 garçom pago ou do 🎤 cantor com mesa (últimas 4 h), só número de 1 a 3
+    dígitos (o balcão e o resto = ''). O cliente nunca digita nada aqui."""
+    try:
+        r = conn.execute(
+            "SELECT tipo, nome_cliente, karaoke_mesa FROM pubshow_pedidos WHERE business_id=? "
+            "AND status IN ('pendente','exibido') AND created_at >= datetime('now','-4 hours') AND substr(ip_cliente, ?)=? "
+            "AND (tipo='garcom' OR TRIM(COALESCE(karaoke_mesa,''))<>'') ORDER BY created_at DESC, id DESC LIMIT 1",
+            (bid, -(len(cid) + 1), '#' + cid)).fetchone()
+    except sqlite3.Error:
+        return ''
+    if not r:
+        return ''
+    m = _mesa_garcom(r['nome_cliente'] if r['tipo'] == 'garcom' else r['karaoke_mesa'])
+    return m if re.fullmatch(r'[1-9][0-9]{0,%d}' % (GARCOM_MESA_MAX_DIGITOS - 1), m) else ''
 
 
 # o 💌 😏 📣 com música só sai no intervalo logo antes da música dele (quem o manda é o /api/status); o ⚡ dele recusado
@@ -6032,8 +6114,10 @@ _NOVO_CRIADO = '9999-12-31 23:59:59'   # o pedido "virtual" do /api/fila-info: o
 # esperam. Dentro de cada grupo a ordem não muda (created_at, id); ⚡ e cantor não se misturam mais, então os relógios
 # diferentes (QR do ⚡ × PIX do cantor, o F2) deixam de importar. Fora do piloto não há linha karaoke_pago=1: o grupo 3
 # fica vazio e a ordem é a de sempre (vip, flash, chegada)
-_SQL_GRUPO_FILA = ("CASE WHEN tipo='vip' THEN 1 WHEN tipo='flash' THEN 2 WHEN COALESCE(karaoke_pago,0)=1 THEN 3 "
-                   "ELSE 4 END")
+# 🎂 30/11/26 (Garage, leva30): grupo 0 = a música escolhida no 🎂 que acabou de passar (musica_frente=1): ela é a
+# PRÓXIMA, na frente de 🚀, ⚡ e da trava (antes ela nascia como um ⚡ comum com a vez de agora e outra tocava no lugar)
+_SQL_GRUPO_FILA = ("CASE WHEN COALESCE(musica_frente,0)=1 THEN 0 WHEN tipo='vip' THEN 1 WHEN tipo='flash' THEN 2 "
+                   "WHEN COALESCE(karaoke_pago,0)=1 THEN 3 ELSE 4 END")
 
 
 def _kpago(r):
@@ -6049,16 +6133,29 @@ def _kpago(r):
         return 0
 
 
+def _frente(r):
+    """🎂 30/11/26: 1 se a linha é a música do 🎂 que acabou de passar (musica_frente=1). Aceita sqlite3.Row e dict;
+    sem a coluna (SELECT que não a traz, ou os dicts dos testes) = 0."""
+    try:
+        v = r.get('musica_frente') if isinstance(r, dict) else (r['musica_frente'] if 'musica_frente' in r.keys() else 0)
+        return 1 if int(v or 0) else 0
+    except (TypeError, ValueError, KeyError, IndexError, AttributeError):
+        return 0
+
+
 def _grupo_fila(r):
-    """O grupo da linha na fila da TV, a MESMA conta do _SQL_GRUPO_FILA: 1 👑 vip, 2 ⚡ furar, 3 🎤 cantor pago, 4 grátis
-    (e o ⏩ antigo); 0 = não é música (fica fora da conta). 🎤 09/11/26 (V2b, D2): o cantor sai do grupo do ⚡."""
+    """O grupo da linha na fila da TV, a MESMA conta do _SQL_GRUPO_FILA: 0 🎂 a música do parabéns que acabou de
+    passar, 1 👑 vip, 2 ⚡ furar, 3 🎤 cantor pago, 4 grátis (e o ⏩ antigo); None = não é música (fica fora da conta).
+    🎤 09/11/26 (V2b, D2): o cantor sai do grupo do ⚡. 🎂 30/11/26: o grupo 0 (antes o 0 era "não é música")."""
     t = r['tipo']
+    if t not in TIPOS_MUSICA_PEDIDO:
+        return None
+    if _frente(r):
+        return 0
     if t == 'vip':
         return 1
     if t == 'flash':
         return 2
-    if t not in TIPOS_MUSICA_PEDIDO:
-        return 0
     return 3 if _kpago(r) else 4
 
 
@@ -6192,16 +6289,19 @@ def _ordem_fila_musica(pendentes, ultimas=()):
     música que não é furar, vai a 1ª delas; senão ⚡ furar; senão a chegada. Dentro de cada grupo: created_at, id.
     🎤 09/11/26 (V2b): o cantor pago (karaoke_pago=1) conta na trava como pago ('pago' no hist).
     🎤 09/11/26 (V2b, D2): o cantor pago tem grupo próprio (_grupo_fila): 👑 → ⚡ → 🎤 cantor → grátis. A trava continua
-    "2 pagos (⚡ ou cantor) tocados seguidos → a 1ª GRÁTIS passa"; sem grátis esperando, segue ⚡ e depois cantor."""
+    "2 pagos (⚡ ou cantor) tocados seguidos → a 1ª GRÁTIS passa"; sem grátis esperando, segue ⚡ e depois cantor.
+    🎂 30/11/26 (Garage): a música do 🎂 que acabou de passar (grupo 0) vem ANTES de tudo, trava inclusive; ela conta na
+    trava como o ⚡ que é ('flash')."""
     from collections import deque
 
-    vips, furar, cantores, outros = (deque(sorted((r for r in pendentes if _grupo_fila(r) == g),
-                                                  key=lambda r: (r['created_at'] or '', r['id']))) for g in (1, 2, 3, 4))
+    parab, vips, furar, cantores, outros = (deque(sorted((r for r in pendentes if _grupo_fila(r) == g),
+                                                         key=lambda r: (r['created_at'] or '', r['id'])))
+                                            for g in (0, 1, 2, 3, 4))
     hist = list(ultimas)[:FURAR_SEGUIDOS_MAX]
     out = []
-    while vips or furar or cantores or outros:
+    while parab or vips or furar or cantores or outros:
         trava = len(hist) == FURAR_SEGUIDOS_MAX and all(t in ('flash', 'pago') for t in hist)
-        r = (vips or (outros if trava and outros else None) or furar or cantores or outros).popleft()
+        r = (parab or vips or (outros if trava and outros else None) or furar or cantores or outros).popleft()
         out.append(r)
         # 🚀 23/11/26: o super não espera a grátis (sai antes da trava), mas conta nela como pago
         hist = ([('pago' if (_kpago(r) and r['tipo'] != 'flash') or r['tipo'] == 'vip' else r['tipo'])]
@@ -6251,10 +6351,28 @@ def _fila_real_e_frente(conn, bid, pendentes, karaoke=False, vip=False):   # �
         # de 👑, ⚡ e cantores (grupos 1-3)
         frente = {'gratis': len(pendentes), 'flash': sum(1 for r in pendentes if r['tipo'] in ('vip', 'flash'))}
         if karaoke:
-            frente['karaoke'] = sum(1 for r in pendentes if _grupo_fila(r) in (1, 2, 3))
+            frente['karaoke'] = sum(1 for r in pendentes if _grupo_fila(r) in (0, 1, 2, 3))
         if vip:
-            frente['vip'] = sum(1 for r in pendentes if _grupo_fila(r) == 1)
+            frente['vip'] = sum(1 for r in pendentes if _grupo_fila(r) in (0, 1))   # 🎂 30/11: a do parabéns também
         return list(pendentes), frente
+
+
+def _parab_x_por_vir(conn, bid):
+    """🎂 01/12/26 (pente fino da leva30, C1): a música escolhida no 🎂 que JÁ saiu da espera (pago e pendente: a TV já diz
+    "Depois desta música") ainda não está na fila. Ela nasce no exibido do 🎂, na frente de tudo (grupo 0). Pra conta do
+    "entra em Nº" (/api/fila-info e a posição do /api/pedido-status) ela entra como 1 linha virtual ⚡ do grupo 0 por 🎂
+    desses (a trava conta sozinha): o "toca logo depois desta música" do 🚀/⚡ fica verdadeiro. Nunca entra na ordem que a
+    TV toca. Erro → [] (a conta de antes)."""
+    try:
+        rows = conn.execute(
+            f"""SELECT id FROM pubshow_pedidos p WHERE business_id=? AND tipo='parabens' AND status='pendente'
+                 AND created_at >= {_JANELA_FILA} AND musica_yt IS NOT NULL AND TRIM(musica_yt)<>''
+                 AND {_sql_parab_segura()} AND NOT EXISTS (SELECT 1 FROM pubshow_pedidos f WHERE f.musica_pai=p.id)
+               ORDER BY created_at, id LIMIT 10""", (bid,)).fetchall()
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎂 a música do parabéns na conta da fila (bar %s): %s', bid, ex)
+        return []
+    return [{'id': -int(r['id']), 'tipo': 'flash', 'created_at': '', 'karaoke_pago': 0, 'musica_frente': 1} for r in rows]
 
 
 def _musicas_pendentes(conn, bid):
@@ -6263,7 +6381,8 @@ def _musicas_pendentes(conn, bid):
     antes das grátis (_SQL_GRUPO_FILA)."""
     ph = ','.join('?' * len(TIPOS_MUSICA_PEDIDO))
     return conn.execute(
-        f"""SELECT id, tipo, created_at, COALESCE(karaoke_pago,0) AS karaoke_pago FROM pubshow_pedidos
+        f"""SELECT id, tipo, created_at, COALESCE(karaoke_pago,0) AS karaoke_pago,
+                  COALESCE(musica_frente,0) AS musica_frente FROM pubshow_pedidos
              WHERE business_id=? AND status='pendente' AND tipo IN ({ph})
              ORDER BY {_SQL_GRUPO_FILA}, created_at ASC, id ASC LIMIT 200""",
         (bid, *TIPOS_MUSICA_PEDIDO)).fetchall()
@@ -6461,7 +6580,9 @@ def api_status(code):
             _pai = conn.execute("SELECT * FROM pubshow_pedidos WHERE id=? AND business_id=? AND status='pendente' "
                                 "AND " + _sql_nao_sozinho(),   # 🍻 revisão 29/11 (C4): o brinde segue a trava dele
                                 (pedido_musica['musica_pai'], b['id'])).fetchone()
-            if _pai is not None:
+            # 🎂 30/11/26 (Garage): o parabéns que chegou na vez sai neste intervalo (depois das 2 músicas, sem esperar);
+            # a música dele nasce na frente (grupo 0) e o 💌 sai no intervalo seguinte, logo antes da música dele
+            if _pai is not None and not (pedido_especial is not None and pedido_especial['tipo'] == 'parabens'):
                 pedido_especial = _pai
             _rec = _rec_do_momento(conn, pedido_musica['musica_pai'])
     except (IndexError, sqlite3.Error) as ex:
@@ -6538,19 +6659,43 @@ def api_status(code):
     except (IndexError, KeyError, sqlite3.Error):
         pass
     if _rec and result['pedido_musica']:
+        # 🎂 30/11/26 (revisão B1): + o id do momento: no fim do 🎂, a TV mostra o cartão dele antes da música (tv_pedidos.js)
+        _rec['id'] = int(pedido_musica['musica_pai'])
         result['pedido_musica']['rec'] = _rec   # 🎵 29/11/26: "💌 DIOGO dedica pra THAIS" + o texto, na tarja da música dele
     try:
         # 🎂 29/11/26: o parabéns com tema que ainda espera as músicas de antes (as chamadas da tarja; a TV conta as músicas)
+        # 🎂 30/11/26 (leva30): só o 🎂 que ainda ESPERA (o mesmo que o /api/tv-musica conta: NOT _sql_parab_segura)
         _pv = conn.execute("SELECT id, nome_cliente, parab_tema, COALESCE(parab_musicas,0) AS n FROM pubshow_pedidos "
                            "WHERE business_id=? AND status='pendente' AND tipo='parabens' AND TRIM(COALESCE(parab_tema,''))<>'' "
-                           "AND created_at >= datetime('now','-1 day') AND id<>? ORDER BY created_at, id LIMIT 1",
+                           "AND created_at >= datetime('now','-1 day') AND id<>? AND NOT " + _sql_parab_segura() +
+                           " ORDER BY created_at, id LIMIT 1",
                            (b['id'], int(pedido_especial['id']) if pedido_especial is not None else 0)).fetchone()
         # ↑ revisão 29/11 (C3): o 🎂 que está na vez não é chamada; a tarja já chama o próximo que espera
         if _pv is not None and _parab_tema_ok(_pv['parab_tema']):
+            # 🎂 30/11/26 (leva30): faltam = quantas músicas ainda tocam antes do 🎂, CONTANDO a que está tocando (2 =
+            # "Daqui a duas músicas"); c = quantas já contaram (0 = a que toca ainda não conta: a TV decide se ela é a 1ª)
             result['parabens_vem'] = {'id': _pv['id'], 'n': _nome_tv(_pv['nome_cliente']),   # 30/11: o nome todo (20 letras)
-                                      'tema': _pv['parab_tema'], 'faltam': max(1, int(_PT.MUSICAS_ANTES) - int(_pv['n']))}
+                                      'tema': _pv['parab_tema'], 'c': int(_pv['n']),
+                                      'faltam': max(1, int(_PT.MUSICAS_ANTES) + 1 - int(_pv['n']))}
     except sqlite3.Error as ex:
         log.warning('[PUBSHOW] 🎂 parabéns que vem (bar %s): %s', b['id'], ex)
+    if _plateia_ligada(b):
+        try:
+            # 🎉 01/12/26 (leva30, etapa 2): a plateia do 🎂 (do 1º aviso até 2 min depois da cena): quantos mandaram
+            # parabéns e a mesa do último. 1 SELECT a mais; sem 🎂 na janela a chave nem existe (o JSON fica igual)
+            _pl = _plateia_parab(conn, b['id'])
+            if _pl:
+                result['plateia'] = {'id': _pl['id'], 'n': _pl['n'], 'q': _pl['q'], 'm': _pl['m']}
+        except sqlite3.Error as ex:
+            log.warning('[PUBSHOW] 🎉 plateia do parabéns (bar %s): %s', b['id'], ex)
+    try:
+        # 🎁 01/12/26 (leva30, etapa 2): o 🎂 que vai pra cena leva cv=1 quando a 💌 dedicatória está à venda (e a música
+        # não está em pausa): no fim da cena a TV convida ~20 s ("Quer mandar uma música pra NOME?"). Sem conta nova
+        if (result['pedido'] and result['pedido'].get('tipo') == 'parabens'
+                and 'dedicatoria' in _tipos_disponiveis(b) and _pausa_resta_s(b) <= 0):
+            result['pedido']['cv'] = 1
+    except Exception as ex:
+        log.warning('[PUBSHOW] 🎁 convite do parabéns (bar %s): %s', b['id'], ex)
     # 📺 18/11/26 (chamadas, pacote 1): a noite do bar e as marcas da PRÓXIMA (só números: o celular não sai daqui)
     try:
         _nk, _nl = _noite_linhas(conn, b['id'])
@@ -6687,15 +6832,16 @@ def api_pedido_status(token, pedido_id):
                 posicao = next((i + 1 for i, r in enumerate(_karaoke_ordem(conn, row['business_id']))
                                 if r['id'] == pedido_id), None)
             else:
-                posicao = next((i + 1 for i, r in enumerate(_ordem_fila_musica(
-                    _musicas_pendentes(conn, row['business_id']), _ultimas_tocadas(conn, row['business_id'])))
-                    if r['id'] == pedido_id), None)
+                posicao = next((i + 1 for i, r in enumerate(_ordem_fila_musica(   # 🎂 01/12/26 (C1): + _parab_x_por_vir
+                    list(_musicas_pendentes(conn, row['business_id'])) + _parab_x_por_vir(conn, row['business_id']),
+                    _ultimas_tocadas(conn, row['business_id']))) if r['id'] == pedido_id), None)
         except Exception as ex:
             log.warning('[PUBSHOW] trava do furar: posição do pedido #%s na conta de sempre: %s', pedido_id, ex)
             posicao = None
         if posicao is None:
             # 🎤 09/11/26 (V2b, D2): o grupo da linha pela mesma conta do _SQL_GRUPO_FILA (⚡ 2, cantor pago 3, grátis 4)
-            _pr = _grupo_fila(row) or 4
+            _pr = _grupo_fila(row)
+            _pr = 4 if _pr is None else _pr   # 🎂 30/11/26: o grupo 0 agora existe (a música do parabéns)
             posicao = conn.execute(
                 f"""SELECT COUNT(*) FROM pubshow_pedidos
                    WHERE business_id=? AND status='pendente' AND id != ?
@@ -6996,7 +7142,17 @@ def api_pedido_exibido(pedido_id):
         if _yid in _YT_DURACAO and _seg < _YT_SEG_AO_VIVO:   # já estava no acervo com os 180 falsos: grava a real
             conn.execute("UPDATE pubshow_videos SET duracao_seg=? WHERE youtube_id=? AND subcategoria='pedido_publico'",
                          (_seg, _yid))
-    conn.commit(); conn.close()
+    conn.commit()
+    try:
+        # 🎂 30/11/26 (Garage): o parabéns começou na TV → a música escolhida nasce JÁ, na frente da fila (grupo 0), e o
+        # próximo /api/status (durante a cena, ~1 min) a manda como pedido_musica. Depois do commit: o soltar faz rollback
+        # no erro dele e nunca pode desfazer o 'exibido'
+        if conn.execute("SELECT 1 FROM pubshow_pedidos WHERE id=? AND tipo='parabens' "
+                        "AND TRIM(COALESCE(musica_yt,''))<>''", (pedido_id,)).fetchone():
+            _momento_musicas_soltar(conn, b['id'])
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎂 a música do parabéns #%s não nasceu no exibido (o /api/status tenta): %s', pedido_id, ex)
+    conn.close()
     return jsonify({'ok': ok})
 
 
@@ -8177,6 +8333,8 @@ def _yt_selos(business_id, itens, ip_proprio=None):
                       AND (status='pendente'
                            OR (status='aguardando_pix' AND created_at >= datetime('now', '-15 minutes') {_proprio}))""",
                 (business_id, *ids, *TIPOS_MUSICA_FILA, *((ip_proprio,) if _proprio else ()))).fetchall()}
+            # 🎂 30/11/26: a mesma regra do _musica_na_fila (a música de um momento que ainda não soltou a linha dela)
+            fila |= {r[0] for r in conn.execute(_SQL_MUSICA_DO_MOMENTO.format(ph=ph), (business_id, *ids)).fetchall()}
             # exibido_at é gravado no horário de Brasília (now -3 h)
             tocou = {r[0]: r[1] for r in conn.execute(
                 f"""SELECT youtube_id, MIN((julianday(datetime('now', '-3 hours')) - julianday(exibido_at)) * 1440)
@@ -9794,6 +9952,21 @@ def api_fila_info(token):
         return jsonify({'error': 'not_found'}), 404
     if request.args.get('so') == 'pausa':   # ⏸️ 17/11/26 (L2): o celular com os pagos cinza, a cada 20 s
         return jsonify({'pausado': _pausa_resta_s(b) > 0})
+    if request.args.get('so') == 'parab':
+        # 🎉 01/12/26 (leva30, etapa 2): o celular com o QR aberto pergunta a cada 20 s (só com a página à vista) se tem
+        # 🎂 na janela da plateia: o botão "🎉 Mandar parabéns" (pl = o interruptor do dono; ja = este celular já mandou)
+        # e, depois da cena (f='depois'), o convite da 💌. 1 SELECT, nada da fila
+        _c = (request.args.get('cid') or '').strip()
+        conn = get_pubshow_db()
+        try:
+            _pl = _plateia_parab(conn, b['id'], _c if re.fullmatch(r'[A-Za-z0-9_-]{8,40}', _c) else '')
+        except sqlite3.Error as ex:
+            log.warning('[PUBSHOW] 🎉 plateia no celular (bar %s): %s', b['id'], ex)
+            _pl = None
+        finally:
+            conn.close()
+        return jsonify({'parab': _pl and {'id': _pl['id'], 'n': _pl['n'], 'f': _pl['f'], 'ja': _pl['ja'],
+                                          'pl': 1 if _plateia_ligada(b) else 0}})
     ip_cliente = request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip()
     _cid = (request.args.get('cid') or '').strip()
     if re.fullmatch(r'[A-Za-z0-9_-]{8,40}', _cid):
@@ -9808,7 +9981,11 @@ def api_fila_info(token):
         _kara_on = _K.ligado(b)
         # 🚀 23/11/26: com o super à venda, onde entra um super novo e se o teto dele já encheu (o bar ou este celular)
         _sup = 'vip' in _tipos_disponiveis(b)
-        _frente = _fila_real_e_frente(conn, b['id'], _musicas_pendentes(conn, b['id']), karaoke=_kara_on, vip=_sup)[1]
+        # 🎂 01/12/26 (pente fino, C1): + a música do 🎂 que já saiu da espera (vai nascer na frente de tudo); _npar =
+        # quantas músicas de 🎂 tocam antes de um 🚀 novo (as que vão nascer + as que já nasceram), pro texto do celular
+        _pend = list(_musicas_pendentes(conn, b['id'])) + _parab_x_por_vir(conn, b['id'])
+        _npar = sum(1 for r in _pend if _grupo_fila(r) == 0)
+        _frente = _fila_real_e_frente(conn, b['id'], _pend, karaoke=_kara_on, vip=_sup)[1]
         _sup_cheio = (_super_teto(b, _cid if '#' in ip_cliente else '', conn, curto=True) if _sup else '')
     finally:
         conn.close()
@@ -9826,11 +10003,56 @@ def api_fila_info(token):
         out['karaoke'] = _estimativa(_frente['karaoke'])   # 🎤 09/11/26 (V2b): o "Entra em Nº" da tela de cantar
     if _sup:
         out['vip'] = dict(_estimativa(_frente['vip']), cheio=_sup_cheio)   # 🚀 23/11/26: o "entra em Nº" e o teto
+        if _npar:
+            out['vip']['parab'] = _npar   # 🎂 01/12/26: "depois da música do parabéns", não "depois de 1 REI"
     yid = (request.args.get('yid') or '').strip()
     if _YID_RE.fullmatch(yid):
         s = _yt_selos(b['id'], [{'id': yid}], ip_cliente)[0]
         out['na_fila'], out['tocou_min'] = s['na_fila'], s['tocou_min']
     return jsonify(out)
+
+
+@pubshow_bp.route('/api/parabens-plateia/<token>', methods=['POST'])
+def api_parabens_plateia(token):
+    """🎉 01/12/26 (leva30, etapa 2): o "Mandar parabéns" GRÁTIS do celular. JSON {id: o 🎂, cid}. Quem trava é o
+    servidor: 1 por celular (cid) por 🎂, PLATEIA_POR_IP no mesmo IP (folga pro Wi-Fi do bar), PLATEIA_TETO no bar, e só
+    o 🎂 que está na janela agora. Não cria pedido, não mexe em fila, PIX, cota de busca nem dinheiro."""
+    b = _bar_por_token(token)
+    if not b:
+        return jsonify({'ok': False, 'erro': 'not_found'}), 404
+    if not _plateia_ligada(b):
+        return jsonify({'ok': False, 'erro': 'desligado'}), 409
+    d = request.get_json(silent=True) or {}
+    if not isinstance(d, dict):   # revisão e2 (C4): corpo em lista/texto = dados ruins (400), não 500
+        d = {}
+    cid = str(d.get('cid') or '').strip()
+    try:
+        pid = int(d.get('id') or 0)
+    except (TypeError, ValueError, OverflowError):   # Infinity / 1e400 viram float infinito
+        pid = 0
+    if not re.fullmatch(r'[A-Za-z0-9_-]{8,40}', cid) or pid <= 0:
+        return jsonify({'ok': False, 'erro': 'dados'}), 400
+    ip = request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip()[:64]
+    conn = get_pubshow_db()
+    try:
+        r = _plateia_parab(conn, b['id'], cid)
+        if not r or r['id'] != pid:
+            return jsonify({'ok': False, 'erro': 'fora'}), 409   # o 🎂 já saiu da janela (ou nunca esteve)
+        if r['ja']:
+            return jsonify({'ok': True, 'ja': True})
+        n_ip, n = conn.execute('SELECT COALESCE(SUM(ip=?),0), COUNT(*) FROM pubshow_parab_plateia WHERE parab_id=?',
+                               (ip, pid)).fetchone()
+        if n_ip >= PLATEIA_POR_IP or n >= PLATEIA_TETO:
+            return jsonify({'ok': False, 'erro': 'cheio'}), 429
+        cur = conn.execute('INSERT OR IGNORE INTO pubshow_parab_plateia (business_id, parab_id, cid, ip, mesa) '
+                           'VALUES (?,?,?,?,?)', (b['id'], pid, cid, ip, _plateia_mesa(conn, b['id'], cid)))
+        conn.commit()
+        return jsonify({'ok': True, 'ja': cur.rowcount != 1})
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎉 plateia: o parabéns do celular não gravou (bar %s): %s', b['id'], ex)
+        return jsonify({'ok': False, 'erro': 'banco'}), 500
+    finally:
+        conn.close()
 
 
 # ── PAINEL DO BAR ─────────────────────────────────────────────────────────────
@@ -10824,7 +11046,7 @@ def painel_fila_json():
     # depois do ⚡ como a TV (D2), mesmo com as envs vazias. Banco sem a coluna (migração falhou) = a consulta de antes.
     # LIMIT 20 → 200 e o corte em 20 só DEPOIS da trava (a mesma ordem da TV)
     _kcols = ((', karaoke, karaoke_nome_oculto, karaoke_mesa' if _K.ligado(b) else '')   # 🎤 18/11/26: + a mesa
-              + ', COALESCE(karaoke_pago,0) AS karaoke_pago'
+              + ', COALESCE(karaoke_pago,0) AS karaoke_pago, COALESCE(musica_frente,0) AS musica_frente'   # 🎂 30/11
               + (', karaoke_faltas' if _K.pix_bares() else ''))
     try:
         try:   # 🎵 revisão 29/11 (C5): + o momento da música que veio junto; banco sem a coluna = sem ele
@@ -10852,7 +11074,7 @@ def painel_fila_json():
     _kara_n = _karaoke_cantadas_n(conn, b['id'], _hoje, _hoje)   # 🎤 03/11/26 (V2a): karaokê não é momento
     conn.close()
     return jsonify({
-        'fila': [dict(r) for r in fila],
+        'fila': [{k: v for k, v in dict(r).items() if k != 'musica_frente'} for r in fila],   # 🎂 30/11: interna
         'aguardando_pix': [dict(r) for r in aguardando],
         'total_hoje': float(pedidos_hoje),
         'momentos_hoje_n': int(_casa['n']) - _kara_n,   # 17/10/26 (decisão 1): "N momentos pagos" ao vivo
@@ -12586,6 +12808,10 @@ def painel_config():
 
     # requer_pix NÃO é deste form (só /painel/toggle-pix) — salvar config zerava e o celular passava a mostrar a chave PIX do bar
     moderar_ok = 1 if request.form.get('moderar_ok') else 0
+    # 🎉 01/12/26 (leva30, etapa 2): a plateia no parabéns. Painel aberto desde antes da subida (sem o cfg_plateia) não
+    # tem a chave: salvar não liga nem desliga (fica o que está no banco)
+    plateia = (1 if request.form.get('parab_plateia') else 0) if 'cfg_plateia' in request.form else (
+        1 if _plateia_ligada(b) else 0)
 
     # 15/10/26 (B10): o liga/desliga do jukebox saiu daqui (interruptor que salva sozinho em
     # /painel/jukebox-ativo) e os gêneros viraram a lista única "Estilos do bar" (/painel/temas).
@@ -12603,6 +12829,10 @@ def painel_config():
          limite, json.dumps(bloqueados), json.dumps(precos),
          moderar_ok, b['id'])
     )
+    try:   # 🎉 à parte: banco sem a coluna (migração falhou) não derruba o salvar dos Ajustes
+        conn.execute('UPDATE pubshow_businesses SET parab_plateia=? WHERE id=?', (plateia, b['id']))
+    except sqlite3.Error as ex:
+        log.warning('[PUBSHOW] 🎉 plateia: o interruptor não gravou (bar %s): %s', b['id'], ex)
     conn.commit(); conn.close()
     if _xhr():   # Lote D C (16/10/26): salva sozinho; devolve o que gravou (preço cortado no teto, por ex.)
         return jsonify({'ok': True, 'precos': precos})

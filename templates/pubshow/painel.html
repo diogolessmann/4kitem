@@ -895,6 +895,17 @@
     </div>
   </div>
 
+  {#- 🎉 01/12/26 (leva30, etapa 2): a plateia no parabéns (grátis pro cliente, 1 toque por celular; ligado por padrão) #}
+  <div class="card" id="sec-plateia">
+    <div class="linha-chave" style="padding:0">
+      <label for="parab-plateia" style="cursor:pointer">
+        <span class="rot" style="display:block">🎉 Plateia no parabéns <span class="salvo" aria-live="polite"></span></span>
+        <span class="sub" style="display:block">Grátis: na hora do 🎂, cada celular manda 1 parabéns e a TV mostra</span>
+      </label>
+      <label class="sw"><input type="checkbox" id="parab-plateia" name="parab_plateia" value="1" form="f-config" aria-label="Plateia no parabéns"{% if b.parab_plateia is not defined or b.parab_plateia is none or b.parab_plateia %} checked{% endif %}><span class="sw-t"></span></label>
+    </div>
+  </div>
+
   <!-- 🎵 A regra da música grátis (só leitura) -->
   {#- 💎 24/11/26 (revisão final): no Plano FREE a música é paga: o card diz o preço, nunca "grátis" #}
   <div class="card" id="sec-gratis" style="font-size:15px;line-height:1.5">
@@ -1336,6 +1347,7 @@
       </div>
       {#- VDC-04 (16/10/26): desligar "Sempre aberto" só mostra as horas; nada fecha até o dono mexer numa hora #}
       <div id="horas-dica" class="sub" style="font-size:12px;color:#fbbf24;padding:0 0 12px" hidden>Escolha o horário: até você mexer numa hora, o jukebox continua aberto o dia todo.</div>
+      <input type="hidden" name="cfg_plateia" value="1">{#- 🎉 01/12/26: este painel tem a chave da plateia #}
       <noscript><button type="submit" class="btn-primary" style="width:100%;margin-top:8px">💾 Salvar</button></noscript>
     </form>
     <div style="font-size:12px;color:var(--text2);margin-top:6px">✓ Salva sozinho: é só mexer.</div>

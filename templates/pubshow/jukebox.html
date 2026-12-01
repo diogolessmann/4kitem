@@ -301,6 +301,16 @@
     border-radius:14px;background:#7c2d12;border:1px solid #ea580c;color:#fff;font-size:16px;font-weight:900;text-decoration:none}
   .aviso-curto{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(251,191,36,.08);
     border:1px solid rgba(251,191,36,.35);font-size:13px;color:#fde68a}
+  /* 🎉 01/12/26 (leva30, etapa 2): a plateia no 🎂. Fixo no pé (some com o formulário aberto); 1 toque, grátis */
+  #plt{position:fixed;left:10px;right:10px;bottom:10px;z-index:900;display:none;flex-direction:column;gap:8px}
+  #plt.on{display:flex}
+  .form-section.show~#plt{display:none}
+  #plt button{display:block;width:100%;border:0;border-radius:16px;padding:14px 12px;color:#fff;font:inherit;
+    font-size:18px;font-weight:900;line-height:1.25;text-align:center;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+  #plt-btn{background:linear-gradient(135deg,#db2777,#f59e0b)}
+  #plt-btn:disabled{background:#14532d;cursor:default}
+  #plt-cv{background:linear-gradient(135deg,#7c3aed,#db2777)}
+  #plt small{display:block;margin-top:3px;font-size:13px;font-weight:700;opacity:.9}
   #ini-fila{margin-top:16px}
   /* 27/10/26 (D12, Diogo: "dê ênfase aos pedidos"): o "💥 Na TV do bar" com o título maior e mais ar em cima */
   #sec-tv{font-size:20px;margin-top:24px}
@@ -683,7 +693,7 @@ function _textoPago() {
   {#- revisão 29/11 (C1): com música, o momento espera ela virar a próxima (atrás do ⚡ e do 🚀 pagos antes) #}
   if (PIX_MUSICA && MOMENTO_ANTES_DA_MUSICA.includes(PIX_TIPO))
     return '✅ Pago! Aparece na TV logo antes da tua música. Ela fura a fila: só espera quem pagou antes.';
-  if (PIX_TIPO === 'parabens' && PIX_TEMA) return `✅ Pago! O ${PIX_TEMA} entra daqui a umas 3 músicas. A TV avisa antes. Prepara a câmera 📸`;
+  if (PIX_TIPO === 'parabens' && PIX_TEMA) return `✅ Pago! O ${PIX_TEMA} entra daqui a umas 2 músicas. A TV avisa antes. Prepara a câmera 📸`;
   if (PIX_TIPO === 'parabens') return `✅ Pago! Teu parabéns aparece na TV ${dep}. Prepara a câmera 📸`;
   if (PIX_TIPO === 'donate_bar') return `✅ Pago! Obrigado! Teu donate aparece na TV ${dep}. 🙏`;   // 27/10/26 (D5)
   if (PIX_TIPO === 'salve') return '✅ Pago! Teu salve sai na TV entre uma música e outra. 📣';   {#- 📣 16/11/26 (L2) #}
@@ -1420,6 +1430,74 @@ async function jaPaguei() {
   </form>
 </div>
 
+{#- 🎉 01/12/26 (leva30, etapa 2; Diogo: "a plateia vira participante"). Do 1º aviso do 🎂 até uns 2 min depois da cena:
+    (a) "🎉 Mandar parabéns pra NOME", 1 toque, grátis, 1 vez por celular (o servidor trava); (b) depois da cena, o
+    convite "🎁 Mandar uma música pra NOME" abre a 💌 de hoje com o "pra quem" preenchido. O celular pergunta no
+    /api/fila-info?so=parab (a cada 20 s e só com a página à vista; nada de endpoint de polling novo) #}
+{%- set _plt_on = b.parab_plateia is not defined or b.parab_plateia is none or b.parab_plateia %}
+{%- set _plt_cv = 'dedicatoria' in tipos and not pausado and not efi_sem_conta %}
+{#- revisão e2 (N2): só onde o 🎂 está à venda (sem ele o celular nem pergunta) #}
+{%- if 'parabens' in tipos and (_plt_on or _plt_cv) %}
+<div id="plt" role="region" aria-label="Parabéns">
+  <button type="button" id="plt-btn" onclick="_pltManda()" style="display:none"><span id="plt-bt"></span><small id="plt-sub">Grátis · sai na TV</small></button>
+  <button type="button" id="plt-cv" onclick="_pltConvite()" style="display:none"><span id="plt-ct"></span><small>💌 Dedicatória com a música que tu escolher</small></button>
+</div>
+<script>
+(function () {
+  var TK = {{ (b.jukebox_token or b.code)|tojson }}, CV = {{ 'true' if _plt_cv else 'false' }}, ini = Date.now(), P = null, CH = 0;
+  var el = function (i) { return document.getElementById(i); };
+  function pinta(p) {
+    var box = el('plt'), bt = el('plt-btn'), cv = el('plt-cv');
+    if (p && (!P || P.id !== p.id)) bt.disabled = false;
+    P = p;
+    var nome = p ? (p.n || 'aniversariante') : '', a = !!(p && p.pl), c = !!(p && CV && p.f === 'depois');
+    bt.style.display = a ? 'block' : 'none';
+    cv.style.display = c ? 'block' : 'none';
+    if (a) {
+      var ok = p.ja || CH === p.id;   {#- revisão e2 (C2): o bar já encheu o teto deste 🎂 = não pede "toca de novo" #}
+      el('plt-bt').textContent = p.ja ? '✅ Teu parabéns foi pra TV!'
+        : ok ? '✅ A TV já recebeu um montão de parabéns!' : '🎉 Mandar parabéns pra ' + _nomeTV(nome);
+      el('plt-sub').style.display = ok ? 'none' : 'block';
+      if (ok) bt.disabled = true;
+    }
+    if (c) el('plt-ct').textContent = '🎁 Mandar uma música pra ' + _nomeTV(nome);
+    box.classList.toggle('on', a || c);
+    document.body.style.paddingBottom = (a || c) ? (box.offsetHeight + 24) + 'px' : '';
+  }
+  function _pltOlha() {   {#- revisão e2 (C5): não se chama olha (o nome é do poll da pausa) #}
+    if (document.visibilityState === 'hidden' || Date.now() - ini > 4 * 36e5) return;
+    fetch('/pubshow/api/fila-info/' + encodeURIComponent(TK) + '?so=parab&cid=' + encodeURIComponent(_cid()),
+          {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && 'parab' in j) pinta(j.parab); }).catch(function () {});
+  }
+  window._pltManda = function () {
+    var bt = el('plt-btn');
+    if (!P || P.ja || CH === P.id || bt.disabled) return;
+    bt.disabled = true;
+    fetch('/pubshow/api/parabens-plateia/' + encodeURIComponent(TK), {method: 'POST',
+          headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: P.id, cid: _cid()})})
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) {
+        if (j && j.ok) { P.ja = true; pinta(P); }
+        else if (j && j.erro === 'fora') pinta(null);
+        else if (j && j.erro === 'cheio') { CH = P.id; pinta(P); }
+        else { bt.disabled = false; el('plt-sub').textContent = 'Não foi agora. Toca de novo.'; }
+      }).catch(function () { bt.disabled = false; el('plt-sub').textContent = 'Sem internet agora. Toca de novo.'; });
+  };
+  window._pltConvite = function () {
+    if (!P || typeof selecionarTipo !== 'function' || !PRECOS.dedicatoria) return;
+    selecionarTipo('dedicatoria');
+    var i = el('inp-para');
+    if (i) i.value = P.n || '';
+  };
+  window._pltPinta = pinta;
+  setTimeout(_pltOlha, 1500);
+  setInterval(_pltOlha, 20000);
+  document.addEventListener('visibilitychange', _pltOlha);
+})();
+</script>
+{%- endif %}
+
 
 <script>
 const PRECOS     = {{ tipos | tojson }};
@@ -1664,9 +1742,9 @@ function _quandoSai(key) {
   if (key === 'garcom') return {t: 'Sai na TV na hora, por cima do clipe: a tua mesa grande por 15 s. A música não para.'
                                   + (GARCOM_VOLTA ? '\n' + GARCOM_VOLTA : '')};
   if (key === 'brinde' && BRINDE_PROX) return {t: `⏳ O próximo brinde sai lá pelas ${BRINDE_PROX}.`, espera: true};
-  {#- revisão 29/11 (C2): o 🎂 com tema espera umas 3 músicas (a mesma frase da tela do PIX) #}
+  {#- revisão 29/11 (C2): o 🎂 com tema espera umas 2 músicas (30/11, Garage; a mesma frase da tela do PIX) #}
   const _confere = TIPOS_MOMENTO.includes(key) && ((PRECOS[key] && PRECOS[key].ok && MODERA_OK) || ELEICAO_OK) ? 'O bar confere. ' : '';
-  if (key === 'parabens' && _temaEscolhido()) return {t: _confere + 'Entra daqui a umas 3 músicas. A TV avisa antes.'};
+  if (key === 'parabens' && _temaEscolhido()) return {t: _confere + 'Entra daqui a umas 2 músicas. A TV avisa antes.'};
   {#- revisão 29/11 (C1): com música, 💌 😏 📣 saem logo antes dela (ela fura a fila, atrás de quem pagou antes) #}
   if (_musicaEscolhida() && ['dedicatoria', 'cantada', 'salve'].includes(key))
     return {t: _confere + 'Sai na TV logo antes da tua música. Ela fura a fila: só espera quem pagou antes.'
@@ -1720,7 +1798,7 @@ function _pintarCartao() {
   if (_tm) {   {#- revisão 29/11 (C2): com tema, o nome grande fica, mas o texto é o do tema (não o da cena velha) #}
     cena = 'parabens'; n = nome || 'NOME';
     pre = ((_tm.querySelector('.tema-em') || {}).textContent || '🎂') + ' ' + ((_tm.querySelector('b') || {}).textContent || '');
-    txt = 'A TV avisa antes, umas 3 músicas. Na hora: 3, 2, 1 e a música do parabéns com o nome grande. No fim, um recado do bar.';
+    txt = 'A TV avisa 2 músicas antes. Na hora: 3, 2, 1 e a música do parabéns com o nome grande. No fim, um recado do bar.';
   } else if (key === 'parabens') {
     cena = 'parabens'; pre = '🎂 hoje é dia de'; n = nome || 'NOME';
     // revisão CEL-5: o pino da coluna guarda até 3 nomes por ANIVERSARIO_PINO_H (1 h desde 26/10/26); não promete "até o bar fechar"
@@ -2582,8 +2660,10 @@ function _pintarSheet(v, d, fresco) {
     const sv = d && d.vip, cheio = !!(sv && sv.cheio);
     bs.disabled = naFila || cheio;
     const ss = document.getElementById('sh-super-sub');
+    const np = (sv && sv.parab) || 0;   // 🎂 01/12/26: a música do parabéns que vem antes não é um REI
     if (ss && sv) ss.textContent = cheio ? sv.cheio : sv.na_frente === 0 ? 'toca logo depois desta música'
-      : `entra em ${sv.posicao}º: depois de ${sv.na_frente} REI`;
+      : sv.na_frente === np ? 'toca logo depois da música do parabéns'
+      : `entra em ${sv.posicao}º: depois de ${sv.na_frente - np} REI` + (np ? ' e da música do parabéns' : '');
   }
   _pintarCartaoFurar(d);   // 24/10/26: a posição e a fila de agora no cartão do ⚡
 }

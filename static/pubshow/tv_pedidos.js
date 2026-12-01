@@ -1,24 +1,8 @@
-/* PubShow TV · 29/11/26 (Diogo, leva29 itens 1, 2 e 3): os pedidos pagos com música junto, o "de → pra" e o PARABÉNS
-   POR TEMA. Arquivo à parte, carregado DEPOIS do <script> principal do tv.html (a TV tem teto de peso). Ele só EMBRULHA
-   funções globais da página (mostrarCena, mostrarOverlay, onPlayerStateChange, _pularVideo, avancarFila, _tocarPedido,
-   carregarVideo, _garcomTentar, _filaAtualizar, _esqVai) e lê as variáveis dela; sem este arquivo a TV segue igual.
-   Caixinha (Chrome 66): sem ?. nem ??, sem .at( / replaceAll; CSS sem clamp/min/max/inset. Texto de cliente só por
-   textContent.
-
-   🎂 O parabéns com tema (o pedido traz tema, tv = [[clipe, começo, fim], reserva], tn = nome do tema, te, tc):
-     ANTES   o servidor segura o 🎂 até 3 músicas começarem depois do PIX (teto 15 min). Enquanto isso o /api/status
-             manda parabens_vem {id, n, tema, faltam}: 1 chamada por música na tarja ("⏳ Faltam 3 músicas pro
-             ROCKversário de LUCAS!" + 1 frase do tema), depois de 20 s de clipe e com mais de 34 s pela frente (nunca
-             nos 17 s finais, que são do AÍ VEM). A TV avisa o servidor a cada música nova (/api/tv-musica). Na música
-             logo antes (o 🎂 já é o momento pendente) a frase "É A PRÓXIMA!" do tema e o "AÍ VEM".
-     DURANTE abertura nossa de 7,2 s (tema, nome grande, 3 · 2 · 1 · CANTA!), o trecho do clipe do tema pelo player de
-             sempre (começo:fim) com "PARABÉNS, NOME!" grande em cima do clipe e 1 frase do tema embaixo, mais nada;
-             clipe que não abre = a reserva; nenhum abriu = direto pro DEPOIS.
-     DEPOIS  14 s: 3 frases do tema + a frase do bar ("O {bar} deseja feliz aniversário..."). Nenhuma frase repete na
-             mesma noite nesta TV (guardadas no aparelho; acabou o banco, ele recomeça).
-     A música que o cliente escolheu nasce no servidor quando o 🎂 vira "exibido" (fura a fila) e toca logo depois.
-   💌 🍻 😏 (de → pra): a cena/cartão diz "DIOGO dedica pra THAIS" e o texto; o cartão avisa a música que vem junto; a
-   música do momento toca com o recado na tarja (pedido_musica.rec). */
+/* PubShow TV · 29/11/26 (leva29) e 30/11/26 (leva30): os pedidos pagos com música junto, o "de → pra" e o PARABÉNS
+   POR TEMA. Carregado DEPOIS do <script> do tv.html; só EMBRULHA funções globais da página (sem ele a TV segue igual).
+   Caixinha (Chrome 66): sem ?. nem ??, sem .at( / replaceAll; CSS sem clamp/min/max/inset; texto de cliente só por
+   textContent. O fluxo inteiro (🎂 ANTES / DURANTE / DEPOIS e o 💌 🍻 😏) está no cabeçalho do pubshow_parabens_temas.py:
+   comentário aqui pesa na TV (01/12/26: as notas de cada trecho também foram pra lá). */
 (function () {
   'use strict';
   var W = window;
@@ -26,10 +10,10 @@
 
   var VERBO = {dedicatoria: 'dedica pra', brinde: 'brinda com', cantada: 'manda pra'};
   var TEMAS = null, FRASE_BAR = '', _lendo = 0, VEM = null, S = null;
+  var AV = {duas: 'Daqui a duas músicas, parabéns para {n}!',
+            ultima: 'Depois desta música, parabéns para {n}. Todo mundo cantando!', s: 30, atual_s: 90};
+  var _avFim = 0;
 
-  /* ── funções puras (o t_pedidos_29nov roda no node) ── */
-  /* 30/11/26 (pente fino C1): o nome como o cliente escreveu, até 20 letras cortando por PALAVRA (igual ao _pcCorta da
-     TV e ao _nomeTV do celular): "Seu Antônio", nunca "SEU". O nome antigo da função fica (o teste usa) */
   function nome1(s) {
     var t = String(s || '').trim().replace(/\s+/g, ' ');
     if (t.length <= 20) return t;
@@ -37,7 +21,6 @@
     while (p.length > 1 && p.join(' ').length > 20) p.pop();
     return p.join(' ').slice(0, 20);
   }
-  /* a letra do nome grande encolhe com o tamanho (20vh cabe ~9 letras numa linha) */
   function _tamNome(n) { var l = String(n || '').length; return l <= 9 ? '20vh' : l <= 14 ? '15vh' : '12vh'; }
   function preenche(f, n) { return String(f || '').split('{n}').join(n); }
   function dePara(p) {
@@ -46,7 +29,6 @@
     var de = String(p.nome_cliente || '').trim();
     return de ? de + ' ' + v + ' ' + para : 'pra ' + para;
   }
-  /* k índices de 0..total-1 que ainda não saíram (usados); sem sobra, recomeça (e não repete o último que saiu) */
   function escolhe(total, usados, k, rnd) {
     var livres = [], i, out = [];
     rnd = rnd || Math.random;
@@ -62,13 +44,21 @@
     return out;
   }
   function chamadaTxt(v, t) {
-    if (!v || !t) return '';
-    var n = String(v.n || '').toUpperCase(), f = (parseInt(v.faltam, 10) || 1) + 1;
-    var fr = sorteia(v.tema, 'antes', 1)[0];
-    return '⏳ Faltam ' + f + ' músicas pro ' + t.nome + ' de ' + n + '!' + (fr ? ' · ' + preenche(fr, n) : '');
+    if (!v || !t || parseInt(v.faltam, 10) !== 2) return '';
+    return '🎂 ' + preenche(AV.duas, String(v.n || '').toUpperCase());
+  }
+  function ultimaTxt(p) { return '🎂 ' + preenche(AV.ultima, nome1(p && p.nome_cliente).toUpperCase()); }
+  function avisoMs(rest) {
+    var s = Math.min(+AV.s || 30, rest - 36);
+    return (s < 15 ? 15 : s) * 1000;
+  }
+  function _aviso(tx, cor, rest) {
+    var ms = avisoMs(rest);
+    if (!tx || !_esqMostrar(tx, cor, ms)) return false;
+    _avFim = Date.now() + ms;
+    return true;
   }
 
-  /* ── as frases sem repetir na noite (aparelho; sem localStorage = só na memória) ── */
   var _mem = {};
   function _noite() {
     var f = W._filaUlt, no = f && f.noite;
@@ -94,13 +84,15 @@
     try {
       _fetchTV(BASE_URL + '/api/parabens-temas/' + CODE, {cache: 'no-store'})
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d && d.temas) { TEMAS = d.temas; FRASE_BAR = String(d.frase_bar || ''); } })
+        .then(function (d) {
+          if (d && d.temas) { TEMAS = d.temas; FRASE_BAR = String(d.frase_bar || ''); }
+          if (d && d.avisos && d.avisos.duas && d.avisos.ultima) AV = d.avisos;
+        })
         .catch(function () {});
     } catch (e) {}
   }
   _ler();
 
-  /* ── o estilo (fora do tv.html) ── */
   try {
     var st = document.createElement('style');
     st.textContent =
@@ -119,7 +111,8 @@
       '#ptm-b b{display:inline-block;font-size:8.5vh;line-height:1.15;padding:.6vh 3vw;border-radius:2vh;' +
       'background:rgba(0,0,0,.66);border:.5vh solid var(--c);text-shadow:0 0 2.4vh var(--c)}' +
       '#ptm-b i{display:block;font-style:normal;font-size:4vh;margin-top:1vh;text-shadow:0 .3vh 1vh #000,0 0 1vh #000}' +
-      '#ov-de.ov-vem{color:#fde68a;font-weight:800;text-shadow:0 .3vh 1vh #000}';
+      '#ov-de.ov-vem{color:#fde68a;font-weight:800;text-shadow:0 .3vh 1vh #000}' +
+      '#ptm-g{font-size:4.6vh;color:#fde68a;padding:2vh 4vw 0;text-shadow:0 .3vh 1vh #000}';
     document.head.appendChild(st);
   } catch (e) {}
 
@@ -132,12 +125,11 @@
     try { _fxEstoura(_fx.W * x, _fx.H * y, _fxN(n), {tipo: 'confete', cores: [c, '#fff', '#facc15'], vmin: 6, vmax: 22,
                                                          tam: 12, g: .3, dv: .007}); } catch (e) {}
   }
-  /* a tela nossa (abertura e depois) dentro do palco: emoji, linha do tema, linha grande, frase */
   function _monta(k) {
     var alvo = document.getElementById('pc-cena'), d = document.createElement('div');
     d.id = 'ptm';
     d.style.setProperty('--c', k.t.cor || '#f59e0b');
-    ['ptm-e', 'ptm-t', 'ptm-n', 'ptm-f'].forEach(function (id) {
+    ['ptm-e', 'ptm-t', 'ptm-n', 'ptm-f', 'ptm-g'].forEach(function (id) {
       var x = document.createElement('div'); x.id = id; d.appendChild(x);
     });
     if (alvo) alvo.appendChild(d);
@@ -152,7 +144,6 @@
     el.classList.add('ptm-p');
   }
 
-  /* ── 🎂 a cena com tema ── */
   function _cena(p, depois) {
     pedidoAtual = p;
     if (_momentoPend && _momentoPend.id === p.id) _momentoPend = null;
@@ -177,7 +168,6 @@
     });
     _palcoPasso(7200, function () { _palcoFechar(); if (S === k) _toca(0); });
   }
-  /* a faixa de cima do clipe: "PARABÉNS, NOME!" + 1 frase do tema (por cima do clipe, nunca da coluna) */
   function _banda(k, frase) {
     var b = document.getElementById('ptm-b');
     if (!k) { if (b) b.parentNode.removeChild(b); return; }
@@ -210,7 +200,7 @@
     _aplicarSomDoVideo();
     atualizarNowPlaying({titulo: '🎂 Parabéns, ' + (k.nn || 'aniversariante') + '!', artista: k.t.nome});
     esconderNowPlayingComDelay();
-    iniciarStallDetector(typeof _prazoTrava === 'function' ? _prazoTrava(true) : 8000);/* modo leve: 15 s */
+    iniciarStallDetector(typeof _prazoTrava === 'function' ? _prazoTrava(true) : 8000);
     if (typeof W._kPalcoSai === 'function') W._kPalcoSai();
     _banda(k, _durante(k));
     clearInterval(k.iv);
@@ -221,7 +211,7 @@
       try { t = player.getCurrentTime(); } catch (e) {}
       if (++k.n > teto) { if (k.tocou) _depois(); else { _pedidoYtId = null; _toca(k.i + 1); } return; }
       if (k.tocou && t >= v[2] - .3) { _depois(); return; }
-      if (k.tocou && k.n % 20 === 0) _banda(k, _durante(k));
+      if (k.tocou && k.n % 20 === 0 && Date.now() - PLB > 6000) _banda(k, _durante(k));
     }, 500);
   }
   function _depois() {
@@ -267,11 +257,21 @@
     _pedidoYtId = null; _tocandoPago = _tocandoPedido = overlayAtivo = false;
   }
 
-  /* ── os embrulhos ── */
+  function _depoisParab(p, depois) {
+    return function () {
+      convite(p);
+      var m = _momentoPend, r = pedidoMusica && pedidoMusica.rec;
+      if (m && m.id !== p.id && r && r.id === m.id && _somLigado() && !_consumidos.has(m.id))
+        return _intervalo({semSlide: true});
+      if (depois) depois();
+    };
+  }
+
   var _mc = W.mostrarCena;
   W.mostrarCena = function (p, depois) {
+    if (p && p.tipo === 'parabens') depois = _depoisParab(p, depois);
     if (p && p.tipo === 'parabens' && p.tv && p.tv.length && p.tema) return _cena(p, depois);
-    var dp = p && p.tipo !== 'brinde' ? dePara(p) : '';   /* 30/11 (B1): o 🍻 mostra o "brinda com" na linha dele */
+    var dp = p && p.tipo !== 'brinde' ? dePara(p) : '';
     return _mc(dp ? Object.assign({}, p, {nome_cliente: dp}) : p, depois);
   };
   var _mo = W.mostrarOverlay;
@@ -283,7 +283,7 @@
     var box = document.getElementById('overlay-box'), ov = document.getElementById('overlay');
     if (!de || !box || !ov) return;
     de.textContent = '🎵 Já vem: ' + p.mt;
-    de.classList.add('ov-vem');   /* 30/11 (pente fino C2): cinza sobre preto não se lia a 4 m */
+    de.classList.add('ov-vem');
     box.style.setProperty('--ovk', 1);
     for (var k = .95, h = ov.clientHeight * .74; box.offsetHeight > h && k > .57; k -= .05) box.style.setProperty('--ovk', k);
   };
@@ -296,7 +296,7 @@
     return _ps(e);
   };
   var _pv = W._pularVideo;
-  W._pularVideo = function (erro, doPlayer) {/* 29/11 junta: o 2º argumento (o player respondeu) é da frente TV */
+  W._pularVideo = function (erro, doPlayer) {
     if (S && S.f === 2) {
       clearTimeout(stallTimer);
       _pedidoYtId = null;
@@ -322,17 +322,16 @@
   }
   var _fa = W._filaAtualizar;
   W._filaAtualizar = function (data, doPoll) {
-    if (doPoll && data) { VEM = data.parabens_vem || null; if (VEM) _ler(); }
+    if (doPoll && data) { VEM = data.parabens_vem || null; if (VEM) _ler(); _pl(data.plateia); }
     return _fa(data, doPoll);
   };
   var _ev = W._esqVai;
   W._esqVai = function (p, i) {
     if (p && p.tipo === 'parabens' && p.tema && i !== 3) {
       _ler();
-      var t = _tema(p), n = nome1(p.nome_cliente).toUpperCase();
-      var tx = i === 2 ? '🎂 AÍ VEM O ' + String(t.nome).toUpperCase() + ' DE ' + n + '!'
-                       : preenche(sorteia(p.tema, 'proxima', 1)[0] || '', n);
-      if (tx) return _esqMostrar(tx, t.cor || TIPO_CONFIG.parabens.cor, ESQ_LER_MS);
+      var t = _tema(p), n = nome1(p.nome_cliente).toUpperCase(), cor = t.cor || TIPO_CONFIG.parabens.cor;
+      if (i === 2) return _esqMostrar('🎂 AÍ VEM O ' + String(t.nome).toUpperCase() + ' DE ' + n + '!', cor, ESQ_LER_MS);
+      return _aviso(ultimaTxt(p), cor, _resta());
     }
     return _ev(p, i);
   };
@@ -344,45 +343,102 @@
     };
   }
 
-  /* 💌 o recado na tarja enquanto a música do momento toca (até 5 tentativas, 3 s cada: a tarja pode estar ocupada) */
   function _recado(p, n) {
+    RW = 1;
     setTimeout(function () {
-      if (_pedidoId !== p.id || n > 5) return;
+      if (CV) return _recado(p, n);
+      if (_pedidoId !== p.id || n > 5) return RW = 0;
       var r = p.rec, v = VERBO[r.t], q = (r.e || '🎵') + ' ';
       q += r.de && r.para && v ? r.de + ' ' + v + ' ' + r.para : r.para ? 'pra ' + r.para : r.de ? 'de ' + r.de : '';
       if (r.msg) q += ' · “' + r.msg + '”';
       if (p.titulo_pedido) q += ' · 🎵 ' + p.titulo_pedido;
       var cor = (TIPO_CONFIG[r.t] || TIPO_CONFIG.brinde).cor;
-      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, ESQ_LER_MS)) _recado(p, n + 1);
+      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, ESQ_LER_MS)) _recado(p, n + 1); else RW = 0;
     }, n ? 3000 : 4000);
   }
 
-  /* 🎂 enquanto o parabéns com tema espera: avisa a música nova e põe 1 chamada por música */
+  function _resta() {
+    var t = 0, du = 0;
+    try { t = player.getCurrentTime(); du = player.getDuration(); } catch (e) {}
+    return du > 0 && du <= 3600 ? du - t : 1e9;
+  }
+  function _contaMusica(vid) {
+    if (MODO_TESTE) return;
+    try { _fetchTV(BASE_URL + '/api/tv-musica/' + CODE, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                         body: JSON.stringify({v: vid})}).catch(function () {}); } catch (e) {}
+  }
+  function _vez(ch, t, du) {
+    var rest = du - t;
+    if (!(du > 0) || du > 3600 || rest - 36 < 15 || _esqT || !_esqLivre()) return 0;
+    if (!_ch[ch + '|1']) return t >= 20 ? 1 : 0;
+    return !_ch[ch + '|2'] && t >= du / 2 && Date.now() > _avFim + 15000 ? 2 : 0;
+  }
   var _bk = {id: 0, v: ''}, _ch = {};
   setInterval(function () {
-    var v = VEM;
-    if (!v || !player || !player.getPlayerState) return;
-    var st = -1, vid = '', t = 0, du = 0;
+    var v = VEM, mp = _momentoPend;
+    if ((!v && !(mp && mp.tipo === 'parabens' && mp.tema)) || !player || !player.getPlayerState) return;
+    var st = -1, vid = '', t = 0, du = 0, k;
     try {
       st = player.getPlayerState(); vid = (player.getVideoData() || {}).video_id || '';
       t = player.getCurrentTime(); du = player.getDuration();
     } catch (e) { return; }
     if (st !== 1 || !vid || S) return;
-    if (_bk.id !== v.id) _bk = {id: v.id, v: vid};   /* a música que já tocava quando o 🎂 chegou não conta */
-    else if (_bk.v !== vid && t >= 2) {
-      _bk.v = vid;
-      if (!MODO_TESTE) {
-        try { _fetchTV(BASE_URL + '/api/tv-musica/' + CODE, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                             body: JSON.stringify({v: vid})}).catch(function () {}); } catch (e) {}
+    if (v) {
+      if (_bk.id !== v.id) {
+        if (!(du > 0)) return;
+        _bk = {id: v.id, v: vid};
+        if (!(parseInt(v.c, 10) > 0) && du - t >= (+AV.atual_s || 90)) _contaMusica(vid);
+      } else if (_bk.v !== vid && t >= 2) {
+        _bk.v = vid;
+        _contaMusica(vid);
       }
+      var tx = TEMAS ? chamadaTxt(v, TEMAS[v.tema]) : '', ch = v.id + '|' + vid;
+      if (tx && (k = _vez(ch, t, du)) && _aviso(tx, TEMAS[v.tema].cor, du - t)) _ch[ch + '|' + k] = 1;
     }
-    var ch = v.id + '|' + vid;
-    if (_ch[ch] || !TEMAS || t < 20 || !(du > 0) || du - t < 34 || _esqT || !_esqLivre()) return;
-    var tx = chamadaTxt(v, TEMAS[v.tema]);
-    if (tx && _esqMostrar(tx, TEMAS[v.tema].cor, ESQ_LER_MS)) _ch[ch] = 1;
+    if (mp && mp.tipo === 'parabens' && mp.tema && typeof ESQ === 'object' && ESQ.parabens) {
+      var cm = 'u' + mp.id + '|' + vid;
+      if (_esqJa.has('a' + mp.id)) _ch[cm + '|1'] = 1;
+      if (_ch[cm + '|1'] && _vez(cm, t, du) === 2 && _aviso(ultimaTxt(mp), _tema(mp).cor || TIPO_CONFIG.parabens.cor, du - t))
+        _ch[cm + '|2'] = 1;
+    }
+  }, 1000);
+
+  var PL = {id: 0, q: 0, n: 0}, PLT = '', PLM = 0, CV = null, RW = 0, PLB = 0;
+  function convite(p) {
+    if (p.cv) CV = {t: '🎁 Quer mandar uma música pra ' + (nome1(p.nome_cliente).toUpperCase() || 'ANIVERSARIANTE') +
+                       '? Aponta a câmera no QR', ate: Date.now() + 45000};
+  }
+  function plTxt(p, k) {
+    return k === 1 && p.m ? '🎉 A mesa ' + p.m + ' mandou parabéns!'
+      : '🎉 Mais um parabéns pra ' + (nome1(p.n).toUpperCase() || 'ANIVERSARIANTE') + '! (' + p.q + ')';
+  }
+  function _pl(p) {
+    if (!p) return;
+    if (PL.id !== p.id) { PL = {id: p.id, q: p.q, n: 0}; return; }
+    if (!(p.q > PL.q)) return;
+    PL.n += p.q - PL.q; PL.q = p.q;
+    PLT = plTxt(p, PL.n);
+    _plVai();
+  }
+  function _plVai() {
+    var g = document.getElementById('ptm-g'), b = document.getElementById('ptm-b');
+    if (!PLT) return;
+    if (S && g) g.textContent = PLT;
+    else if (S && S.f === 2 && b) { b.children[1].textContent = PLT; PLB = Date.now(); }
+    else if (PLM && PLM === _esqT) { _esqEl.firstChild.textContent = PLT; _esqCabe(); }
+    else if (S || CV || RW || (_momentoPend && _resta() < 26) || !_esqMostrar(PLT, '#db2777', 6000)) return;
+    else PLM = _esqT;
+    PLT = ''; PL.n = 0;
+  }
+  setInterval(function () {
+    if (CV && Date.now() > CV.ate) CV = null;
+    if (CV && !CV.v && !S && _esqMostrar(CV.t, '#a855f7', 20000)) { CV.v = 1; CV.ate = Date.now() + 20000; }
+    _plVai();
   }, 1000);
 
   W.PTV = {nome1: nome1, preenche: preenche, dePara: dePara, escolhe: escolhe, sorteia: sorteia, chamadaTxt: chamadaTxt,
+           ultimaTxt: ultimaTxt, avisoMs: avisoMs, avisos: function () { return AV; },
            estado: function () { return S; }, vem: function () { return VEM; },
+           plTxt: plTxt, convite: convite, plateia: function () { return {pl: PL, linha: PLT, cv: CV}; },
            temas: function (t, f) { if (t) { TEMAS = t; FRASE_BAR = f || ''; } return TEMAS; }};
 })();

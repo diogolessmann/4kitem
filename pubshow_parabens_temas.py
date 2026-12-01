@@ -13,20 +13,83 @@ Ficha:
             O trecho (fim - começo) tem de ter de 30 a 40 s e o clipe tem de TOCAR EMBUTIDO (conferido em
             leva29/ped/embed: oEmbed + player de verdade). Trocou o clipe = conferir de novo.
   antes     >= 10 frases das chamadas nas músicas de antes (tarja). {n} = o 1º nome do aniversariante.
-  proxima   frases da música IMEDIATAMENTE antes (mais fortes). {n} = o nome.
+            🎂 30/11/26: a TV não usa mais (os avisos agora são os 2 do dono, AVISO_DUAS/AVISO_ULTIMA, iguais em todo
+            tema); a lista fica na ficha (o teste confere e um tema novo pode voltar a usar).
+  proxima   frases da música IMEDIATAMENTE antes (mais fortes). {n} = o nome. 🎂 30/11/26: idem (AVISO_ULTIMA).
   durante   >= 10 frases GRANDES por cima do trecho do clipe ({n} = o nome, a TV escreve em maiúsculas).
   depois    >= 10 frases dos 10-15 s depois do clipe ({n} = o nome).
 Regras das frases (Diogo, 29/11): todas NOSSAS, tom de zoeira carinhosa de bar, cada tema com a sua voz. PROIBIDO: idade,
 peso, aparência, palavrão, álcool em excesso, qualquer coisa ofensiva, letra de música, gênero chutado pelo nome ("de {n}",
-"pra {n}", nunca "do"/"da"). O t_pedidos_29nov confere a lista inteira (tamanho, {n}, palavras proibidas, trecho)."""
+"pra {n}", nunca "do"/"da"). O t_pedidos_29nov confere a lista inteira (tamanho, {n}, palavras proibidas, trecho).
+
+Na TV (static/pubshow/tv_pedidos.js; o texto mora aqui porque comentário no .js pesa na caixinha, 30/11/26):
+🎂 O parabéns com tema (o pedido traz tema, tv = [[clipe, começo, fim], reserva], tn = nome do tema, te, tc):
+  ANTES   🎂 30/11/26 (Garage, leva30): o servidor segura o 🎂 até 2 músicas (qualquer tipo; teto 15 min). Enquanto
+          isso o /api/status manda parabens_vem {id, n, tema, c, faltam}; faltam = músicas até o 🎂 contando a que
+          toca. A TV avisa o servidor a cada música nova (/api/tv-musica); a que JÁ tocava quando o 🎂 apareceu
+          (c = 0) conta como a 1ª se ainda tem avisos.atual_s (90 s) pela frente. Os 2 avisos do dono, iguais em
+          todo tema, na tarja, 30 s cada (eram 15) e de novo no meio da música (nunca nos 36 s finais: PRÓXIMA e
+          AÍ VEM): faltam 2 = "Daqui a duas músicas, parabéns para LUCAS!"; na música logo antes (o 🎂 já é o
+          momento pendente) = "Depois desta música, parabéns para LUCAS. Todo mundo cantando!" e o "AÍ VEM".
+  DURANTE abertura nossa de 7,2 s (tema, nome grande, 3 · 2 · 1 · CANTA!), o trecho do clipe do tema pelo player de
+          sempre (começo:fim) com "PARABÉNS, NOME!" grande em cima do clipe e 1 frase do tema embaixo, mais nada;
+          clipe que não abre = a reserva; nenhum abriu = direto pro DEPOIS.
+  DEPOIS  14 s: 3 frases do tema + a frase do bar ("O {bar} deseja feliz aniversário..."). Nenhuma frase repete na
+          mesma noite nesta TV (guardadas no aparelho; acabou o banco, ele recomeça).
+  A música que o cliente escolheu nasce no servidor quando o 🎂 vira "exibido" (fura a fila) e toca logo depois.
+  FIM (revisão B1, 30/11/26): o 🎂 ganha o intervalo mesmo quando a próxima música é a de um 💌 😏 📣. Se no fim
+          da cena o momento pendente é o dono da música que vem (pedido_musica.rec.id), o cartão dele passa antes
+          dela (🎂 → cartão → música); sem isso o cartão pago nunca aparecia (_depoisParab).
+💌 🍻 😏 (de → pra): a cena/cartão diz "DIOGO dedica pra THAIS" e o texto; o cartão avisa a música que vem junto; a
+música do momento toca com o recado na tarja (pedido_musica.rec).
+
+Notas do tv_pedidos.js (saíram de lá em 01/12/26 pra caber a plateia no peso da caixinha; cada uma com a
+linha de código que ela explica):
+  - 🎂 30/11/26 (Garage): os 2 avisos (o servidor manda em avisos, do pubshow_parabens_temas; estes são a reserva)  →  var AV = {duas: 'Daqui a duas músicas, parabéns para {n}!',
+  - ── funções puras (o t_pedidos_29nov roda no node) ──  →  function nome1(s) {
+  - 30/11/26 (pente fino C1): o nome como o cliente escreveu, até 20 letras cortando por PALAVRA (igual ao _pcCorta da TV e ao _nomeTV do celular): "Seu Antônio", nunca "SEU". O nome antigo da função fica (o teste usa)  →  function nome1(s) {
+  - a letra do nome grande encolhe com o tamanho (20vh cabe ~9 letras numa linha)  →  function _tamNome(n) { var l = String(n || '').length; return l <= 9 ? '20vh' : l <= 14 ? 
+  - k índices de 0..total-1 que ainda não saíram (usados); sem sobra, recomeça (e não repete o último que saiu)  →  function escolhe(total, usados, k, rnd) {
+  - 🎂 30/11/26: o aviso da música em que faltam 2 (a que toca + 1); fora disso, nada ('')  →  function chamadaTxt(v, t) {
+  - AV.s (30 s), fora dos 36 s finais (PRÓXIMA e AÍ VEM); no mínimo 15 s  →  function avisoMs(rest) {
+  - ── as frases sem repetir na noite (aparelho; sem localStorage = só na memória) ──  →  var _mem = {};
+  - ── o estilo (fora do tv.html) ──  →  try {
+  - a tela nossa (abertura e depois) dentro do palco: emoji, linha do tema, linha grande, frase  →  function _monta(k) {
+  - ── 🎂 a cena com tema ──  →  function _cena(p, depois) {
+  - a faixa de cima do clipe: "PARABÉNS, NOME!" + 1 frase do tema (por cima do clipe, nunca da coluna)  →  function _banda(k, frase) {
+  - modo leve: 15 s  →  iniciarStallDetector(typeof _prazoTrava === 'function' ? _prazoTrava(true) : 8000);
+  - 🎂 30/11 (revisão B1): no fim do 🎂, se o momento pendente é o dono da música que vem (rec.id), o cartão dele passa antes dela (🎂 → cartão → música)  →  function _depoisParab(p, depois) {
+  - ── os embrulhos ──  →  var _mc = W.mostrarCena;
+  - 30/11 (B1): o 🍻 mostra o "brinda com" na linha dele  →  var dp = p && p.tipo !== 'brinde' ? dePara(p) : '';
+  - 30/11 (pente fino C2): cinza sobre preto não se lia a 4 m  →  de.classList.add('ov-vem');
+  - 29/11 junta: o 2º argumento (o player respondeu) é da frente TV  →  W._pularVideo = function (erro, doPlayer) {
+  - 🎂 30/11/26 (Garage): na música logo antes, o aviso do dono (30 s; repete no meio, embaixo)  →  return _aviso(ultimaTxt(p), cor, _resta());
+  - 💌 o recado na tarja enquanto a música do momento toca (até 5 tentativas, 3 s cada: a tarja pode estar ocupada)  →  function _recado(p, n) {
+  - 1 aviso por vez: o 1º aos 20 s (o da última música sai pelo esquenta) e o do meio (da metade em diante)  →  function _vez(ch, t, du) {
+  - 🎂 enquanto o parabéns com tema espera: avisa a música nova e põe os avisos; na música logo antes, o do meio  →  var _bk = {id: 0, v: ''}, _ch = {};
+  - o player ainda não sabe a duração: decide no próximo segundo  →  if (!(du > 0)) return;
+  - 🎂 30/11/26 (Garage): a que JÁ tocava quando o 🎂 chegou conta como a 1ª se ainda tem atual_s pela frente  →  if (!(parseInt(v.c, 10) > 0) && du - t >= (+AV.atual_s || 90)) _contaMusica(vid);
+  - o 1º saiu pelo esquenta (aos 8 s)  →  if (_esqJa.has('a' + mp.id)) _ch[cm + '|1'] = 1;
+  - 🎉 01/12/26 (etapa 2): a plateia (1 linha que junta) e o 🎁 convite de ~20 s depois do 🎂  →  var PL = {id: 0, q: 0, n: 0}, PLT = '', PLM = 0, CV = null;"""
 
 # a frase do bar no fim de TODO parabéns (fixa, do Diogo): {bar} = o nome do bar
 FRASE_BAR = 'O {bar} deseja feliz aniversário, muitos anos de vida e bora tomar uma cerveja!'
 
-# quantas músicas começam DEPOIS do PIX antes do parabéns entrar (as chamadas correm nelas) e o teto em minutos (TV
-# desligada, rotação parada: o parabéns nunca espera pra sempre)
-MUSICAS_ANTES = 3
+# quantas músicas tocam antes do parabéns entrar (as chamadas correm nelas) e o teto em minutos (TV desligada, rotação
+# parada: o parabéns nunca espera pra sempre). 🎂 30/11/26 (Garage, leva30): 2 (eram 3 que COMEÇAVAM depois do PIX, na
+# prática 4 com a que já tocava). Conta qualquer música (grátis, ⚡, 🚀, da casa). A que JÁ tocava na hora do PIX conta
+# como a 1ª se ainda tem ATUAL_MIN_S segundos pela frente (a TV olha o player quando o 🎂 aparece e avisa o servidor);
+# com menos que isso, o 🎂 sai depois das 2 seguintes. O público lê "Daqui a duas músicas" numa e "Depois desta" na outra.
+MUSICAS_ANTES = 2
 ESPERA_MAX_MIN = 15
+ATUAL_MIN_S = 90
+
+# 🎂 30/11/26 (Garage, texto do dono): os 2 avisos na TV, IGUAIS em todos os temas ({n} = o nome do aniversariante).
+# DUAS: na música em que faltam 2 (a que toca + 1). ULTIMA: na música logo antes. Cada um fica AVISO_S segundos na tarja
+# (eram 15) e repete no meio da música
+AVISO_DUAS = 'Daqui a duas músicas, parabéns para {n}!'
+AVISO_ULTIMA = 'Depois desta música, parabéns para {n}. Todo mundo cantando!'
+AVISO_S = 30
 
 TEMAS = [
     {
@@ -225,6 +288,7 @@ def para_celular():
 def para_tv(bar_nome):
     """O JSON das frases que a TV busca 1 vez (fora da página): {bar, frase_bar, temas: {id: {...}}}."""
     return {'frase_bar': FRASE_BAR.replace('{bar}', str(bar_nome or 'bar').strip() or 'bar'),
+            'avisos': {'duas': AVISO_DUAS, 'ultima': AVISO_ULTIMA, 's': AVISO_S, 'atual_s': ATUAL_MIN_S},
             'temas': {t['id']: {'nome': t['nome'], 'emoji': t['emoji'], 'cor': t['cor'], 'antes': list(t['antes']),
                                 'proxima': list(t['proxima']), 'durante': list(t['durante']),
                                 'depois': list(t['depois'])} for t in TEMAS}}

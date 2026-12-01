@@ -288,6 +288,17 @@ def init_pubshow_db():
         'ALTER TABLE pubshow_pedidos ADD COLUMN musica_pai INTEGER DEFAULT NULL',
         'ALTER TABLE pubshow_pedidos ADD COLUMN parab_tema TEXT DEFAULT NULL',
         'ALTER TABLE pubshow_pedidos ADD COLUMN parab_musicas INTEGER DEFAULT 0',
+        # 🎂 30/11/26 (Garage, leva30): 1 = a música escolhida no 🎂 que ACABOU de passar na TV: toca na frente de tudo
+        # (grupo 0 da fila: antes de 🚀, ⚡ e da trava "2 pagos seguidos → 1 grátis"). Só nasce no _momento_musicas_soltar
+        'ALTER TABLE pubshow_pedidos ADD COLUMN musica_frente INTEGER DEFAULT 0',
+        # 🎉 01/12/26 (leva30, etapa 2): a PLATEIA no parabéns. O dono desliga no painel (1 = ligado, o padrão). Cada
+        # celular manda 1 "parabéns" grátis por 🎂 (UNIQUE parab_id+cid; o servidor também trava por IP, com folga pro
+        # Wi-Fi do bar). Não é pedido: nada de fila, PIX, cota de busca ou dinheiro. mesa = a do 🙋/🎤 deste celular
+        'ALTER TABLE pubshow_businesses ADD COLUMN parab_plateia INTEGER DEFAULT 1',
+        "CREATE TABLE IF NOT EXISTS pubshow_parab_plateia (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "business_id INTEGER NOT NULL, parab_id INTEGER NOT NULL, cid TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', "
+        "mesa TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(parab_id, cid))",
+        'CREATE INDEX IF NOT EXISTS idx_parab_plateia_ip ON pubshow_parab_plateia(parab_id, ip)',
         'CREATE INDEX IF NOT EXISTS idx_pedidos_musica_pai ON pubshow_pedidos(musica_pai)',   # o /api/status procura a cada 3 s
         # 🎵 29/11/26: só as linhas com música escolhida (poucas): o /api/status acha o momento que ganha o ⚡ dele sem ler
         # o histórico do bar (t_momentos m14)
