@@ -10,7 +10,7 @@ Banco: dlm/chuva/<marca>.json. Cada pauta traz fonte, url, trecho literal, confe
 (montado e criticado em 13/11: PROJETOS/MOTOR_AFIADO_13nov/CHUVA). Sai sozinho só o que está:
   - status "pronta" (o crítico aprovou);
   - validade "permanente" ou "ano AAAA" (só até 31/12 daquele ano); "conferir no dia" (valor, taxa ou prazo
-    que muda) NUNCA sai sozinho;
+    que muda) só sai se o motor conferir a fonte na hora (confere_fonte, 01/12); antes nunca saía;
   - dentro do prazo do campo "ate" (AAAA-MM-DD), quando a pauta fala de uma data.
 Grade (18/11, "menos é mais": 1 post de feed por dia em cada perfil; informar fica em ~2/3): a chuva sai nos
 5 dias sem venda, Despachante às 19h e DL Mobilidade às 19h15 (dlmotor.agenda e DIAS_VENDA_*).
@@ -77,13 +77,150 @@ def banco(marca):
         return []
 
 
-def vale(item, hoje=None):
-    """A pauta pode sair SOZINHA neste dia?"""
+# ───────────────────────────────── "conferir no dia": o motor confere na fonte, no dia (01/12)
+# 35 das 120 pautas prontas do Despachante estavam marcadas "conferir no dia" e por isso NUNCA saíam: entre elas
+# todas as de lei (celular, cinto, sinal vermelho, velocidade), justo as que ganharam capa própria em 23/11.
+# Agora a pauta só fica presa se a conferência falhar: o motor lê a FONTE oficial (campo url) na hora de postar e
+# só libera se TODOS os trechos literais guardados na pauta continuam lá (o campo "trechos" prende também a
+# gravidade, "Infração - grave") e se todo valor em R$ do título e dos tópicos aparece na fonte. A leitura de
+# gente vale 180 dias (conferido_em); pauta com "conferir_auto": false nunca sai sozinha. Sem rede, fonte fora do ar, PDF, trecho mudado ou valor que não está escrito na fonte (ex.:
+# "dez vezes" virar R$ 2.934,70): a pauta continua presa, como antes. CHUVA_CONFERE=0 desliga e volta ao "nunca".
+_PAGINAS = {}          # url → (dia, texto da fonte sem marcação) ou (dia, None) quando não deu para ler
+_GASTO = {}            # dia → segundos já gastos lendo fonte (o agendador é uma thread só: fonte lenta não pode segurá-lo)
+_TETO_URL, _TETO_DIA = 30.0, 120.0
+_PRAZO_HUMANO = 180    # dias: depois disso, a pauta "conferir no dia" fica presa até alguém reler e mudar o conferido_em
+
+
+def _chao(s):
+    """Texto no chão: minúsculo, sem acento, só letra e número, um espaço entre as palavras."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode("ascii").lower()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
+
+
+def _texto_da_fonte(marcado):
+    """O texto VIGENTE da página: sem script, sem estilo e sem o que está riscado (redação revogada), mesmo com
+    riscado dentro de riscado. Riscado que não fecha come o resto da página: a pauta fica presa, que é o lado seguro."""
+    from html.parser import HTMLParser
+
+    class _Leitor(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.partes, self.risc, self.mudo = [], [], 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style"):
+                self.mudo += 1
+                return
+            d = dict(attrs)
+            riscado = tag in ("strike", "s", "del") or "line-through" in (d.get("style") or "").lower() \
+                or re.search(r"strike|riscad|revogad", (d.get("class") or "").lower())
+            if riscado:
+                self.risc.append([tag, 0])
+            elif self.risc and self.risc[-1][0] == tag:
+                self.risc[-1][1] += 1          # mesma tag dentro do riscado: o fecho dela não fecha o riscado
+
+        def handle_endtag(self, tag):
+            if tag in ("script", "style"):
+                self.mudo = max(0, self.mudo - 1)
+            elif self.risc and self.risc[-1][0] == tag:
+                if self.risc[-1][1]:
+                    self.risc[-1][1] -= 1
+                else:
+                    self.risc.pop()
+
+        def handle_data(self, data):
+            if not self.risc and not self.mudo:
+                self.partes.append(data)
+
+    leitor = _Leitor()
+    leitor.feed(marcado)
+    leitor.close()
+    return _chao(" ".join(leitor.partes))
+
+
+def _pagina(url, hoje):
+    c = _PAGINAS.get(url)
+    if c and c[0] == hoje:
+        return c[1]
+    txt = None
+    if _GASTO.get(hoje, 0.0) < _TETO_DIA:
+        import time
+        t0 = time.time()
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (conferencia de fonte)"})
+            pedacos, tam = [], 0
+            with urllib.request.urlopen(req, timeout=12) as r:
+                while True:
+                    b = r.read1(65536)      # read() esperaria juntar 64 KB: fonte que goteja furava o teto
+                    if not b:
+                        break
+                    pedacos.append(b)
+                    tam += len(b)
+                    if tam > 8_000_000 or time.time() - t0 > _TETO_URL:
+                        raise TimeoutError("fonte grande ou lenta demais")
+            bruto = b"".join(pedacos)
+            try:
+                marcado = bruto.decode("utf-8")
+            except UnicodeDecodeError:
+                marcado = bruto.decode("latin-1")
+            txt = _texto_da_fonte(marcado) or None
+        except Exception as e:
+            print(f"[chuva] não li a fonte {url[:70]}: {e}")
+        _GASTO[hoje] = _GASTO.get(hoje, 0.0) + (time.time() - t0)
+    else:
+        print(f"[chuva] teto de leitura de fonte do dia atingido; {url[:70]} fica para depois")
+    _PAGINAS[url] = (hoje, txt)
+    return txt
+
+
+def _confere(item, hoje):
+    if os.environ.get("CHUVA_CONFERE", "1") != "1" or item.get("conferir_auto") is False:
+        return False
+    # a conferência de gente tem prazo: a máquina não lê a 2ª fonte dos tópicos nem os pontos da CNH
+    visto = datetime.strptime(str(item.get("conferido_em")), "%Y-%m-%d").date()
+    if (hoje - visto).days > _PRAZO_HUMANO or visto > hoje:
+        return False
+    url = str(item.get("url") or "").strip()
+    principal = _chao(item.get("trecho"))
+    extras = [_chao(t) for t in list(item.get("trechos") or [])]
+    if not url.lower().startswith("http") or url.lower().split("?")[0].endswith(".pdf"):
+        return False
+    # o trecho principal é uma frase da fonte (25+ letras); os extras podem ser curtos ("grave - cinco pontos")
+    if len(principal) < 25 or any(len(t) < 12 for t in extras):
+        return False
+    pag = _pagina(url, hoje)
+    if not pag:
+        return False
+    borda = " " + pag + " "          # tudo é procurado como palavras inteiras, nunca como pedaço de outra
+    if any((" " + t + " ") not in borda for t in [principal] + extras):
+        return False
+    # todo número que vem depois de "R$" tem de estar na fonte TAMBÉM depois de "R$" e como número inteiro:
+    # 93,47 não vale dentro de 293,47, e "R$ 30" não vale por existir um "30" solto na lei
+    texto = " ".join([str(item.get("titulo") or "")] + [str(x) for x in (item.get("bullets") or [])])
+    return all((" r " + _chao(v) + " ") in borda for v in re.findall(r"R\$\s*(\d[\d.]*(?:,\d{1,2})?)", texto))
+
+
+def confere_fonte(item, hoje=None):
+    """A fonte, lida agora, ainda diz o que a pauta diz? Todos os trechos literais (campo trecho + lista trechos,
+    que prende também o "Infração - grave") e todo valor em R$. Qualquer erro aqui dentro = pauta presa."""
+    try:
+        return bool(_confere(item, hoje or datetime.now().date()))
+    except Exception as e:
+        print(f"[chuva] conferência de {item.get('id') if isinstance(item, dict) else '?'} falhou, fica presa: {e}")
+        return False
+
+
+def vale(item, hoje=None, conferir=True):
+    """A pauta pode sair SOZINHA neste dia? Com conferir=False, a "conferir no dia" conta como candidata e quem
+    chama confere depois (escolher faz isso só com a pauta da vez, para não ler fonte à toa)."""
     hoje = hoje or datetime.now().date()
     if item.get("status") != "pronta":
         return False
     val = (item.get("validade") or "").lower()
-    if "conferir" in val:
+    no_dia = "conferir" in val
+    if no_dia and os.environ.get("CHUVA_CONFERE", "1") != "1":
         return False
     m = re.search(r"ano (\d{4})", val)
     if m and hoje.year > int(m.group(1)):
@@ -94,7 +231,8 @@ def vale(item, hoje=None):
                 return False
         except ValueError:
             return False
-    return True
+    # o prazo ("ate") e o ano valem também para a "conferir no dia"; a leitura da fonte é a última coisa
+    return confere_fonte(item, hoje) if (no_dia and conferir) else True
 
 
 def escolher(marca, hoje=None, est=None):
@@ -105,12 +243,16 @@ def escolher(marca, hoje=None, est=None):
     barr = set(e.get("barradas", []))
     lista = banco(marca)
     ordem = {i["id"]: n for n, i in enumerate(lista)}
-    ok = [i for i in lista if vale(i, hoje) and i["id"] not in barr]
-    if not ok:
-        return None
-    menor = min(len(pubs.get(i["id"], [])) for i in ok)
-    cand = [i for i in ok if len(pubs.get(i["id"], [])) == menor]
-    return min(cand, key=lambda i: (usada.get(i["linha"], ""), ordem[i["id"]]))
+    ok = [i for i in lista if vale(i, hoje, conferir=False) and i["id"] not in barr]
+    while ok:
+        menor = min(len(pubs.get(i["id"], [])) for i in ok)
+        cand = [i for i in ok if len(pubs.get(i["id"], [])) == menor]
+        item = min(cand, key=lambda i: (usada.get(i["linha"], ""), ordem[i["id"]]))
+        # "conferir no dia": a da vez só sai se a fonte confirmar agora; senão fica presa e vem a próxima
+        if "conferir" not in (item.get("validade") or "").lower() or confere_fonte(item, hoje):
+            return item
+        ok = [i for i in ok if i["id"] != item["id"]]
+    return None
 
 
 # 18/11 (pente fino do Instagram, 5 dias no ar): a mesma foto saiu 2 vezes em 3 dias na DL e a cena do

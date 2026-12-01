@@ -391,6 +391,16 @@ def _gemini(prompt):
         return None
 
 
+def _legenda_do_repo(marca, arquivo):
+    """Legenda pronta da peça, se o lote trouxe uma: {arquivo: "texto"} em static/dlcentral/<marca>/_legendas.json."""
+    try:
+        with open(os.path.join(repo_dir(marca), "_legendas.json"), encoding="utf-8") as f:
+            txt = json.load(f).get(arquivo)
+        return txt.strip() if isinstance(txt, str) and txt.strip() else None
+    except Exception:
+        return None
+
+
 def gerar_legenda(marca, arquivo):
     cfg = MARCAS[marca]
     if marca == "motor" and arquivo.lower().startswith("pubshow"):
@@ -457,7 +467,9 @@ def gerar_legenda(marca, arquivo):
         f"PREÇO: {preco or '(não citar valor)'}\n"
         f"CASA: {cfg['label']}, {cfg['endereco']} — WhatsApp {cfg['telefone']}\n"
         f"{fatos}\nHASHTAGS: {cfg['hashtags']}")
-    venda = _gemini(prompt)
+    # 01/12: peça que já vem com a legenda escrita e conferida (static/dlcentral/<marca>/_legendas.json) não passa
+    # pela IA. A vacina confere do mesmo jeito, e o rodapé legal da DL Defesas continua colado pelo código.
+    venda = _legenda_do_repo(marca, arquivo) or _gemini(prompt)
     if venda:
         from dlm import vacina
         v = vacina.checar(venda)
@@ -526,6 +538,28 @@ def _graph_get(url, params):
         return json.loads(r.read())
 
 
+# códigos da Meta que NÃO são culpa da peça: erro passageiro, limite de uso, permissão, sessão e token
+_NAO_E_DA_PECA = {1, 2, 4, 10, 17, 32, 102, 190, 613} | set(range(200, 300))
+RECUSAS_MAX = 3
+
+
+def _conta_recusa(marca, arquivo, erro):
+    """01/12: conta a recusa da Meta à MÍDIA (formato, proporção, arquivo). Com RECUSAS_MAX, o motor da DL Defesas
+    pula a peça em vez de escolhê-la para sempre. Token vencido, CRDD ausente, vacina e rede não contam."""
+    try:
+        import re
+        m = re.search(r"Meta recusou \(HTTP 4\d\d\).*\(code (\d+)", erro)
+        da_peca = bool(m and int(m.group(1)) not in _NAO_E_DA_PECA) or "Instagram recusou o vídeo" in erro
+        if not da_peca:
+            return
+        n = int(meta_get(marca, arquivo).get("tentativas") or 0) + 1
+        meta_set(marca, arquivo, tentativas=n)
+        if n >= RECUSAS_MAX:
+            log(f"⚠️ {marca}/{arquivo}: recusada {n} vezes pela Meta; o motor pula esta peça (troque o arquivo ou exclua)")
+    except Exception as e:
+        print(f"[dlcentral] não contei a recusa de {marca}/{arquivo}: {e}")
+
+
 def _publicar_job(marca, arquivo, legenda, destino="despachante"):
     # 24/set: destino desconhecido NAO cai mais no despachante em silencio — antes, uma chamada
     # antiga com destino="radio" publicaria conteudo da Radio no Instagram do despachante.
@@ -578,6 +612,7 @@ def _publicar_job(marca, arquivo, legenda, destino="despachante"):
         log(f"✅ publicado no {alvo['label']}: {marca}/{arquivo} (id {r.get('id')})")
     except Exception as e:
         log(f"❌ falhou {marca}/{arquivo} ({alvo['label']}): {e}")
+        _conta_recusa(marca, arquivo, str(e))
 
 
 def publicar(marca, arquivo, legenda, destino="despachante"):

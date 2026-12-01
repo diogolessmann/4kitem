@@ -65,8 +65,9 @@ def _desp(slot):
     token, ig_id, _ = marcas._brand_tokens(t)
     if not (token and ig_id):
         return "sem tokens DESP_* — pulado"
-    # 26/set: dia de FILA (dia par) → o post das 10h é uma PEÇA PRONTA do Cofre (CONTEUDO_21).
-    # Não aumenta o feed: é a mesma vaga da série. Fila vazia → segue a série de sempre.
+    # 26/set: dia de FILA → o post das 10h é uma PEÇA PRONTA do Cofre (CONTEUDO_21). 01/12: dia de fila = terça,
+    # ou qualquer dia de venda com peça de data na janela (fila_pronta.dia_de_fila); antes era "dia do ano par".
+    # Não aumenta o feed: é a mesma vaga da série. Fila vazia ou pausada → segue a série de sempre.
     if slot == "manha":
         from dlm import fila_pronta
         if fila_pronta.dia_de_fila():
@@ -169,10 +170,18 @@ def _defesas():
         return "dia de folga (cadencia 48h)"
     if not dlc.tokens_ok("defesas"):
         return "sem tokens DEFESAS_* — pulado"
-    itens = [i for i in dlc.listar("defesas") if not i["meta"].get("publicados")]
+    # 01/12: arte de STORY (9:16, nome terminado em _story) não entra na fila do FEED. O Instagram recusa imagem
+    # fora de 4:5 a 1,91:1 no feed; a peça recusada nunca ganha "publicados" e voltava a ser a escolhida para sempre.
+    # Peça que a Meta recusa por outro motivo de MÍDIA também não pode travar a fila: com 3 recusas contadas pelo
+    # dlcentral._conta_recusa (token vencido e rede não contam), ela sai da fila e o log da Central avisa.
+    itens = [i for i in dlc.listar("defesas") if not i["meta"].get("publicados")
+             and not os.path.splitext(i["arquivo"])[0].lower().endswith("_story")
+             and int(i["meta"].get("tentativas") or 0) < dlc.RECUSAS_MAX]
     if not itens:
         return "fila vazia (pulado)"
-    item = itens[-1]   # listar() vem do mais novo pro mais velho; pega o mais velho (FIFO)
+    # o mais velho primeiro (FIFO). Os arquivos do repo nascem todos no mesmo instante do deploy: aí vale o nome,
+    # que é a ordem em que o lote foi pensado (m01, m02...).
+    item = min(itens, key=lambda i: (int(i["mtime"]), i["arquivo"]))
     arquivo = item["arquivo"]
     legenda = item["meta"].get("legenda_venda") or dlc.gerar_legenda("defesas", arquivo)
     if not ao_vivo():

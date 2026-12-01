@@ -96,9 +96,21 @@ def proximo_story(hoje=None):
     return (datados or livres)[0]
 
 
+DIA_DA_FILA = 1     # terça (0 = segunda)
+
+
 def dia_de_fila(hoje=None):
+    """01/12: desde 18/11 a vaga das 10h só existe em dia de venda (ter e qui, dlmotor.DIAS_VENDA_DESP). A regra
+    antiga ("dia do ano par") cruzada com isso deixava a fila com 4 chances em dezembro, e a peça da placa final 0
+    só sairia no dia 8. Agora: terça = peça pronta, quinta = série; peça com data na janela fura a fila em
+    qualquer dia de venda."""
     hoje = hoje or date.today()
-    return hoje.timetuple().tm_yday % 2 == 0 and os.environ.get("FILA_PRONTA_ON", "1") == "1"
+    if os.environ.get("FILA_PRONTA_ON", "1") != "1":
+        return False
+    if hoje.weekday() == DIA_DA_FILA:
+        return True
+    prox = proximo_feed(hoje)
+    return bool(prox and prox[1].get("de"))
 
 
 def _legenda(p):

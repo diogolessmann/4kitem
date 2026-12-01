@@ -455,6 +455,7 @@
  },
  {
   "id": "DESP-IPVA-06",
+  "conferir_auto": false,
   "marca": "despachante",
   "linha": "ipva",
   "formato": "dica",
@@ -2267,6 +2268,7 @@
  },
  {
   "id": "DESP-LEIS-01",
+  "trechos": ["média - quatro pontos", "gravíssima - sete pontos", "utilizando-se de fones nos ouvidos conectados a aparelhagem sonora ou de telefone celular; Infração - média; Penalidade - multa"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2290,6 +2292,7 @@
  },
  {
   "id": "DESP-LEIS-02",
+  "trechos": ["Deixar o condutor ou passageiro de usar o cinto de segurança, conforme previsto no art. 65: Infração - grave; Penalidade - multa; Medida administrativa - retenção do veículo até colocação do cinto pelo infrator", "grave - cinco pontos"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2313,6 +2316,7 @@
  },
  {
   "id": "DESP-LEIS-03",
+  "trechos": ["média - quatro pontos", "deixar de manter a placa traseira iluminada, à noite; Infração - média; Penalidade - multa"],
   "tema": "lei_farol",
   "marca": "despachante",
   "linha": "leis",
@@ -2336,6 +2340,7 @@
  },
  {
   "id": "DESP-LEIS-04",
+  "trechos": ["gravíssima - sete pontos"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2380,6 +2385,7 @@
  },
  {
   "id": "DESP-LEIS-06",
+  "trechos": ["ao lado de outro veículo em fila dupla: Infração - grave; Penalidade - multa; Medida administrativa - remoção do veículo", "média - quatro pontos", "grave - cinco pontos", "marcas de canalização, gramados ou jardim público: Infração - grave; Penalidade - multa; Medida administrativa - remoção do veículo", "rebaixada destinada à entrada ou saída de veículos: Infração - média; Penalidade - multa; Medida administrativa - remoção do veículo"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2403,6 +2409,7 @@
  },
  {
   "id": "DESP-LEIS-07",
+  "trechos": ["prevista no art. 44-A deste Código: (Redação dada pela Lei nº 14.071, de 2020) (Vigência) Infração - gravíssima", "gravíssima - sete pontos"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2426,6 +2433,7 @@
  },
  {
   "id": "DESP-LEIS-08",
+  "trechos": ["média - quatro pontos", "grave - cinco pontos"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "numero",
@@ -2449,6 +2457,7 @@
  },
  {
   "id": "DESP-LEIS-09",
+  "trechos": ["grave - cinco pontos", "sem acionar o limpador de pára-brisa sob chuva: Infração - grave; Penalidade - multa; Medida administrativa - retenção do veículo para regularização"],
   "marca": "despachante",
   "linha": "leis",
   "formato": "dica",
@@ -2472,6 +2481,7 @@
  },
  {
   "id": "DESP-LEIS-10",
+  "trechos": ["infração de natureza gravíssima, punida com multa no valor de R$ 293,47", "infração de natureza grave, punida com multa no valor de R$ 195,23", "infração de natureza média, punida com multa no valor de R$ 130,16", "infração de natureza leve, punida com multa no valor de R$ 88,38", "leve - três pontos", "média - quatro pontos", "grave - cinco pontos", "gravíssima - sete pontos"],
   "tema": "lei_valor",
   "marca": "despachante",
   "linha": "leis",
@@ -2518,6 +2528,7 @@
  },
  {
   "id": "DESP-REG-02",
+  "trechos": ["sem credencial que comprove tal condição: (Incluído pela Lei nº 13.281, de 2016) (Vigência) Infração - gravíssima", "gravíssima - sete pontos"],
   "marca": "despachante",
   "linha": "regras",
   "formato": "numero",
@@ -2541,6 +2552,7 @@
  },
  {
   "id": "DESP-REG-03",
+  "trechos": ["referidos neste Código: Infração - leve; Penalidade - multa; Medida administrativa - retenção do veículo até a apresentação do documento", "previstas no art. 221, nos incisos VII e XXI do art. 230 e nos arts. 232, 233, 233-A, 240 e 241 deste Código"],
   "marca": "despachante",
   "linha": "regras",
   "formato": "consequencia",
@@ -2585,6 +2597,7 @@
  },
  {
   "id": "DESP-REG-05",
+  "trechos": ["a mudança de direção ou de faixa de circulação: Infração - grave; Penalidade - multa", "grave - cinco pontos"],
   "tema": "lei_seta",
   "marca": "despachante",
   "linha": "regras",
@@ -2608,6 +2621,7 @@
  },
  {
   "id": "DESP-REG-06",
+  "trechos": ["salvo nos casos devidamente autorizados: Infração - grave; Penalidade - multa; Medida administrativa - retenção do veículo para transbordo", "grave - cinco pontos", "carga excedente em desacordo com o estabelecido no art. 109: Infração - grave; Penalidade - multa; Medida administrativa - retenção para o transbordo"],
   "marca": "despachante",
   "linha": "regras",
   "formato": "consequencia",
