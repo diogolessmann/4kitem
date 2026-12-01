@@ -64,6 +64,11 @@ footer{color:var(--mute);font-size:.82rem;padding:24px 16px 40px}
 .sharebtn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
 @media (prefers-color-scheme:dark){.sharebtn{color:#0f1513}}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
+.kitbait{font-size:1.1rem}
+.more{margin-top:10px}.more summary{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;color:var(--accent);font-weight:600;font-size:.9rem;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}.more summary::before{content:"➕";content:"➕" / "";margin-right:6px;font-size:.8em}.more[open] summary::before{content:"➖";content:"➖" / ""}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.more p{margin:.45em 0}
 </style>
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
