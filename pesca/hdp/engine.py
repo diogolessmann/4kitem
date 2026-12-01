@@ -11,7 +11,7 @@ import json
 from bisect import bisect_left
 from datetime import date, datetime, time, timedelta, timezone
 
-from . import astro, baits, tpwd
+from . import astro, baits, estacao, tpwd
 from .config import CACHE, DAYS, FICHAS, SLOT_MIN, TZ
 from .score import KMH_TO_MPH, Tide, Weather, best_window, c_to_f, light_rule, slot_score
 
@@ -231,20 +231,53 @@ def build(place, raw, species_db, lakes, now=None):
         species_list.append({"id": sid, "sp": sp, "rating": v["rating"], "best": best, "closed": closed,
                              "closed_today": closed_today, "closes_soon": (not closed_today) and closed_on(sp, hd),
                              "signal": signal, "light": light_rule(sp, hd),
-                             "bait": baits.pick(sp, hd, tip, False, slug), "tip_lures": (tip or {}).get("lures", [])})
+                             "bait": baits.pick(sp, hd, tip, False, slug), "tip_lures": (tip or {}).get("lures", []),
+                             "gear": estacao.kit(sid)})
 
     lake_regs = tpwd.regs_for((lake or {}).get("lake_regs"), list(present)) if lake else []
     alerts = [dict(a, start=a["start"].astimezone(TZ), end=a["end"].astimezone(TZ)) for a in wx.alerts if a["end"] > now]
+    kit = _kit(head, species_list, days, hd, alerts, raw.get("water"), collected)
     valid_until = (slots[0].astimezone(UTC) + timedelta(hours=HERO_HOURS)).astimezone(TZ) if slots else now
     return {"place": place, "now": now, "start": slots[0] if slots else now, "days": days, "head": head,
             "valid_until": valid_until,
-            "heroes": heroes, "timeline": timeline, "species": species_list, "lake": lake,
+            "heroes": heroes, "timeline": timeline, "species": species_list, "lake": lake, "kit": kit,
             "no_lake_data": place["kind"] == "lake" and not lake, "lake_regs": lake_regs, "alerts": alerts,
             "tide_tiny": bool(tide and tide.ok and tide.tiny), "wx": wx, "raw_errors": raw.get("errors", []),
             "obs_station": (raw.get("obs") or {}).get("station"), "press": wx.press_trend,
             "fronts": [f.astimezone(TZ) for f in wx.fronts], "tide_station": place.get("noaa_station"),
             "tide_datum": (raw.get("tide") or {}).get("datum"),
             "nws_update": (raw.get("grid") or {}).get("updateTime"), "collected_at": collected.astimezone(TZ)}
+
+
+def _kit(head, species_list, days, hd, alerts, water, collected):
+    """Kit do dia (leva 2): peixe da manchete com a isca da estação, linha e vara; água medida no litoral
+    (NOAA, só se a leitura tem menos de 6 h); e o que o tempo do NWS pede para levar no dia da manchete."""
+    s = next((x for x in species_list if head and x["id"] == head["species"]), None) or \
+        next((x for x in species_list if not x["closed"]), None)
+    if not s:
+        return None
+    w_now = None
+    if water:
+        wt = datetime.strptime(water["t"], "%Y-%m-%d %H:%M").replace(tzinfo=UTC)
+        if collected - wt < timedelta(hours=6):
+            w_now = {"f": round(water["f"]), "at": wt.astimezone(TZ)}
+    day = next((d for d in days if d["date"] == hd), None) or {}
+    wx = day.get("weather") or {}
+    needs = []   # (chave do checklist, ícone, item, motivo)
+    if wx.get("lo") is not None and wx["lo"] < 45:
+        needs.append(("layers", "🧥", "Warm layers", f"low of {wx['lo']}°F"))
+    if wx.get("pop_max", 0) > 40:
+        needs.append(("rain", "🌧️", "Rain jacket", f"{wx['pop_max']}% chance of rain"))
+    if head:
+        rise = next((t for t, k in day.get("sun", []) if k == "sunrise"), None)
+        sset = next((t for t, k in day.get("sun", []) if k == "sunset"), None)
+        if (rise and head["best_start"] < rise) or (sset and head["best_end"] > sset):
+            needs.append(("headlamp", "🔦", "Headlamp", "the best hour is in the dark"))
+    water_alert = next((a for a in alerts if a.get("water")), None)
+    if water_alert:
+        needs.append(("lifejacket", "🦺", "Life jacket on", water_alert["event"]))
+    return {"species": s["id"], "bait": head["bait"] if head and head["species"] == s["id"] else s["bait"],
+            "gear": s["gear"], "needs": needs, "need": {n[0]: n[3] for n in needs}, "water": w_now}
 
 
 def _day_list(ev, keys, a, b):

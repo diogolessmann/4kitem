@@ -50,6 +50,14 @@ footer{color:var(--mute);font-size:.82rem;padding:24px 16px 40px}
 .tabbar a span{font-size:.8rem;font-weight:700;line-height:1.1;text-align:center}
 .tabbar a.on{color:var(--accent);background:var(--tint)}
 @media (min-width:700px){.tabbar{left:50%;right:auto;transform:translateX(-50%);width:600px;border:1px solid var(--line);border-radius:18px 18px 0 0}}
+.kit p{margin:.45em 0}
+.check{list-style:none;padding:0;margin:10px 0 4px}
+.check li{border-top:1px solid var(--line)}
+.check label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}
+.check li.need label{font-weight:700}
+.check input:checked+*{opacity:.55}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
@@ -187,6 +195,24 @@ footer{color:var(--mute);font-size:.82rem;padding:24px 16px 40px}
   }
   nb.addEventListener("click", near);
   if (location.hash === "#near") near();
+})();
+// Kit do dia: o que já marcou fica no aparelho por 18 h (a viagem de hoje), vale para todos os lugares
+(function () {
+  var box = document.getElementById("checklist");
+  if (!box) return;
+  var KEY = "hdp_kit", st = {t: Date.now(), v: {}};
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (s && s.v && Date.now() - s.t < 18 * 3600 * 1000) st = s;
+  } catch (e) {}
+  function save() { st.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  var boxes = box.querySelectorAll("input[data-k]");
+  boxes.forEach(function (i) {
+    i.checked = !!st.v[i.getAttribute("data-k")];
+    i.addEventListener("change", function () { st.v[i.getAttribute("data-k")] = i.checked; save(); });
+  });
+  var c = document.getElementById("kitclear");
+  if (c) c.addEventListener("click", function () { st.v = {}; boxes.forEach(function (i) { i.checked = false; }); save(); });
 })();
 </script>
 </body>

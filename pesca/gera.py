@@ -68,6 +68,7 @@ def make_env(now):
                 return ico
         return "🌤️"
     env.filters["sky"] = sky
+    env.filters["cap"] = lambda s: (s[:1].upper() + s[1:]) if s else s
     env.filters["monthrange"] = lambda ms: (datetime(2026, ms[0], 1).strftime("%b") + " to " +
                                             datetime(2026, ms[-1], 1).strftime("%b")) if ms else ""
     return env

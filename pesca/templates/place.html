@@ -124,6 +124,23 @@
 
 {# ───────── 🎒 WHAT TO BRING ───────── #}
 <section class="tab" id="bring">
+{% set k = r.kit %}{% if k %}{% set g = k.gear or {} %}
+<h2>🎒 Today's kit for {{ fishname(k.species) }}</h2>
+<div class="card kit">
+{% if k.bait.short %}<p>🐛 <b>Bait:</b> {{ k.bait.all[:3]|join(", ") }}{% if k.bait.season_label %} <span class="small mute">· {{ k.bait.season_label }} pattern{% if k.bait.season != 'year_round' %}, by month{% endif %}</span>{% endif %}{% if k.bait.source_url %} <a class="small" href="{{ k.bait.source_url }}" rel="nofollow">source</a>{% endif %}</p>
+{% if k.bait.where %}<p class="small">📍 {{ (k.bait.where|cap).rstrip('. ') }}.{% if k.bait.technique %} {{ (k.bait.technique|cap).rstrip('. ') }}.{% endif %}{% if k.bait.where_source and k.bait.where_source != k.bait.source_url %} <a href="{{ k.bait.where_source }}" rel="nofollow">source</a>{% endif %}</p>{% endif %}{% endif %}
+{% if k.water %}<p class="small">🌡️ Water {{ k.water.f }}°F now (NOAA gauge, {{ k.water.at|hm }})</p>{% endif %}
+{% if g.line_lb or g.rod %}<p>🧵 {% if g.line_lb %}<b>Line:</b> {{ g.line_lb.min }}{% if g.line_lb.max != g.line_lb.min %}–{{ g.line_lb.max }}{% endif %} lb test{% if g.line_lb.label %} <span class="small mute">({{ g.line_lb.label }})</span>{% endif %} <a class="small" href="{{ g.line_lb.source_url }}" rel="nofollow">source</a>{% endif %}{% if g.line_lb and g.rod %} · {% endif %}{% if g.rod %}<b>Rod:</b> {{ g.rod.power }}{% if g.rod.length_ft %}, {{ g.rod.length_ft }} ft{% endif %}{% if not g.line_lb or g.rod.source_url != g.line_lb.source_url %} <a class="small" href="{{ g.rod.source_url }}" rel="nofollow">source</a>{% endif %}{% endif %}</p>{% endif %}
+{% if g.rig %}<p class="small">🧷 <b>Rig:</b> {{ g.rig.text|cap }} <a href="{{ g.rig.source_url }}" rel="nofollow">source</a></p>{% endif %}
+<ul class="check" id="checklist">
+{% set items = [('license', '🎫', 'Fishing license'), ('water', '💧', 'Drinking water'), ('sun', '🧴', 'Sunscreen and hat'), ('bugs', '🦟', 'Bug spray'), ('pliers', '🔧', 'Pliers or knife'), ('headlamp', '🔦', 'Headlamp'), ('lifejacket', '🦺', 'Life jacket'), ('firstaid', '🩹', 'First-aid kit')] %}
+{% for n in k.needs if n[0] in ('layers', 'rain') %}<li class="need"><label><input type="checkbox" data-k="{{ n[0] }}"><span>{{ n[1] }} {{ n[2] }} <span class="small">· {{ n[3] }}</span></span></label></li>
+{% endfor %}{% for key, ic, label in items %}<li{% if key in k.need %} class="need"{% endif %}><label><input type="checkbox" data-k="{{ key }}"><span>{{ ic }} {{ label }}{% if key in k.need %} <span class="small">· {{ k.need[key] }}</span>{% endif %}</span></label></li>
+{% endfor %}</ul>
+<p class="small"><button type="button" class="linkbtn" id="kitclear">Uncheck all</button> · ticks stay on this phone for today.</p>
+<p class="small">🎫 Texas: most anglers 17 and older need a fishing license with a freshwater or saltwater endorsement. <a href="https://tpwd.texas.gov/regulations/outdoor-annual/licenses/fishing-licenses-stamps-tags-packages/fishing-licenses-and-packages" rel="nofollow">Check before you fish (TPWD)</a>.{% if p.tpwd_slug == 'texoma' %} Lake Texoma borders Oklahoma: TPWD also sells a Lake Texoma license.{% endif %}</p>
+</div>
+{% endif %}
 {% if not r.no_lake_data %}
 <h2>🐟 What fish are in {{ p.short or p.name }}</h2>
 {% if r.lake %}<p class="small mute">🎒 Bait for each fish, and when it feeds. Fish list and ratings: <a href="{{ r.lake.url }}" rel="nofollow">TPWD</a>.</p>
@@ -135,7 +152,8 @@
   <h3>🐟 {{ fishname(s.id) }}{% if s.rating %} <span class="small mute">· TPWD: {{ s.rating }}</span>{% endif %}</h3>
   {% if s.closed %}<p class="closed">⛔ <b>Closed {{ s.closed.label }}</b>{% if s.closes_soon %} from {{ m.dn(r.head.date) }}{% endif %}: you can't keep any. <a class="small" href="{{ s.closed.source_url }}" rel="nofollow">rule</a></p>
   {% else %}
-  {% if s.bait.short %}<p>🐛 <b>Bring:</b> {{ s.bait.all[:3]|join(", ") }}{% if s.bait.source_url %} <a class="small" href="{{ s.bait.source_url }}" rel="nofollow">source</a>{% elif s.bait.from_lake_tip %} <span class="small mute">(TPWD tips)</span>{% endif %}</p>{% endif %}
+  {% if s.bait.short %}<p>🐛 <b>Bring:</b> {{ s.bait.all[:3]|join(", ") }}{% if s.bait.season_label %} <span class="small mute">({{ s.bait.season_label }})</span>{% endif %}{% if s.bait.source_url %} <a class="small" href="{{ s.bait.source_url }}" rel="nofollow">source</a>{% elif s.bait.from_lake_tip %} <span class="small mute">(TPWD tips)</span>{% endif %}</p>{% endif %}
+  {% set sg = s.gear or {} %}{% if sg.line_lb or sg.rod %}<p class="small">🧵 {% if sg.line_lb %}{{ sg.line_lb.min }}{% if sg.line_lb.max != sg.line_lb.min %}–{{ sg.line_lb.max }}{% endif %} lb line{% endif %}{% if sg.line_lb and sg.rod %} · {% endif %}{% if sg.rod %}{{ sg.rod.power }} rod{% endif %} <a href="{{ (sg.line_lb or sg.rod).source_url }}" rel="nofollow">source</a></p>{% endif %}
   {% if s.best %}<p>⏰ <b>{{ m.dn(s.best[0].date()) }} {{ s.best[0]|hm }}</b> {{ m.grade(s.best[1]) }}</p>
   {% elif not s.signal %}<p class="small mute">⏰ No best hour: {% if p.kind == 'coast' and r.tide_tiny %}tide too small and {% endif %}no sourced feeding rule.</p>{% endif %}
   {% endif %}

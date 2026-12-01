@@ -1,0 +1,2530 @@
+{
+ "note": "Isca e técnica por estação + kit (leva 2, 30/11/2026). Coletado por 2 pesquisadores (pesquisa_leva2/); cada quote é conferida por verifica_fichas.py. months_tx = mapeamento NOSSO de estação para mês no Texas.",
+ "species": [
+  {
+   "id": "largemouth_bass",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep water structure: ledges around main creek channels, humps in main lake",
+     "baits": [
+      "plastic worm",
+      "jig"
+     ],
+     "technique": "large natural-colored soft plastics worked slowly on deep structure",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "At this time of year, bass seek structure in deep water. These areas usually include ledges around the main creek channels or humps in the main lake."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep structure; shallow only when a warm spell pushes bait balls into coves/flats",
+     "baits": [
+      "jerkbait",
+      "swimbait"
+     ],
+     "technique": "slow-twitched swimbaits/jerkbaits on shallow bait balls; cold fish do not chase fast lures",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "They will not chase fastly retrieved lures or drifted bait."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep structure",
+     "baits": [
+      "plastic worm",
+      "jig"
+     ],
+     "technique": "work lure slowly around deep structure; biggest fish of year typically late winter",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "Slowly work the lure around deep structure where bass are positioned and hold on, the biggest fish of the year are typically caught in the late-winter."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": null,
+     "baits": [
+      "jigging spoon",
+      "jig",
+      "crankbait"
+     ],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/fork/index.phtml",
+     "source_title": "TPWD Fishing Lake Fork",
+     "source_kind": "agency",
+     "quote": "In winter jigging spoons, jigs and crankbaits are most productive."
+    },
+    {
+     "season": "winter",
+     "water_f": {
+      "min": null,
+      "max": 50
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "tighter to bait on deeper structure, ledges, channel areas at 50F water",
+     "baits": [
+      "jig",
+      "drop shot"
+     ],
+     "technique": "football jigs, drop-shots, umbrella rigs, slow mid-strolling",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/action/reptform2.php?lake=TRAVIS&archive=wholeyear&yearcat=current&Submit=Go",
+     "source_title": "TPWD Travis yearly fishing reports (guide reports hosted by TPWD)",
+     "source_kind": "agency",
+     "quote": "Fish should concentrate tighter to bait, especially on deeper structure, ledges, and channel-related areas.",
+     "scope": "dated fishing report"
+    },
+    {
+     "season": "winter",
+     "water_f": {
+      "min": null,
+      "max": 50
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": null,
+     "baits": [
+      "jig",
+      "drop shot"
+     ],
+     "technique": "slower presentations in cold water",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/action/reptform2.php?lake=TRAVIS&archive=wholeyear&yearcat=current&Submit=Go",
+     "source_title": "TPWD Travis yearly fishing reports (guide reports hosted by TPWD)",
+     "source_kind": "agency",
+     "quote": "Umbrella rigs, drop-shots, football jigs, and slower mid-strolling presentations should become some of the key players.",
+     "scope": "dated fishing report"
+    },
+    {
+     "season": "prespawn",
+     "water_f": null,
+     "months_tx": [
+      2,
+      3,
+      4
+     ],
+     "where": "transition areas (rapid depth change) near spawning habitat, 6-20 ft",
+     "baits": [
+      "swimbait",
+      "jerkbait",
+      "spinnerbait",
+      "crankbait",
+      "lipless crankbait"
+     ],
+     "technique": "fish transition areas; move from deep wintering areas toward spawning habitat",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Good lure selections for targeting pre-spawn bass include swimbaits, jerkbaits, spinnerbaits, lipped crankbaits and lipless crankbaits fished in 6-20 feet of water around transition areas."
+    },
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 62,
+      "max": 65
+     },
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "shallow sheltered water where males build nests",
+     "baits": [
+      "plastic worm",
+      "jig"
+     ],
+     "technique": "pitch soft plastics (lizards, tubes, worms, crawfish) on jig, drop-shot, Texas or Carolina rig; long slow retrieves parallel to bank",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Spawning activities begin as water temperatures reach 62˚F to 65˚F."
+    },
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 60,
+      "max": null
+     },
+     "months_tx": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "where": "males build nests in 2-8 ft of water",
+     "baits": [],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/lmb/",
+     "source_title": "TPWD Largemouth Bass species page",
+     "source_kind": "agency",
+     "quote": "In Texas spawning begins in the spring when water temperatures reach about 60°F."
+    },
+    {
+     "season": "spawn",
+     "water_f": null,
+     "months_tx": [
+      2,
+      3,
+      4
+     ],
+     "where": "shoreline, spawning fish",
+     "baits": [
+      "spinnerbait",
+      "plastic worm",
+      "jig",
+      "lipless crankbait"
+     ],
+     "technique": "peak mid-February to April",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/fork/index.phtml",
+     "source_title": "TPWD Fishing Lake Fork",
+     "source_kind": "agency",
+     "quote": "Spinnerbaits, plastic worms and lizards, jigs and lipless crankbaits are all popular lures during  peak fishing in the spring (mid-February to April) when fishing is concentrated  along the shoreline for spawning fish."
+    },
+    {
+     "season": "postspawn",
+     "water_f": null,
+     "months_tx": [
+      4,
+      5,
+      6
+     ],
+     "where": "recovering fish; slow bite",
+     "baits": [],
+     "technique": "slow bite for about a week after spawn",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "There is usually a post-spawn lull, where fish attempt to recover from the energy expended during the spawn, and the bite can be slow for a week or so on a given body of water."
+    },
+    {
+     "season": "postspawn",
+     "water_f": {
+      "min": 70,
+      "max": 79
+     },
+     "months_tx": [
+      5,
+      6
+     ],
+     "where": "loose schools in open water, vegetated flats, main lake and creek channels; docks with vegetation and rapid depth change",
+     "baits": [
+      "topwater lure"
+     ],
+     "technique": "late spring: start working topwater in low-light hours",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "The late spring is a good time to start working topwater baits during the low light hours."
+    },
+    {
+     "season": "summer",
+     "water_f": {
+      "min": 70,
+      "max": null
+     },
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "loose schools in open water, vegetated flats, main lake, creek channels; docks, points, ledges",
+     "baits": [
+      "swimbait",
+      "jerkbait",
+      "spinnerbait",
+      "crankbait",
+      "lipless crankbait"
+     ],
+     "technique": "shad and bluegill patterns",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "As water temperatures rise into the 70s, some largemouth bass will form loose schools in open water, over vegetated flats, in the main lake portions and creek channel areas."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7
+     ],
+     "where": "shallow water",
+     "baits": [
+      "topwater lure"
+     ],
+     "technique": "low-light mornings and evenings in early summer",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "The early summer is a great time to work topwater lures, in shallow water, during the low light hours of the mornings and evenings."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "night fishing in hot Texas summer",
+     "baits": [
+      "plastic worm",
+      "spinnerbait",
+      "crankbait",
+      "topwater lure"
+     ],
+     "technique": "night fishing",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/fork/index.phtml",
+     "source_title": "TPWD Fishing Lake Fork",
+     "source_kind": "agency",
+     "quote": "Night fishing during the hot summer months can be very productive and a good way to beat the Texas heat."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "where": "main-lake points around vegetation or submerged timber; points bordering deep water",
+     "baits": [
+      "plastic worm",
+      "spinnerbait",
+      "topwater lure"
+     ],
+     "technique": "May through September (buzz baits and chugger-type baits)",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/limestone/",
+     "source_title": "TPWD Fishing Lake Limestone",
+     "source_kind": "agency",
+     "quote": "From May through September, bass anglers are most successful fishing off points on the main lake around vegetation or submerged timber."
+    },
+    {
+     "season": "fall",
+     "water_f": {
+      "min": 60,
+      "max": 69
+     },
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "transition areas where shallow water slopes to deeper water",
+     "baits": [
+      "swimbait"
+     ],
+     "technique": "bass form loose schools chasing young shad/bluegill",
+     "source_url": "https://wildlifedepartment.com/outdoorok/ooj/fall-over",
+     "source_title": "ODWC Outdoor Oklahoma Journal: Fall from Over (2020)",
+     "source_kind": "agency",
+     "quote": "Bass fishing in particular is vastly improved in the fall months as water temperatures ease back into the mid-60s.",
+     "scope": "pond"
+    },
+    {
+     "season": "fall",
+     "water_f": {
+      "min": 60,
+      "max": 69
+     },
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "backs of coves and creek channels in larger lakes",
+     "baits": [
+      "spinnerbait",
+      "jerkbait",
+      "crankbait"
+     ],
+     "technique": "medium-to-fast retrieve; power lures, including small buzzbaits",
+     "source_url": "https://wildlifedepartment.com/outdoorok/ooj/fall-over",
+     "source_title": "ODWC Outdoor Oklahoma Journal: Fall from Over (2020)",
+     "source_kind": "agency",
+     "quote": "In larger lakes and reservoirs, spinnerbaits, jerkbaits, shallow-diving lipped crankbaits and medium- to small-sized buzzbaits fished at medium- to fast-speed in the backs of coves and creek channels can yield quite the haul of black bass species and white bass."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      10,
+      11,
+      12
+     ],
+     "where": "backs of creeks",
+     "baits": [
+      "plastic worm",
+      "spinnerbait"
+     ],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/limestone/",
+     "source_title": "TPWD Fishing Lake Limestone",
+     "source_kind": "agency",
+     "quote": "From October through December, many bass migrate to the backs of the creeks, often in the same areas where they were concentrated in the spring."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      8,
+      9,
+      10
+     ],
+     "where": "schooling fish",
+     "baits": [
+      "crankbait",
+      "topwater lure"
+     ],
+     "technique": "late summer/early fall schooling",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/fork/index.phtml",
+     "source_title": "TPWD Fishing Lake Fork",
+     "source_kind": "agency",
+     "quote": "During late summer and early fall, when fish are schooling, crankbaits and topwater lures can be very effective."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": null,
+     "baits": [
+      "spinnerbait"
+     ],
+     "technique": "buzzbaits most productive in fall; bass fishing best Sept-May",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/coleman/",
+     "source_title": "TPWD Fishing Lake Coleman",
+     "source_kind": "agency",
+     "quote": "Buzzbaits are most productive in the fall."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "Growth: 4-6 in first year, 8-12 in two years (TPWD)",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/lmb/",
+     "quote": "Largemouth bass grow 4 to 6 inches (10 to 15 cm) during their first year, 8 to 12 inches (20 to 30 cm) in two years,"
+    },
+    "line_lb": {
+     "min": 8,
+     "max": 12,
+     "label": "beginner setup",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/chapter-2-fishing-tackle-and-supplies",
+     "quote": "For a beginner, and with most spincast reels, an 8 to 12 pound test line is recommended."
+    },
+    "rod": {
+     "power": "medium",
+     "length_ft": "5.5-6.5",
+     "note": "ODWC: freshwater spinning/casting rods 5 to 6.5 ft; MDC: 6-ft medium-action rod",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/chapter-2-fishing-tackle-and-supplies",
+     "quote": "For beginners, a medium action is a good starting point."
+    },
+    "rig": {
+     "text": "Texas rig or Carolina rig with soft plastics; jig; drop shot",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "quote": "off-set hook with a bullet weight (Texas rig), or bottom bounced (Carolina rig)"
+    }
+   },
+   "not_found": [
+    "Species-specific line/rod for bass from an agency: only beginner/generic (MDC 6-8 lb, ODWC 8-12 lb)",
+    "Explicit water-temperature threshold for topwater from an agency (none found; see report)",
+    "Typical adult size of a caught Texas bass from an agency (only growth-by-age)"
+   ]
+  },
+  {
+   "id": "white_bass",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": {
+      "min": 45,
+      "max": 51
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "30-45 ft of water: sharp drop-offs, ledges, mid-lake humps and points",
+     "baits": [
+      "jig"
+     ],
+     "technique": "deadsticking with 1/2-1 oz jighead and 3-4 in soft plastic fluke, drifting 0.3-0.5 mph",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/action/reptform2.php?lake=CEDAR+CREEK&archive=wholeyear&yearcat=current&Submit=Go",
+     "source_title": "TPWD Cedar Creek yearly fishing reports (guide reports hosted by TPWD)",
+     "source_kind": "agency",
+     "quote": "The winter deadsticking bite is in full force. Target hybrid striped bass and white bass in 36–45 feet of water throughout the lake.",
+     "scope": "dated fishing report"
+    },
+    {
+     "season": "prespawn",
+     "water_f": {
+      "min": 47,
+      "max": 49
+     },
+     "months_tx": [
+      2,
+      3
+     ],
+     "where": "mouths of inflowing creeks and rivers on north ends of the lake",
+     "baits": [
+      "lipless crankbait",
+      "crankbait",
+      "jig",
+      "live minnow"
+     ],
+     "technique": "sassy shad, marabou jigs, curly tail grubs; live minnow under boat",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "When water temperatures get to the high 40s focus your efforts at the mouths of inflowing creeks and rivers on the north ends of the water body."
+    },
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 50,
+      "max": 55
+     },
+     "months_tx": [
+      3,
+      4
+     ],
+     "where": "upstream migration; brushy banks, mouths of small tributaries",
+     "baits": [
+      "lipless crankbait",
+      "jig"
+     ],
+     "technique": "follow fish upstream",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Reproductive activities are triggered by water temperatures of 50˚F to 55˚F."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "windblown points, riprap, coves in low light; midday main-lake flats, channel drop-offs and ledges",
+     "baits": [
+      "lipless crankbait",
+      "crankbait",
+      "jig",
+      "live minnow",
+      "live shad",
+      "jigging spoon",
+      "topwater lure"
+     ],
+     "technique": "topwater only when fish boil on surface; vertical jig spoons/slabs midday",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "If fish begin to boil on top of the water, switch to topwater lures such as poppers, buzzbaits, walking dogs and propellor baits."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "windy main-lake points",
+     "baits": [
+      "spoon",
+      "jig"
+     ],
+     "technique": "tail spinners, spoons, small jigs",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/limestone/",
+     "source_title": "TPWD Fishing Lake Limestone",
+     "source_kind": "agency",
+     "quote": "They can be found schooling on windy main lake points throughout most of the year."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "where": "schooling fish surface",
+     "baits": [
+      "slab spoon",
+      "topwater lure"
+     ],
+     "technique": "seagulls mark surface schools; early morning, dusk, overcast",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/tawakoni/",
+     "source_title": "TPWD Fishing Lake Tawakoni",
+     "source_kind": "agency",
+     "quote": "Early morning, dusk, and overcast days are good times to find these schooling fish."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "avg 0.5-1.5 lb; rarely > 3.5 lb",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/white-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Most white bass average between a half-pound and pound-and-a-half, with potential growth up to five pounds, but rarely exceed three-and-a-half-pounds."
+    },
+    "line_lb": {
+     "min": 6,
+     "max": 12,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/white-bass-angler-guide-top-tips-area-highlights",
+     "quote": "6-pound to 12-pound test line"
+    },
+    "rod": {
+     "power": "medium-light to medium",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/white-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Medium-Light to Medium rod"
+    },
+    "rig": {
+     "text": "live minnow/shad on bait-holding hook, 12 in leader, barrel swivel, 1/4-1 oz egg weight",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/white-bass-angler-guide-top-tips-area-highlights",
+     "quote": "You can also use a live worm, minnow or shad on a small- to medium-sized bait holding hook attached to a 12-inch leader line below a barrel swivel and 1/4th up to 1-ounce egg weight depending on wind and current"
+    }
+   },
+   "not_found": [
+    "Fall-specific white bass season entry with temperature band",
+    "Rod length for white bass"
+   ]
+  },
+  {
+   "id": "striped_bass",
+   "seasons": [
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 55,
+      "max": 70
+     },
+     "months_tx": [
+      4,
+      5
+     ],
+     "where": "moving unobstructed rivers; peak ~65F",
+     "baits": [],
+     "technique": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Striped & Hybrid Striped Bass Angler Guide",
+     "source_kind": "agency",
+     "quote": "The spawning urge is triggered at water temperatures of 55°F to 70°F, reaching a peak at about 65°F."
+    },
+    {
+     "season": "spawn",
+     "water_f": null,
+     "months_tx": [
+      5
+     ],
+     "where": "windblown shoreline: points, riprap, dam during shad spawn in May",
+     "baits": [
+      "lipless crankbait",
+      "swimbait",
+      "live minnow",
+      "live shad"
+     ],
+     "technique": "bank anglers do best during shad spawn",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Striped & Hybrid Striped Bass Angler Guide",
+     "source_kind": "agency",
+     "quote": "Bank anglers have the best success around windblown shoreline and dam during the shad spawn in May and the pre-winter gorge during the fall months."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "windblown shoreline, points, riprap, dam; open water shad schools",
+     "baits": [
+      "lipless crankbait",
+      "swimbait",
+      "topwater lure",
+      "jigging spoon",
+      "live shad"
+     ],
+     "technique": "pre-winter gorge; topwater when fish boil; vertically jig spoons/slabs",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Striped & Hybrid Striped Bass Angler Guide",
+     "source_kind": "agency",
+     "quote": "If fish begin to boil on top of the water, switch to topwater lures such as poppers, buzzbaits, walk-the-dog style lures and propellor baits."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "open water, areas of baitfish; Lower Illinois River tailwater in summer",
+     "baits": [
+      "live shad",
+      "jigging spoon"
+     ],
+     "technique": "use electronics and birds to find shad schools",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Striped & Hybrid Striped Bass Angler Guide",
+     "source_kind": "agency",
+     "quote": "Boat anglers should utilize fish finding electronics to locate schools of open water shad. Heavy concentrations of birds can also give away large bait schools."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "can reach 40+ lb (max, not typical)",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Striped bass can reach weights of 40 pounds or more."
+    },
+    "line_lb": {
+     "min": 8,
+     "max": 14,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "8-pound to 14-pound test line"
+    },
+    "rod": {
+     "power": "medium to medium-heavy",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Medium to Medium-Heavy rod"
+    },
+    "rig": {
+     "text": "live minnow/shad, bait-holding hook, 12 in leader, barrel swivel, 1/4-1/2 oz egg weight",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Bait anglers can use a live minnow or shad on a small- to medium-sized bait holding hook attached to a 12-inch leader line below a barrel swivel and ¼ to ½-ounce egg weight on main lake flats, channel drop-offs and ledges."
+    }
+   },
+   "not_found": [
+    "Winter-specific striped bass pattern",
+    "Typical (not max) size of striped bass caught",
+    "Texas-specific striped bass seasonal source (ODWC used)"
+   ]
+  },
+  {
+   "id": "hybrid_striped_bass",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": {
+      "min": 45,
+      "max": 51
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "30-45 ft: sharp drop-offs, ledges, mid-lake humps and points",
+     "baits": [
+      "jig"
+     ],
+     "technique": "deadsticking: fish thumper/splasher, 1/2-1 oz jighead + 3-4 in soft plastic fluke, drift 0.3-0.5 mph",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/action/reptform2.php?lake=CEDAR+CREEK&archive=wholeyear&yearcat=current&Submit=Go",
+     "source_title": "TPWD Cedar Creek yearly fishing reports (guide reports hosted by TPWD)",
+     "source_kind": "agency",
+     "quote": "The winter deadsticking bite is in full force. Target hybrid striped bass and white bass in 36–45 feet of water throughout the lake.",
+     "scope": "dated fishing report"
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "where": "large roaming schools feeding on surface",
+     "baits": [
+      "topwater lure",
+      "live shad"
+     ],
+     "technique": "fast-moving lures and topwater; drift/downrig live shad or sunfish",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/coleman/",
+     "source_title": "TPWD Fishing Lake Coleman",
+     "source_kind": "agency",
+     "quote": "Fast moving lures and topwater baits work well."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "where": "schooling fish on surface; points when no surface action",
+     "baits": [
+      "slab spoon",
+      "jigging spoon",
+      "live shad",
+      "topwater lure"
+     ],
+     "technique": "early morning, dusk, overcast; slabs/spoons off bottom when no surface activity",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/tawakoni/",
+     "source_title": "TPWD Fishing Lake Tawakoni",
+     "source_kind": "agency",
+     "quote": "When there is no surface activity, anglers should try vertical jigging slabs or spoons off the bottom or trolling major points using lipless crankbaits, sassy shads and  roadrunners."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "main-lake points and humps",
+     "baits": [
+      "topwater lure",
+      "jigging spoon",
+      "lipless crankbait",
+      "slab spoon"
+     ],
+     "technique": "topwater, jigging spoons, grubs, lipless crankbaits popular; live bait all year",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/cooper/",
+     "source_title": "TPWD Fishing Jim Chapman Lake",
+     "source_kind": "agency",
+     "quote": "Topwater baits, jigging spoons, grubs, and lipless crankbaits are all popular."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "windblown shoreline, points, riprap, dam; open water bait schools",
+     "baits": [
+      "lipless crankbait",
+      "swimbait",
+      "topwater lure",
+      "jigging spoon",
+      "live shad"
+     ],
+     "technique": "pre-winter gorge in fall",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Striped & Hybrid Striped Bass Angler Guide",
+     "source_kind": "agency",
+     "quote": "Vertically jigging bladed baits, spoons and slabs can also be effective."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "6-7 lb at 3 yrs; 18-20 lb at 8-9 yrs",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "They can attain weights of six to seven pounds by three years of age and 18 to 20 pounds by eight to nine years of age."
+    },
+    "line_lb": {
+     "min": 8,
+     "max": 14,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "8-pound to 14-pound test line"
+    },
+    "rod": {
+     "power": "medium to medium-heavy",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Medium to Medium-Heavy rod"
+    },
+    "rig": {
+     "text": "live minnow/shad on bait-holding hook, 12 in leader, barrel swivel, 1/4-1/2 oz egg weight",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/striped-hybrid-striped-bass-angler-guide-top-tips-area-highlights",
+     "quote": "Bait anglers can use a live minnow or shad on a small- to medium-sized bait holding hook attached to a 12-inch leader line below a barrel swivel and ¼ to ½-ounce egg weight on main lake flats, channel drop-offs and ledges."
+    }
+   },
+   "not_found": [
+    "Spring/spawn (hybrids do not reproduce) band",
+    "Spring season entry"
+   ]
+  },
+  {
+   "id": "crappie",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "suspended over brush piles/structure in deep water",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "vertical presentation at the depth fish hold; slip cork from bank",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "During the cold-water months in Oklahoma, crappie will suspend over brush piles and/or other structure in deep water (remember \"deep\" is a relative term depending on the body of water)."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "dams, jetties, submerged timber",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "minnows, inline spinners, small lipped crankbaits, panfish lures",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "Live minnows, inline spinners, small lipped crankbaits and panfish lures are all great selections."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep water near the dam",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/fork/index.phtml",
+     "source_title": "TPWD Fishing Lake Fork",
+     "source_kind": "agency",
+     "quote": "Live minnows and crappie jigs are among the most popular baits  used."
+    },
+    {
+     "season": "prespawn",
+     "water_f": {
+      "min": 45,
+      "max": 55
+     },
+     "months_tx": [
+      2,
+      3
+     ],
+     "where": "transition areas (rapid depth change) 6-20 ft",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "minnows or soft plastic baby shad under slip cork",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Before the spawn, when water temperatures are between 45˚F and 55˚F, crappie will begin moving from their wintering habitat to transition areas (areas of rapid depth change) near their desired spawning area."
+    },
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 52,
+      "max": 56
+     },
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "shallow areas with rocky outcroppings, gravel or hardwood logs, less than 10 ft; hard bottom",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "tubes, swimbaits, inline spinners; live minnow under fixed bobber; small bright baits for guarding males",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Crappie require hard bottom to spawn, so you want to target shallow areas with rocky outcroppings, gravel or hardwood logs once water temperatures reach 52˚F for black crappie and 56˚F for white crappie."
+    },
+    {
+     "season": "spawn",
+     "water_f": null,
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "shallow water, best late March through early May",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Crappie Angler Guide",
+     "source_kind": "agency",
+     "quote": "However, fishing is at its best in easily accessible shallow water from late March through early May."
+    },
+    {
+     "season": "postspawn",
+     "water_f": null,
+     "months_tx": [
+      5,
+      6
+     ],
+     "where": "transition areas with most cover and bottom structure",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "return to pre-spawn presentations after males leave fry",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Once the spawning process has concluded and males have left the fry, go back to targeting the transition areas that have the most cover and bottom structure and use presentations from the pre-spawn period."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "brush piles below docks, points, channel drop-offs and ledges near the thermocline",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "minnows or baby shad soft plastics under slip cork or dead-sticked",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "Live minnows or soft plastic baits like baby shad fished below a slip cork bobber or dead sticked off a dock or boat in transition areas (areas of rapid depth change) that have the most cover and bottom structure are an effective way to catch a lot of fish during the summer months."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "large solitary trees at creek mouths and main-lake points, suspending 10-20 ft deep",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "medium minnows, small marabou or tube jigs",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/limestone/",
+     "source_title": "TPWD Fishing Lake Limestone",
+     "source_kind": "agency",
+     "quote": "During summer, fishing can be good as crappie gather around large solitary trees in the mouths of creeks and on main lake points, suspending 10 to 20 feet deep."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "transition areas in morning; shallow shaded cover as day progresses; deeper suspended overnight",
+     "baits": [
+      "live minnow",
+      "crappie jig"
+     ],
+     "technique": "slip cork set to depth",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Crappie Angler Guide",
+     "source_kind": "agency",
+     "quote": "During the late spring, summer and fall, target transition areas in the morning and follow the fish toward shallow, shaded cover as the day progresses."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "avg 0.5-1.5 lb",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "quote": "The average crappie caught in Oklahoma weighs between a half and one and a half pounds."
+    },
+    "line_lb": {
+     "min": 4,
+     "max": 8,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "quote": "4-pound to 8-pound test line"
+    },
+    "rod": {
+     "power": "light to medium",
+     "length_ft": "9-12 for vertical boat fishing",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "quote": "Light to Medium rod"
+    },
+    "rig": {
+     "text": "live minnow on 1/8-1/4 oz jighead; slip cork/slip float",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/crappie-angler-guide-top-tips-area-highlights",
+     "quote": "A live minnow on a 1/8th or 1/4th ounce jig-head is great for dock fishing."
+    }
+   },
+   "not_found": []
+  },
+  {
+   "id": "channel_catfish",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "wintering holes: slow-moving deep water on large flats or sharp turns in main creek/river channel",
+     "baits": [
+      "cut bait"
+     ],
+     "technique": "natural cut bait (gizzard/threadfin shad, skipjack); 20 lb mono, 1-2 oz no-roll sinker, 7/0-8/0 circle hook",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "In the winter months, catfish can be found in their wintering holes. These are areas of slow-moving, deep water typically on large flats or sharp turns in a body of water's main creek and/or river channel."
+    },
+    {
+     "season": "prespawn",
+     "water_f": null,
+     "months_tx": [
+      4,
+      5
+     ],
+     "where": "dam riprap and creek channels",
+     "baits": [
+      "nightcrawler",
+      "stinkbait",
+      "cut bait"
+     ],
+     "technique": "worm and bobber along dam riprap from late April into May; punch/stink/cut bait on bottom",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Catfish Angler Guide",
+     "source_kind": "agency",
+     "quote": "A worm and bobber is an effective way to catch lots of small- to medium-sized channel catfish along dam riprap from late April into May while they are gorging during the pre-spawn period."
+    },
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 65,
+      "max": null
+     },
+     "months_tx": [
+      5,
+      6
+     ],
+     "where": "shorelines protected with rock riprap",
+     "baits": [
+      "nightcrawler",
+      "chicken liver"
+     ],
+     "technique": "good place to fish when water reaches 65F",
+     "source_url": "https://mdc.mo.gov/fishing/species/catfish/catfish-tips-fishing",
+     "source_title": "Missouri MDC: Catfish Tips for Fishing",
+     "source_kind": "agency",
+     "quote": "Larger channel catfish often spawn in late May through June along shorelines protected with rock riprap. This is a good place to fish when water temperatures reach 65 degrees."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "dam riprap and creek channels; more active at night",
+     "baits": [
+      "stinkbait",
+      "cut bait",
+      "nightcrawler"
+     ],
+     "technique": "punch bait, stink bait, cut bait fished off bottom",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "Punch bait, stink bait, cut bait and other scented baits fished off the bottom are also effective ways to target channel catfish along dam rip rap and channels."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "dam riprap; creek and river mouths; open water near creek/river channel ledges",
+     "baits": [
+      "stinkbait",
+      "cut bait"
+     ],
+     "technique": "morning, evening, overnight near bank in spring, summer and fall",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Catfish Angler Guide",
+     "source_kind": "agency",
+     "quote": "morning, evening and overnight hours in the spring, summer and fall will see catfish close to the bank."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "rarely exceed 50 lb (max); typical size not given",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Channel catfish feed more by taste and touch than by sight and rarely exceed 50 pounds."
+    },
+    "line_lb": {
+     "min": 20,
+     "max": 20,
+     "label": "catfish rig",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "quote": "Spool your catfish rod and reel with 20-pound monofilament line"
+    },
+    "rod": {
+     "power": "medium to extra-heavy",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Medium to Extra-Heavy rod"
+    },
+    "rig": {
+     "text": "20 lb mono, 1-2 oz no-roll sinker, barrel swivel, 12-24 in leader, 7/0-8/0 circle hook",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "quote": "Spool your catfish rod and reel with 20-pound monofilament line and place a 1- to 2-ounce no-roll or drag-free sinker on the line and tie on a 1/0 barrel swivel."
+    }
+   },
+   "not_found": [
+    "Typical (average) channel catfish size",
+    "Fall water-temperature band"
+   ]
+  },
+  {
+   "id": "blue_catfish",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "blue catfish targeted year-round; biggest fish in winter",
+     "baits": [
+      "cut bait",
+      "live shad"
+     ],
+     "technique": "cut shad on circle hook off bottom or below float around creek channel ledges and dam riprap",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Catfish Angler Guide",
+     "source_kind": "agency",
+     "quote": "Prized for their sumptuous fillets and fighting ability, blue catfish are targeted year-round with some of the biggest specimens caught during the dead of winter."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "wintering holes: slow, deep water on large flats or sharp turns in main channel",
+     "baits": [
+      "cut bait"
+     ],
+     "technique": "fresh natural cut bait from the lake (gizzard/threadfin shad, skipjack herring), stationary or slow drift",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "source_title": "ODWC Winter Fishing Tips (Dec-Feb)",
+     "source_kind": "agency",
+     "quote": "Natural cut bait from the body of water you are fishing is the most effective bait selection (ex: gizzard or threadfin shad, skipjack herring)."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": null,
+     "baits": [
+      "cut bait"
+     ],
+     "technique": "trophy blue catfish fairly common in winter months",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/recreational/lakes/tawakoni/",
+     "source_title": "TPWD Fishing Lake Tawakoni",
+     "source_kind": "agency",
+     "quote": "Catches of trophy blue catfish, especially during winter months are fairly common."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "creek channel ledges and dam riprap, especially in June",
+     "baits": [
+      "cut bait",
+      "live shad"
+     ],
+     "technique": "cut shad on circle hook off bottom or below a float",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "Cut shad on a circle hook fished either off the bottom or below a float around creek channel ledges and dam rip rap is an effective way to catch lots of blues, especially in June."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "20-50 lb \"common in some waters\" (Missouri)",
+     "source_url": "https://mdc.mo.gov/fishing/species/catfish/catfish-tips-fishing",
+     "quote": "Heavy gear should be used because blues weighing 20 to 50 pounds are common in some waters."
+    },
+    "line_lb": {
+     "min": 20,
+     "max": 20,
+     "label": "catfish rig",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "quote": "Spool your catfish rod and reel with 20-pound monofilament line"
+    },
+    "rod": {
+     "power": "medium to extra-heavy",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Medium to Extra-Heavy rod"
+    },
+    "rig": {
+     "text": "20 lb mono leader 12-24 in, 1-2 oz no-roll sinker, barrel swivel, 7/0-8/0 circle hook, optional foam float",
+     "source_url": "https://www.wildlifedepartment.com/fishing/winter-fishing-tips",
+     "quote": "tie on your hook (7/0 to 8/0 strong circle hook)"
+    }
+   },
+   "not_found": [
+    "Spring and fall specific blue catfish entries",
+    "Water-temperature bands"
+   ]
+  },
+  {
+   "id": "flathead_catfish",
+   "seasons": [
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 60,
+      "max": 70
+     },
+     "months_tx": [
+      5,
+      6
+     ],
+     "where": "main-lake points and sub points in late spring",
+     "baits": [
+      "live sunfish",
+      "live minnow"
+     ],
+     "technique": "live bait; night fishing more productive",
+     "source_url": "https://mdc.mo.gov/fishing/species/catfish/catfish-tips-fishing",
+     "source_title": "Missouri MDC: Catfish Tips for Fishing",
+     "source_kind": "agency",
+     "quote": "Main lake points and sub points also hold flatheads during late spring when water temperatures are between 60 and 70 degrees"
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "heavily wooded coves/backwater with hollow logs and stumps",
+     "baits": [
+      "live sunfish"
+     ],
+     "technique": "live bluegill through lips on 6/0-10/0 circle hook; trotlines/limblines/juglines left overnight",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "Most anglers catch flatheads on live bait left unattended overnight, such as trotlines, limblines, juglines and yo-yos."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "near cover: drift piles, fallen trees, large rocks; in lakes standing timber, humps, creek channels",
+     "baits": [
+      "live minnow",
+      "live sunfish"
+     ],
+     "technique": "night fishing with rod and reel or set lines",
+     "source_url": "https://mdc.mo.gov/fishing/species/catfish/catfish-tips-fishing",
+     "source_title": "Missouri MDC: Catfish Tips for Fishing",
+     "source_kind": "agency",
+     "quote": "Flathead catfish are typically inactive during daytime, so fishing at night with rod and reel or set lines is more productive."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "can exceed 100 lb (max, not typical)",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Flathead catfish and blue catfish can exceed 100 pounds."
+    },
+    "rod": {
+     "power": "medium to extra-heavy",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Medium to Extra-Heavy rod"
+    },
+    "rig": {
+     "text": "live bluegill, 6/0-10/0 circle hook, 30-80 lb leader, barrel swivel, 1/2-1 oz weight",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/catfish-angler-guide-top-tips-area-highlights",
+     "quote": "Hook a live bluegill through the lips or between the dorsal and tail fin with a sturdy 6/0 to 10/0 circle hook"
+    }
+   },
+   "not_found": [
+    "Winter, spring, fall flathead entries",
+    "Typical (not max) flathead size",
+    "Water-temperature band for winter"
+   ]
+  },
+  {
+   "id": "bluegill",
+   "seasons": [
+    {
+     "season": "spawn",
+     "water_f": {
+      "min": 75,
+      "max": null
+     },
+     "months_tx": [
+      4,
+      5,
+      6
+     ],
+     "where": "nests in sand/gravel in 1-3 ft of water (colonies)",
+     "baits": [
+      "nightcrawler",
+      "cricket"
+     ],
+     "technique": "worm/cricket under bobber",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Sunfish Angler Guide",
+     "source_kind": "agency",
+     "quote": "Spawning occurs throughout the summer after temperatures reach 75°F."
+    },
+    {
+     "season": "spawn",
+     "water_f": null,
+     "months_tx": [
+      4,
+      5
+     ],
+     "where": "shallower water; nests dinner-plate-sized craters in clear water",
+     "baits": [
+      "nightcrawler",
+      "cricket"
+     ],
+     "technique": "sunfish fishing picks up in April-May and stays good until late fall",
+     "source_url": "https://www.wildlifedepartment.com/fishing/spring-fishing-tips",
+     "source_title": "ODWC Spring Fishing Tips (March-May)",
+     "source_kind": "agency",
+     "quote": "Fishing for sunfish really picks up in April and May during their spawning period and stays good until the late fall."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "shallow backs of coves, flats off main lake, creek channels, weedy shoreline, riprap; later vegetated flats with woody cover",
+     "baits": [
+      "nightcrawler",
+      "cricket"
+     ],
+     "technique": "hook, split shot and bobber with nightcrawlers, Crappie Nibbles, corn, crickets/grasshoppers",
+     "source_url": "https://www.wildlifedepartment.com/fishing/resources/summer-fishing-tips",
+     "source_title": "ODWC Summer Fishing Tips (Jun-Aug)",
+     "source_kind": "agency",
+     "quote": "If you are employing a basic hook, split shot and bobber technique, try night crawlers, crappie nibbles, corn kernels and crickets/grass hoppers."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "shallow water",
+     "baits": [
+      "nightcrawler",
+      "cricket"
+     ],
+     "technique": "good until late fall",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "source_title": "ODWC Sunfish Angler Guide",
+     "source_kind": "agency",
+     "quote": "Fishing for sunfish really picks up in late spring during their spawning period and stays good until the late fall."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "text": "seldom > 12 in; 1 lb is large",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "quote": "Bluegill seldom exceed 12-inches in length and a one–pound fish is considered large."
+    },
+    "line_lb": {
+     "min": 2,
+     "max": 10,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "quote": "2-pound to 10-pound test line"
+    },
+    "rod": {
+     "power": "light to medium",
+     "length_ft": null,
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "quote": "Light to Medium action rod"
+    },
+    "rig": {
+     "text": "live worm/cricket under bobber or slip cork, split shot, size 10 hook",
+     "source_url": "https://www.wildlifedepartment.com/outdoorok/ooj/sunfish-angler-guide-top-tips-area-highlights",
+     "quote": "live worms, small crickets, and grasshoppers under a bobber or slip cork with a split shot weight and a size 10 hook."
+    }
+   },
+   "not_found": [
+    "Winter bluegill entry",
+    "Rod length"
+   ]
+  },
+  {
+   "id": "red_drum",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "rivers and tidal creeks",
+     "baits": [
+      "live shrimp",
+      "soft plastic",
+      "spoon"
+     ],
+     "technique": "Fish concentrated reds in creeks/rivers; sight-fish shallow flats on warm days.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "Although there is little evidence of seasonal migrations, anglers find concentrations of red drum in rivers and tidal creeks during the winter."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "warmer water in cold snaps, flats as water warms",
+     "baits": [],
+     "technique": "Spot and stalk (sight fishing) in winter.",
+     "source_url": "https://content.govdelivery.com/accounts/TXPWD/bulletins/2b5f705",
+     "source_title": "TPWD bulletin: Winter fishing (Jan 2021)",
+     "source_kind": "agency",
+     "quote": "(Ditto for red drum. Plus, the spot and stalk strategy for chasing red drum is ideal for winter)."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "tidal creeks and rivers during cold spells",
+     "baits": [],
+     "technique": "Look for fish in creeks/rivers when it turns cold.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "During cold spells large numbers of red drum can be found in tidal creeks and rivers."
+    },
+    {
+     "season": "winter",
+     "water_f": {
+      "min": null,
+      "max": 35
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": null,
+     "baits": [],
+     "technique": "Fish are stressed near this temperature; mid-30s F entered as 35 max (estimate from 'mid-30s').",
+     "source_url": "https://www.wlf.louisiana.gov/news/ldwf-warns-public-of-potential-fish-kills-due-to-freezing-temperatures-2025",
+     "source_title": "LDWF: Potential fish kills due to freezing temperatures (2025)",
+     "source_kind": "agency",
+     "quote": "Typically, water temperatures below 40 degrees Fahrenheit for more than a day cause problems for Spotted Seatrout, whereas Red Drum are slightly more tolerant and will begin to experience problems when temperatures dip into the mid-30s"
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "shallow grass flats (1-4 ft), oyster reefs, shoreline breaks (coves, points, jetties, pilings, guts)",
+     "baits": [
+      "spoon",
+      "soft plastic",
+      "live shrimp",
+      "popping cork with shrimp",
+      "live croaker",
+      "finger mullet"
+     ],
+     "technique": "Wade/sight-cast flats; shrimp under popping cork or free-shrimped; live fish on bottom on slip-sinker rig; 1/4-1/2 oz gold/copper/silver spoons.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "Stalking the shallow grass flats for red drum is the ultimate challenge for the wade anglers."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "bays",
+     "baits": [
+      "live shrimp",
+      "finger mullet",
+      "live croaker",
+      "blue crab"
+     ],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "The best natural baits are live shrimp, small finger mullet, Atlantic croaker, and small live blue crabs."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "Texas inshore",
+     "baits": [
+      "live shrimp"
+     ],
+     "technique": "Bait survey: live shrimp tops catch share.",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/didyouknow/coastal/baituse101.phtml",
+     "source_title": "TPWD Bait Use 101",
+     "source_kind": "agency",
+     "quote": "Live shrimp is the bait of choice for targeting all marine sportfish in Texas."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "gulf beaches, piers, surf",
+     "baits": [
+      "cut bait",
+      "finger mullet",
+      "blue crab"
+     ],
+     "technique": "Bull reds: fresh cut mullet, 6-8 in live mullet, blue crab on single/double-drop bottom rigs with heavy grabbing sinker.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "During the fall, especially during stormy weather, large adult red drum move to the gulf beaches, possibly for spawning, where they can be caught from piers and by surf anglers.",
+     "scope": "surf bull reds"
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10
+     ],
+     "where": "deep channels, jetties at pass exits",
+     "baits": [],
+     "technique": "Bull red run: oversized reds leave bays for the Gulf.",
+     "source_url": "https://content.govdelivery.com/accounts/TXPWD/bulletins/3714941",
+     "source_title": "TPWD Fish Texas bulletin Sept 2023 (Bull Red Run)",
+     "source_kind": "agency",
+     "quote": "They use deep channels to get there, making jetties at the exits of those passes prime fishing spots."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      8,
+      9,
+      10
+     ],
+     "where": "Gulf waters near mouths of passes and shorelines",
+     "baits": [],
+     "technique": "Spawn (mid-Aug to mid-Oct).",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "Spawning season is from mid-August through mid-October in Gulf waters, near the mouths of passes and shorelines."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "surf/passes (bull reds)",
+     "baits": [
+      "cut bait",
+      "finger mullet",
+      "blue crab"
+     ],
+     "technique": "Bull reds on natural bait; both single and double-drop bottom rigs are good.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "source_title": "TPWD Red Drum species page",
+     "source_kind": "agency",
+     "quote": "Fresh cut mullet, larger live mullet (6-8 inches long) and blue crab are the best baits.",
+     "scope": "surf bull reds"
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "quote": "Red drum is a fast growing fish reaching approximately 11 inches and one pound in its first year, 17-22 inches and 3 1/2 pounds in two years, and 22-24 inches and 6-8 pounds in three years.",
+     "text": "Approx 11 in/1 lb at 1 yr; 17-22 in/3.5 lb at 2 yr; 22-24 in/6-8 lb at 3 yr"
+    },
+    "line_lb": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "quote": "Heavier line (17-25 pounds) is needed when fishing around oyster shell, rocks, or pilings. Lighter line (8-15 pounds) is favored when fishing the grass flats.",
+     "min": 8,
+     "max": 25,
+     "note": "8-15 flats; 17-25 around structure; same page: 25-40 lb for bull-red surf/pier"
+    },
+    "rod": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "quote": "the best rod to use should be 6 1/2 to 8 feet long, has a medium action, and has a two-handed grip",
+     "power": "medium",
+     "length_ft": "6.5-8"
+    },
+    "rig": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/reddrum",
+     "quote": "Live fish are best on the bottom using a slip-sinker type rig where the fish can swim freely.",
+     "text": "Popping cork or free-shrimped (live shrimp); slip-sinker rig (live fish); single/double-drop bottom rig for bull reds"
+    }
+   },
+   "not_found": [
+    "summer season entry",
+    "spring-specific entry",
+    "bite-activity water temperature band in F (only cold-stress threshold)",
+    "Take Me Fishing pages blocked (403/406)"
+   ]
+  },
+  {
+   "id": "spotted_seatrout",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep holes, Gulf in coldest weather",
+     "baits": [
+      "soft plastic",
+      "live shrimp"
+     ],
+     "technique": "Fish deep holes/channels in freezes.",
+     "source_url": "https://tpwmagazine.com/fishing/spotted-seatrout-or-specks-are-plentiful-great-sport-and-delicious/",
+     "source_title": "Texas Parks & Wildlife Magazine: Spotted Seatrout (Apr 2021)",
+     "source_kind": "agency",
+     "quote": "Trout prefer the warm bays throughout the summer and fall but move into deep holes or out into the Gulf during the coldest weather."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deep rivers, harbors, channels; best after a norther subsides and skies clear (rising temps)",
+     "baits": [
+      "jig"
+     ],
+     "technique": "Fish deep areas after the norther passes.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "However, during very cold weather, try fishing the deep rivers, harbors and channels."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "where": "shallow water when cold",
+     "baits": [
+      "slow-sinking plug"
+     ],
+     "technique": "Fishlike lures (slow-sinking plugs) worked very slowly in cold weather.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "Try the fishlike lures during the cooler months, although they can be effective anytime."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "warmer/deeper water in cold snaps; flats as it warms",
+     "baits": [],
+     "technique": null,
+     "source_url": "https://content.govdelivery.com/accounts/TXPWD/bulletins/2b5f705",
+     "source_title": "TPWD bulletin: Winter fishing (Jan 2021)",
+     "source_kind": "agency",
+     "quote": "They seek warmer water during cold snaps but move into the flats as water temperature rises."
+    },
+    {
+     "season": "winter",
+     "water_f": {
+      "min": null,
+      "max": 40
+     },
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": null,
+     "baits": [],
+     "technique": "Fish stressed below ~40 F for more than a day.",
+     "source_url": "https://www.wlf.louisiana.gov/news/ldwf-warns-public-of-potential-fish-kills-due-to-freezing-temperatures-2025",
+     "source_title": "LDWF: Potential fish kills due to freezing temperatures (2025)",
+     "source_kind": "agency",
+     "quote": "Typically, water temperatures below 40 degrees Fahrenheit for more than a day cause problems for Spotted Seatrout"
+    },
+    {
+     "season": "spring",
+     "water_f": null,
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "shallow bays, seagrass beds",
+     "baits": [
+      "popping cork with shrimp",
+      "live shrimp"
+     ],
+     "technique": "Popping cork rig with live shrimp; worm jigs under small popping cork over grassy flats.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "As water temperatures warm in the spring the fish move back into the shallows of the primary and secondary bays."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "shallow flats at dawn/dusk; dropoffs, channels, oyster reefs midday",
+     "baits": [
+      "live shrimp",
+      "spoon",
+      "live croaker"
+     ],
+     "technique": "Floating lures for big trout in shallows in warm months.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "During warm weather, fish shallow areas early in the morning and late in the evening. In the heat of the day, move to deeper areas such as the dropoffs around grass flats, channels or around oyster reefs."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "flats and channels",
+     "baits": [
+      "spoon"
+     ],
+     "technique": "Silver best color; vary speed and depth.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "Spoons are very effective, particularly during the warmer months."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "deeper bay waters, harbors, channels",
+     "baits": [
+      "live shrimp"
+     ],
+     "technique": "Watch for feeding gulls over trout schools chasing shrimp (summer and fall).",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "As water temperatures decline during fall, fish move into deeper bay waters and the Gulf of Mexico."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      10,
+      11
+     ],
+     "where": "deeper rivers and bayous; dredged boat harbors and channels",
+     "baits": [],
+     "technique": "Concentrations at harbors/channels.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "source_title": "TPWD Spotted Seatrout species page",
+     "source_kind": "agency",
+     "quote": "During periods of low rainfall and runoff, many trout often move into deeper rivers and bayous with the first cool weather of fall."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "Texas inshore",
+     "baits": [
+      "live shrimp",
+      "live croaker",
+      "finger mullet"
+     ],
+     "technique": "Croaker, pigfish, mullet popular live baits for trout.",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/didyouknow/coastal/baituse101.phtml",
+     "source_title": "TPWD Bait Use 101",
+     "source_kind": "agency",
+     "quote": "Live shrimp is the bait of choice for targeting all marine sportfish in Texas."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "quote": "Males and females weigh 2 to 3 pounds (1 to 1.3 kg).",
+     "text": "2-3 lb (males avg 19 in, females avg 25 in); TPWD saltwater brochure says avg 1-1/2 to 3 lb"
+    },
+    "rod": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "quote": "Any light to medium action rod and reel combination is appropriate since most spotted seatrout caught are in the 2-3 pound range.",
+     "power": "light-medium"
+    },
+    "rig": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/strout/",
+     "quote": "The most popular terminal tackle for spotted seatrout is the popping cork rig.",
+     "text": "Popping cork rig; free-shrimping rig; conventional bottom rig"
+    }
+   },
+   "not_found": [
+    "line lb test for trout",
+    "bite-band water temperature in F (only LDWF 40 F stress threshold)",
+    "rod length",
+    "Take Me Fishing pages blocked"
+   ]
+  },
+  {
+   "id": "southern_flounder",
+   "seasons": [
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      10,
+      11,
+      12
+     ],
+     "where": "channels and passes leading to the Gulf",
+     "baits": [
+      "live shrimp"
+     ],
+     "technique": "Fall run; wade/fish passes.",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/didyouknow/coastal/flounderfishing.phtml",
+     "source_title": "TPWD Flounder Fishing in Texas",
+     "source_kind": "agency",
+     "quote": "The best time to catch flounder is during their fall migration to the Gulf, typically from October to December,"
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      10,
+      11,
+      12
+     ],
+     "where": "channels and passes",
+     "baits": [
+      "live shrimp",
+      "mud minnow",
+      "finger mullet",
+      "soft plastic"
+     ],
+     "technique": "Live bait on Carolina rig; slow retrieve near bottom.",
+     "source_url": "https://tpwd.texas.gov/publications/pwdpubs/media/pwd_br_v3400_008_flounder.pdf",
+     "source_title": "TPWD brochure: Southern Flounder in Texas",
+     "source_kind": "agency",
+     "quote": "During the fall, when flounder are moving to the Gulf for spawning, the best catches are made in the channels and passes leading to the Gulf."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      11,
+      12
+     ],
+     "where": "passes",
+     "baits": [],
+     "technique": "Cold fronts trigger the run.",
+     "source_url": "https://tpwd.texas.gov/fishboat/fish/didyouknow/coastal/flounderfishing.phtml",
+     "source_title": "TPWD Flounder Fishing in Texas",
+     "source_kind": "agency",
+     "quote": "A severe cold front will cause a mass migration resulting in large catches,"
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      11
+     ],
+     "where": "bays to Gulf",
+     "baits": [],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/newsmedia/releases/?req=20161117a",
+     "source_title": "TPWD news release Nov 17 2016: Fall into Fishing",
+     "source_kind": "agency",
+     "quote": "Lower water temperatures force flounder to migrate from the bays into the Gulf of Mexico to spawn."
+    },
+    {
+     "season": "spring",
+     "water_f": null,
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "edges of channels, Intracoastal",
+     "baits": [
+      "live shrimp",
+      "mud minnow",
+      "soft plastic"
+     ],
+     "technique": "Wade-fish channel edges.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "source_title": "TPWD Southern Flounder species page",
+     "source_kind": "agency",
+     "quote": "During the spring, wading anglers work the edges of channels, such as the Intracoastal Waterway, as the fish are moving back into the bays."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "back bays, cord grass shorelines, slightly silty/muddy bottom, mouths of bayous and sloughs",
+     "baits": [],
+     "technique": "Gigging at night (gig, not rod).",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "source_title": "TPWD Southern Flounder species page",
+     "source_kind": "agency",
+     "quote": "During the spring and summer the best catches with gigs are made in the back bays."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "bays (remaining fish); Gulf (spawners)",
+     "baits": [],
+     "technique": null,
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "source_title": "TPWD Southern Flounder species page",
+     "source_kind": "agency",
+     "quote": "Although most of the adults leave the bays and enter the Gulf for spawning during the winter, some remain behind and spend winter in the bays."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "jetties, oyster reefs, pilings, drain pipes",
+     "baits": [
+      "live shrimp",
+      "mud minnow"
+     ],
+     "technique": "Slow retrieve along bottom; leaded worm jigs over barren bottom; shallow-running spoons in vegetation.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "source_title": "TPWD Southern Flounder species page",
+     "source_kind": "agency",
+     "quote": "Flounder prefer live to dead bait. Live shrimp retrieved slowly along the bottom often produce excellent results."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "quote": "Males seldom exceed 12 inches, but females grow larger than males and often reach a length of 25 inches.",
+     "text": "Males <=12 in; females often to 25 in"
+    },
+    "rod": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/flounder",
+     "quote": "light tackle offers both the greatest sport and best chance for catching flounder.",
+     "power": "light"
+    },
+    "rig": {
+     "source_url": "https://tpwd.texas.gov/publications/pwdpubs/media/pwd_br_v3400_008_flounder.pdf",
+     "quote": "Live bait work well on a Carolina rig with a 1/8- to 1/2 oz. egg sinker and size 2 to 6 wide bend hook.",
+     "text": "Carolina rig, 1/8-1/2 oz egg sinker, size 2-6 wide bend hook; also bottom rig"
+    }
+   },
+   "not_found": [
+    "line lb test",
+    "rod length",
+    "water temperature in F (only 4-5 C drop for males)",
+    "current Nov 1-Dec 14 closure TPWD line",
+    "winter rod-and-reel tactics"
+   ]
+  },
+  {
+   "id": "black_drum",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1,
+      2
+     ],
+     "where": "deeper waters, channels, Gulf surf, channel slopes",
+     "baits": [
+      "dead shrimp",
+      "cut bait",
+      "squid"
+     ],
+     "technique": "Bottom rigs along channel slopes, open bay and surf.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "source_title": "TPWD Black Drum species page",
+     "source_kind": "agency",
+     "quote": "During the colder months, drum of all sizes frequent deeper waters and channels and the Gulf surf."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      2,
+      3
+     ],
+     "where": "deeper bays, Gulf jetties, channels",
+     "baits": [
+      "dead shrimp",
+      "cut bait"
+     ],
+     "technique": "Bull drum spawning aggregation; big catches Feb-Mar.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "source_title": "TPWD Black Drum species page",
+     "source_kind": "agency",
+     "quote": "In many of our deeper bays, around some jetties in the Gulf, and in some channels, large drum gather in schools before spawning."
+    },
+    {
+     "season": "spring",
+     "water_f": null,
+     "months_tx": [
+      3,
+      4
+     ],
+     "where": "bay, Gulf or connecting passes",
+     "baits": [
+      "dead shrimp",
+      "cut bait"
+     ],
+     "technique": "Spawn Feb-Apr.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "source_title": "TPWD Black Drum species page",
+     "source_kind": "agency",
+     "quote": "Free spawning (random release of eggs) occurs mostly in February, March, and April with some later spawning occurring in June and July."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "shallow water; muddy patches mark feeding schools",
+     "baits": [
+      "cut bait",
+      "dead shrimp",
+      "spoon"
+     ],
+     "technique": "Drift or wade into school; cut bait or peeled shrimp.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "source_title": "TPWD Black Drum species page",
+     "source_kind": "agency",
+     "quote": "In the summer months, schools of one to four pound drum can be found in shallow water."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "bottom",
+     "baits": [
+      "dead shrimp",
+      "cut bait",
+      "squid"
+     ],
+     "technique": "Put a baited hook on the bottom and wait.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "source_title": "TPWD Black Drum species page",
+     "source_kind": "agency",
+     "quote": "Cut fish, squid and shrimp are used, with peeled shrimp tails (preferably ripe and smelly) the most popular."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "quote": "The Texas record taken by a sport angler is 81 pounds but most bull drum caught weigh 30 to 40 pounds.",
+     "text": "Bull drum 30-40 lb (TPWD brochure: average 2 lb, can reach 80 lb)"
+    },
+    "rod": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "quote": "For small drum, light tackle is more sporting but for 40-pounders, heavy rods with plenty of backbone are needed.",
+     "power": "light for small drum; heavy for 40-lb bulls"
+    },
+    "rig": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/blackdrum",
+     "quote": "A conventional bottom rig with sinker and one or more drops with single hooks is most common for bank and surf fishing or for fishing from an anchored boat.",
+     "text": "Conventional bottom rig, single-hook drops"
+    }
+   },
+   "not_found": [
+    "fall season entry",
+    "water temperature in F",
+    "line lb test",
+    "rod length"
+   ]
+  },
+  {
+   "id": "sheepshead",
+   "seasons": [
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      2,
+      3
+     ],
+     "where": "Gulf near jetties, rock piles, reefs",
+     "baits": [
+      "fiddler crab"
+     ],
+     "technique": "Spawn Feb-Mar.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/sheepshead",
+     "source_title": "TPWD Sheepshead species page",
+     "source_kind": "agency",
+     "quote": "Spawning occurs in February and March in the Gulf near jetties, rock piles and reefs."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      1,
+      2,
+      3
+     ],
+     "where": "lower estuaries, deep-water structure, nearshore structure, jetties, bridges (Alabama agency)",
+     "baits": [
+      "live shrimp",
+      "fiddler crab",
+      "dead shrimp"
+     ],
+     "technique": "Live shrimp or live fiddler crabs; peeled fresh dead shrimp also works.",
+     "source_url": "https://www.outdooralabama.com/articles/now-time-target-sheepshead-coastal-waters",
+     "source_title": "ADCNR Outdoor Alabama: Now is time to target sheepshead (Feb 2023)",
+     "source_kind": "agency",
+     "quote": "In January, the fish will start aggregating in the lower end of the estuaries around deep-water structure, and they will continue that aggregation around nearshore structure in February."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      2,
+      3,
+      4
+     ],
+     "where": "pilings, seawalls",
+     "baits": [
+      "fiddler crab",
+      "sand flea",
+      "live shrimp",
+      "jig",
+      "barnacle"
+     ],
+     "technique": "Barnacles scraped off pilings to chum.",
+     "source_url": "https://blogs.ifas.ufl.edu/pascoco/?p=7009",
+     "source_title": "UF/IFAS Extension Pasco: Gulf Coast Catch and Cook March: Sheepshead",
+     "source_kind": "extension",
+     "quote": "The best time to catch Sheepshead is late winter into early spring, although they can be targeted year-round."
+    },
+    {
+     "season": "winter",
+     "water_f": null,
+     "months_tx": [
+      12,
+      1
+     ],
+     "where": "inshore near structure",
+     "baits": [
+      "fiddler crab",
+      "sand flea",
+      "live shrimp"
+     ],
+     "technique": "Florida extension.",
+     "source_url": "https://blogs.ifas.ufl.edu/pascoco/?p=7009",
+     "source_title": "UF/IFAS Extension Pasco: Gulf Coast Catch and Cook March: Sheepshead",
+     "source_kind": "extension",
+     "quote": "In the early winter months, the colder waters will bring sheepshead inshore near their preferred food sources."
+    },
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8
+     ],
+     "where": "estuaries: tidal creeks, grass flats, structure, river channels",
+     "baits": [
+      "fiddler crab",
+      "live shrimp"
+     ],
+     "technique": "Dispersed.",
+     "source_url": "https://www.outdooralabama.com/articles/now-time-target-sheepshead-coastal-waters",
+     "source_title": "ADCNR Outdoor Alabama: Now is time to target sheepshead (Feb 2023)",
+     "source_kind": "agency",
+     "quote": "during the summer, fall and early winter, sheepshead are spread throughout the estuaries in tidal creeks, on grass flats, around structure, in river channels."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "estuaries: tidal creeks, grass flats, structure, river channels",
+     "baits": [
+      "fiddler crab",
+      "live shrimp"
+     ],
+     "technique": "Dispersed.",
+     "source_url": "https://www.outdooralabama.com/articles/now-time-target-sheepshead-coastal-waters",
+     "source_title": "ADCNR Outdoor Alabama: Now is time to target sheepshead (Feb 2023)",
+     "source_kind": "agency",
+     "quote": "during the summer, fall and early winter, sheepshead are spread throughout the estuaries in tidal creeks, on grass flats, around structure, in river channels."
+    },
+    {
+     "season": "year_round",
+     "water_f": null,
+     "months_tx": null,
+     "where": "jetties, rock piles, reefs, pilings",
+     "baits": [
+      "fiddler crab"
+     ],
+     "technique": "Bait stealer: alertness essential.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/sheepshead",
+     "source_title": "TPWD Sheepshead species page",
+     "source_kind": "agency",
+     "quote": "Experienced fishermen use small fiddler and hermit crabs to catch sheepshead."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/education/angler-education/media/saltwater-fish-brochure.pdf",
+     "quote": "Sheepshead Grow to 25 inches, 13 pounds;",
+     "text": "Up to 25 in, 13 lb (TPWD brochure)"
+    },
+    "line_lb": {
+     "source_url": "https://www.outdooralabama.com/articles/now-time-target-sheepshead-coastal-waters",
+     "quote": "you can start out with 10- or 12-pound-test line, but if you keep getting cut off, you",
+     "min": 10,
+     "max": 15,
+     "note": "10-12 lb start; at least 15 lb if cut off (Alabama ADCNR)"
+    },
+    "rod": {
+     "source_url": "https://www.outdooralabama.com/articles/now-time-target-sheepshead-coastal-waters",
+     "quote": "Use strong hooks with a rod capable of muscling the fish away from the structure before you get cut off.",
+     "power": "stout"
+    }
+   },
+   "not_found": [
+    "rig description from agency source",
+    "water temperature band in F",
+    "rod length",
+    "Texas-specific summer/fall tactics"
+   ]
+  },
+  {
+   "id": "atlantic_croaker",
+   "seasons": [
+    {
+     "season": "summer",
+     "water_f": null,
+     "months_tx": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "where": "bottom, soft mud bottoms in bays",
+     "baits": [
+      "dead shrimp"
+     ],
+     "technique": "Dead shrimp on the bottom.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/croaker",
+     "source_title": "TPWD Atlantic Croaker species page",
+     "source_kind": "agency",
+     "quote": "The best times for fishing for Atlantic croaker are from summer into the fall."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      9,
+      10,
+      11
+     ],
+     "where": "bottom",
+     "baits": [
+      "dead shrimp"
+     ],
+     "technique": "",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/croaker",
+     "source_title": "TPWD Atlantic Croaker species page",
+     "source_kind": "agency",
+     "quote": "They are easily caught on bait (dead shrimp) when fishing on the bottom."
+    },
+    {
+     "season": "spring",
+     "water_f": null,
+     "months_tx": [
+      3,
+      4,
+      5
+     ],
+     "where": "estuaries and bays",
+     "baits": [
+      "dead shrimp"
+     ],
+     "technique": "",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/croaker",
+     "source_title": "TPWD Atlantic Croaker species page",
+     "source_kind": "agency",
+     "quote": "Atlantic croaker prefer estuaries and bays through the spring and summer, then travel offshore in the fall to breed."
+    },
+    {
+     "season": "fall",
+     "water_f": null,
+     "months_tx": [
+      8,
+      9,
+      10
+     ],
+     "where": "offshore",
+     "baits": [],
+     "technique": "Spawn.",
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/croaker",
+     "source_title": "TPWD Atlantic Croaker species page",
+     "source_kind": "agency",
+     "quote": "Spawning season is in the fall, with a peak between August and October."
+    }
+   ],
+   "kit": {
+    "typical_size": {
+     "source_url": "https://tpwd.texas.gov/huntwild/wild/species/croaker",
+     "quote": "Atlantic croaker are about 12 inches (30 cm) long and weigh 1/2 to 2 pounds (226 g to 0.9 kg) on average.",
+     "text": "About 12 in, 1/2 to 2 lb"
+    }
+   },
+   "not_found": [
+    "winter entry",
+    "water temperature in F",
+    "line lb test",
+    "rod",
+    "rig"
+   ]
+  }
+ ]
+}

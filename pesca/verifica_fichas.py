@@ -59,8 +59,11 @@ def walk(obj, path=""):
 
 def main():
     ok = bad = unreach = 0
-    for fn in ("fresh.json", "salt.json"):
-        for sp in json.loads((FICHAS / fn).read_text(encoding="utf-8")):
+    for fn in ("fresh.json", "salt.json", "estacoes.json"):   # estacoes.json: isca por estação + kit (leva 2)
+        if not (FICHAS / fn).exists():
+            continue
+        dados = json.loads((FICHAS / fn).read_text(encoding="utf-8"))
+        for sp in (dados["species"] if isinstance(dados, dict) else dados):
             for path, o in walk(sp, sp["id"]):
                 txt = page_text(o["source_url"])
                 if txt is None:

@@ -87,6 +87,10 @@ def main(force_tpwd=False):
                 rec["tide"] = noaa.tides(p["noaa_station"], begin.strftime("%Y%m%d %H:%M"), 24 * DAYS + 6)
             except Exception as e:
                 rec["errors"].append(f"tide: {e}")
+            try:   # posto sem sensor não é erro: a estação do peixe cai para o mês
+                rec["water"] = noaa.water_temp(p["noaa_station"])
+            except Exception as e:
+                print(f"  água {p['id']}: sem leitura ({e})")
         (rd / f"{p['id']}.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
         g = len((rec.get("grid") or {}).get("hours", {}))
         o = len((rec.get("obs") or {}).get("rows", []))
