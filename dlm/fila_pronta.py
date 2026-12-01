@@ -113,10 +113,21 @@ def dia_de_fila(hoje=None):
     return bool(prox and prox[1].get("de"))
 
 
+_RAZAO = "Lessmann Schroeder Ltda"
+
+
 def _legenda(p):
+    """Texto da peça + rodapé legal + hashtags. 01/12: a razão social, a credencial e o CRDD são colados aqui, por
+    código, como nos posts que o motor escreve (marcas.generate barra legenda sem CRDD desde 13/11; as peças prontas
+    passavam por fora e sairiam sem o rodapé). Toda peça da fila é publicada no perfil do Despachante."""
     from dlcentral import MARCAS
+    from dlm import marcas
     tags = MARCAS.get(p["aba"], {}).get("hashtags", "")
-    return (p["legenda"].strip() + ("\n\n" + tags if tags else "")).strip()
+    texto = p["legenda"].strip()
+    rodape = (marcas.BRANDS["despachante"].get("rodape_legal") or "").strip()
+    completo = "CRDD" in texto and _RAZAO in texto          # só não cola se o texto já trouxer os dois
+    partes = [texto] + ([rodape] if rodape and not completo else []) + ([tags] if tags else [])
+    return "\n\n".join(partes).strip()
 
 
 def _vacina_barra(onde, texto):
@@ -138,6 +149,8 @@ def postar_feed(ao_vivo, hoje=None):
         return None
     chave, p, tipo = prox
     leg = _legenda(p)
+    if "CRDD" not in leg or _RAZAO not in leg:   # Lei 14.282/2021, art. 6º, IX: sem o registro e a razão social, não publica
+        return "⛔ fila: %s sem o rodapé legal (CRDD e razão social); nada publicado" % chave
     if _vacina_barra("fila %s" % chave, leg):
         _marca_feito(chave, {"quando": date.today().isoformat(), "r": "vacina barrou"})
         return "💉 fila: %s barrada pela vacina" % chave

@@ -1,7 +1,8 @@
 {
  "versao": "2026-10-08",
  "origem": "Desktop/PROJETOS/MOTOR_DESPACHANTE_IG/CONTEUDO_21",
- "pausada": true,
+ "pausada": false,
+ "motivo": "01/12/2026: despausada com o OK do dono (19 peças refeitas em 23/11, no ar desde 29/11)",
  "pecas": [
   {
    "id": "01",
