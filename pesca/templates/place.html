@@ -35,7 +35,7 @@
 <section class="tab" id="week">
 <h2>📅 Best time to fish, next 7 days</h2>
 <div class="card days">
-{% if r.no_standout %}<p class="small mute">📊 {% if r.no_standout.why == 'tie' %}No standout day this week: {{ r.no_standout.n }} days share the top score ({{ r.no_standout.top }}{% if r.no_standout.bonus %}, not counting today's pressure bonus{% endif %}). Pick the one that suits you.{% else %}No good day this week: the best day only scores {{ r.no_standout.top }}.{% endif %}</p>{% endif %}
+{% if r.no_standout %}<p class="small mute">📊 {% if r.no_standout.why == 'tie' %}No standout day this week: {{ r.no_standout.n }} days share the top score ({{ r.no_standout.top }}{% if r.no_standout.bonus == 'down' %}, not counting today's pressure penalty{% elif r.no_standout.bonus %}, not counting today's pressure bonus{% endif %}). Pick the one that suits you.{% else %}No good day this week: the best day only scores {{ r.no_standout.top }}.{% endif %}</p>{% endif %}
 {% for d in r.days %}{% set o = d.opt %}
 <div class="day{% if d.date in r.best_days %} best{% endif %}" data-d="{{ d.date.isoformat() }}">
   <div><b>{{ m.dn(d.date) }}</b>{% if o %} · ⏰ {{ o.best_start|hm }}{% endif %}{% if d.date in r.best_days %} <span class="star">⭐ Best day</span>{% endif %}</div>

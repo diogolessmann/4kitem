@@ -14,7 +14,8 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from . import astro, baits, estacao, tpwd
 from .config import CACHE, DAYS, FICHAS, SLOT_MIN, TZ
-from .score import BASE, K, KMH_TO_MPH, SPAN, Tide, Weather, best_window, c_to_f, light_rule, slot_score
+from .score import BASE, K, KMH_TO_MPH, PRESS_FALL, PRESS_RISE, SPAN, Tide, Weather, best_window, c_to_f, light_rule, slot_score
+from .score import W as SW
 
 UTC = timezone.utc
 RATING = {"Poor": 1, "Fair": 2, "Good": 3, "Excellent": 4, None: 0}
@@ -100,6 +101,12 @@ def build(place, raw, species_db, lakes, now=None):
     ctx = {"ev": ev, "windows": windows, "wx": wx, "tide": tide,
            "phase_at": lambda t: phase_by_day.get(t.date(), (90, 0.5))[0]}
     has_wx = [wx.at(s) is not None for s in slots]
+    # Pontos da variação de pressão, que só valem nas próximas 6 h (mesma condição de score.f_pressure): o selo ⭐
+    # compara os dias sem eles. Os pontos de frente fria, que valem em qualquer dia, ficam (revisão final M1).
+    tr, tend = wx.press_trend, 0.0
+    if tr:
+        tend = SW["press_fall"] if tr["delta_3h"] <= PRESS_FALL else SW["press_rise"] if tr["delta_3h"] >= PRESS_RISE else 0.0
+    tend_slot = [tend if s <= wx.collected_at + timedelta(hours=6) else 0.0 for s in slots]
 
     # espécies do lugar
     lake = lakes.get(place.get("tpwd_slug")) if place["kind"] == "lake" else None
@@ -134,9 +141,9 @@ def build(place, raw, species_db, lakes, now=None):
         good, bad = _reasons(per[sid]["parts"][i + 2])
         low_light = any(k in w for w in good for k in ("dawn", "dusk", "low light"))
         st = slots[i]
-        # "cmp": a mesma janela SEM o fator pressão, que só existe nas próximas horas (só "hoje" pode ganhá-lo).
-        # O selo ⭐ compara os dias por ela; a nota mostrada não muda.
-        cmp = sum(_sem_pressao(p) for p in per[sid]["parts"][i:i + WIN]) / WIN
+        # "cmp": a mesma janela SEM a variação de pressão, que só existe nas próximas 6 h (só "hoje" pode ganhá-la).
+        # O selo ⭐ compara os dias por ela; a nota mostrada não muda. Fora dessas 6 h, cmp = nota mostrada.
+        cmp = sum(_sem_tendencia(per[sid]["parts"][j], tend_slot[j]) for j in range(i, i + WIN)) / WIN
         return {"species": sid, "i": i, "score": round(m, 2), "cmp": round(cmp, 2), "best_start": st, "best_end": _plus(st, 60),
                 "date": st.date(), "why": good, "against": bad,
                 "bait": baits.pick(sp, st.date(), (lake or {}).get("tips", {}).get(sid), low_light, slug)}
@@ -285,16 +292,18 @@ def build(place, raw, species_db, lakes, now=None):
             "nws_update": (raw.get("grid") or {}).get("updateTime"), "collected_at": collected.astimezone(TZ)}
 
 
-def _sem_pressao(parts):
-    """Nota de uma faixa recalculada sem o fator pressão (mesma conta de score.slot_score)."""
-    pos = sum(p for k, (p, _) in parts.items() if p > 0 and k != "pressure")
-    neg = sum(p for k, (p, _) in parts.items() if p < 0 and k != "pressure")
+def _sem_tendencia(parts, tend):
+    """Nota de uma faixa recalculada sem os pontos da variação de pressão (`tend`); os da frente fria ficam.
+    Mesma conta de score.slot_score: com tend = 0 dá exatamente a nota mostrada."""
+    vals = [p - tend if k == "pressure" else p for k, (p, _) in parts.items()]
+    pos = sum(x for x in vals if x > 0)
+    neg = sum(x for x in vals if x < 0)
     return max(0.0, min(10.0, BASE + SPAN * (1 - math.exp(-pos / K)) + neg))
 
 
 def _best_days(days):
-    """Selo "⭐ Best day this week" (aba Week). Compara as notas dos dias SEM o fator pressão (`cmp`), que só
-    existe nas próximas horas e daria o selo a "hoje" só por ele; a nota mostrada não muda. O selo vai para o
+    """Selo "⭐ Best day this week" (aba Week). Compara as notas dos dias SEM a variação de pressão (`cmp`), que só
+    existe nas próximas 6 h e daria o selo a "hoje" só por ela; a nota mostrada não muda. O selo vai para o
     dia de maior nota arredondada se ele for "Good" (>= 5,5) e no máximo 2 dias empatarem nela.
     Três ou mais empatados = nenhum dia se destaca, e a aba Week diz isso em vez de escolher no cara ou coroa.
     Dia fraco (sem sinal de fonte) não ganha selo. Devolve (datas com selo, motivo de não ter selo ou None):
@@ -302,14 +311,20 @@ def _best_days(days):
     cand = [d for d in days if d["opt"] and not d["no_forecast"] and not d["opt"].get("weak")]
     if len(cand) < 4:   # menos de 4 dias com nota não é "semana"
         return [], None
-    v = lambda d: d["opt"].get("cmp", d["opt"]["score"])   # sem a pressão, que só "hoje" pode ter
+    v = lambda d: d["opt"].get("cmp", d["opt"]["score"])   # sem a variação de pressão, que só "hoje" pode ter
+    shown = lambda d: int(round(d["opt"]["score"]))          # a nota que a página mostra
     top = max(int(round(v(d))) for d in cand)
     tops = [d for d in cand if int(round(v(d))) == top]
     if not all(v(d) >= 5.5 for d in tops):
+        if any(d["opt"]["score"] >= 5.5 for d in cand):   # só hoje chega a Good, e só pela pressão: sem aviso (revisão final B1)
+            return [], None
         return [], {"why": "low", "top": top, "n": len(tops)}
-    if len(tops) > 2:   # "bonus": algum dos empatados mostra 1 a mais na página só pela pressão (revisão A4 do estudo v2)
-        return [], {"why": "tie", "top": top, "n": len(tops),
-                    "bonus": any(int(round(d["opt"]["score"])) != top for d in tops)}
+    if len(tops) > 2:
+        # n conta também o dia que MOSTRA a nota do topo sem empatar nela (hoje, pela pressão; revisão final M2).
+        # "bonus": algum empatado mostra outra nota só pela pressão: "up" a mais, "down" a menos (revisão A4 do estudo v2).
+        n = sum(1 for d in cand if int(round(v(d))) == top or shown(d) == top)
+        bonus = "up" if any(shown(d) > top for d in tops) else "down" if any(shown(d) < top for d in tops) else False
+        return [], {"why": "tie", "top": top, "n": n, "bonus": bonus}
     return [d["date"] for d in tops], None
 
 
