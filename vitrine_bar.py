@@ -1363,3 +1363,33 @@ def migra_garage_19nov():
         return True
     finally:
         conn.close()
+
+
+def migra_garage_02dez():
+    """02/dez, pedido do dono do Garage (via Diogo, áudio): sai a frase fixa "Baldes com preço promocional a noite toda,
+    menos na quinta." (cfg.happy.obs). Quinta agora tem happy hour até as 2h e a frase ficou errada; ela não tem campo no
+    painel (o "Salvar o bar" guarda o que já estava). A nota da seção Baldes ("Preço promocional a noite toda, menos na
+    quinta.") sai inteira (03/dez: "só tira esse negócio aí"). Horário, dias e "o dia todo" ficam como o dono deixou.
+    Roda UMA vez (marca 'garage_02dez' no cfg)."""
+    conn = get_vit_db()
+    try:
+        loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
+        if not loja:
+            return False
+        c = cfg_de(loja)
+        if 'garage_02dez' in (c.get('migracoes') or []):
+            return False
+        if isinstance(c.get('happy'), dict) and 'obs' in c['happy']:
+            c['happy'] = {k: v for k, v in c['happy'].items() if k != 'obs'}
+        secs = [dict(s) for s in (c.get('secoes') or [])]
+        for s in secs:
+            nota = s.get('nota') or ''
+            if 'menos na quinta' in nota.lower():
+                s['nota'] = ''   # 03/dez, dono: "só tira esse negócio aí", não é mais desconto a noite toda
+        c['secoes'] = secs
+        c['migracoes'] = (c.get('migracoes') or []) + ['garage_02dez']
+        conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
