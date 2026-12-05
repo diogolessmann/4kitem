@@ -1273,6 +1273,7 @@ async function jaPaguei() {
 
   <form method="POST" id="form-pedido" onsubmit="
     if (tipoAtual === 'flash' && !_nomeFurarOk(document.getElementById('inp-nome'), 'inp-nome-erro')) return false;
+    if (TIPOS_MUSICA_OBRIG.includes(tipoAtual) && !document.getElementById('inp-mm-yt').value) { mmEscolher(); return false; }
     const btn = document.getElementById('btn-confirmar');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
   ">
@@ -1345,7 +1346,7 @@ async function jaPaguei() {
       {%- endfor %}
       <div class="dica-nome">A TV avisa antes, todo mundo canta junto e no fim sai um recado do bar.</div>
     </div>
-    {#- 🎵 29/11/26: a música que toca junto (opcional, já inclusa no preço) #}
+    {#- 🎵 29/11/26: a música que toca junto (já inclusa no preço; 04/12/26: obrigatória no 💌 🍻 😏 📣, opcional no 🎂) #}
     <div class="form-group" id="mm-group" style="display:none">
       <input type="hidden" name="musica_yt" id="inp-mm-yt" value="">
       <input type="hidden" name="musica_tit" id="inp-mm-tit" value="">
@@ -1354,7 +1355,7 @@ async function jaPaguei() {
         <div class="mm-tit">🎵 <span id="mm-tit"></span></div>
         <div class="dica-nome" id="mm-dica">Toca furando a fila. Já está no preço.</div>
         <button type="button" class="mm-mini" onclick="mmEscolher()">Trocar</button>
-        <button type="button" class="mm-mini" onclick="mmTirar()">Tirar</button>
+        <button type="button" class="mm-mini" id="mm-tirar" onclick="mmTirar()">Tirar</button>
       </div>
     </div>
     <div class="form-group" id="msg-group" style="display:none">
@@ -1898,7 +1899,8 @@ function escolherDonate(v, btn) {
 }
 
 // 🎵 29/11/26 (leva29): os campos novos dos momentos pagos
-const TIPOS_DE_PARA = {{ (tipos_de_para or [])|tojson }}, TIPOS_COM_MUSICA = {{ (tipos_com_musica or [])|tojson }};
+const TIPOS_DE_PARA = {{ (tipos_de_para or [])|tojson }}, TIPOS_COM_MUSICA = {{ (tipos_com_musica or [])|tojson }},
+      TIPOS_MUSICA_OBRIG = {{ (tipos_musica_obrig or [])|tojson }};{# 🎵 04/12/26: 💌 🍻 😏 📣 sem música não envia #}
 const DE_PARA_MAX = {{ de_para_max|default(80) }}, RECADO_MAX = {{ recado_max|default(60) }}, TEMA_PADRAO = {{ (tema_padrao or '')|tojson }};
 let _mmTipo = '';   // escolhendo a música que vai junto (a busca abriu pelo formulário)
 function _msgConta() {
@@ -1934,6 +1936,10 @@ function _camposNovos(key) {
   }
   if (mg) mg.style.display = TIPOS_COM_MUSICA.includes(key) ? 'block' : 'none';
   if (!TIPOS_COM_MUSICA.includes(key)) mmTirar();
+  {#- 🎵 04/12/26 (Garage): no 💌 🍻 😏 📣 a música é obrigatória: o botão pede, e não tem "Tirar" #}
+  const mob = TIPOS_MUSICA_OBRIG.includes(key), mbt = document.getElementById('mm-btn'), mtr = document.getElementById('mm-tirar');
+  if (mbt) mbt.textContent = mob ? '🎵 Escolha a sua música (já está no preço)' : '🎵 Escolha a música que vai tocar junto (já incluso)';
+  if (mtr) mtr.style.display = mob ? 'none' : '';
   {#- revisão 29/11 (C1): o que acontece de verdade com a música, por pedido #}
   const md = document.getElementById('mm-dica');
   if (md) md.textContent = key === 'parabens' ? 'Toca depois do parabéns, furando a fila. Já está no preço.'

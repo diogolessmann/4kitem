@@ -5430,7 +5430,7 @@ def jukebox(token, pix_id=None):
                            recado_max=RECADO_MAX,   # 16/11/26 (L2): o campo do recado no celular
                            # 🎵 29/11/26 (leva29): o texto do 💌 🍻 😏, quem leva música junto e os temas do 🎂
                            de_para_max=DE_PARA_TEXTO_MAX, tipos_de_para=list(TIPOS_DE_PARA),
-                           tipos_com_musica=list(TIPOS_COM_MUSICA), parab_temas=_PT.para_celular(),
+                           tipos_com_musica=list(TIPOS_COM_MUSICA), tipos_musica_obrig=list(TIPOS_MUSICA_OBRIGATORIA), parab_temas=_PT.para_celular(),
                            tema_padrao=_PT.TEMA_PADRAO,
                            # 24/10/26 (momentos no telão, D8): "O próximo brinde sai lá pelas 22h40." antes do PIX
                            brinde_proximo=(_brinde_proximo(b, (pix_pendente or {}).get('pedido_id') or locals().get('pedido_id_sucesso'))
@@ -5640,6 +5640,10 @@ DE_PARA_TEXTO_MAX = 80
 TIPOS_PARA_OBRIGATORIO = ('dedicatoria', 'cantada')   # 🍻 o brinde pode ser geral (sem "pra quem" = o bar todo)
 MSG_PARA_QUEM = 'Diz pra quem é. O nome sai na TV. 💌'
 MSG_PARA_QUEM_RUIM = 'Sem palavrão, política, link ou telefone no "pra quem", beleza? 😉'
+# 🎵 04/12/26 (Garage, áudio do dono: "paguei 7,90 só pra aparecer uma mensagem"): no 💌 🍻 😏 📣 a música é OBRIGATÓRIA,
+# como no ⚡ furar (o cliente não via que podia escolher). O 🎂 segue opcional (o parabéns já é a música dele).
+# A trava é no celular (o envio sem música abre a busca); o servidor aceita como antes (página aberta antes da subida).
+TIPOS_MUSICA_OBRIGATORIA = ('dedicatoria', 'brinde', 'cantada', 'salve')
 
 
 def _momento_musica_erro(b, yt, tit, ip_cliente, nome):

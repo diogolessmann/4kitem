@@ -353,10 +353,17 @@
       if (r.msg) q += ' · “' + r.msg + '”';
       if (p.titulo_pedido) q += ' · 🎵 ' + p.titulo_pedido;
       var cor = (TIPO_CONFIG[r.t] || TIPO_CONFIG.brinde).cor;
-      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, ESQ_LER_MS)) _recado(p, n + 1); else RW = 0;
+      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1); else RW = 0;
     }, n ? 3000 : 4000);
   }
 
+  // 🎵 04/12/26 (Garage: "tem que ficar no mínimo um minuto e meio"): o recado fica 90 s na tarja (era 15) e sai 20 s
+  // antes do fim da música (o AÍ VEM do próximo pedido cabe); em música curta, nunca menos que os 15 s de antes
+  var REC_MS = 90000;
+  function _recMs() {
+    var r = _resta();
+    return r < 1e9 ? Math.max(ESQ_LER_MS, Math.min(REC_MS, Math.round((r - 20) * 1000))) : REC_MS;
+  }
   function _resta() {
     var t = 0, du = 0;
     try { t = player.getCurrentTime(); du = player.getDuration(); } catch (e) {}
