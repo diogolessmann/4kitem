@@ -90,10 +90,10 @@ html.js .sem-js{display:none!important}
     var fd=new FormData(f); if(e.submitter&&e.submitter.name)fd.set(e.submitter.name,e.submitter.value);
     fd.delete('_csrf');
     if(f.dataset.confirma&&!confirm(f.dataset.confirma))return;
-    var ev=new CustomEvent('vb:antes',{detail:fd,cancelable:true}); if(!f.dispatchEvent(ev))return;
+    var ev=new CustomEvent('vb:antes',{detail:fd,cancelable:true,bubbles:true}); if(!f.dispatchEvent(ev))return;
     f.classList.add('salvando');
     vbPost(f.action,fd).then(function(j){f.classList.remove('salvando');vbAviso(j.msg||(j.ok?'Salvo':'Não salvou'),!j.ok);
-      f.dispatchEvent(new CustomEvent('vb:depois',{detail:j}))});
+      f.dispatchEvent(new CustomEvent('vb:depois',{detail:j,bubbles:true}))});
   });
 })();
 </script>
