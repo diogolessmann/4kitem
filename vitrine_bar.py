@@ -702,11 +702,11 @@ def _publica(loja, nome_tpl, tipo_evento, **kw):
     c = cfg_de(loja)
     if not c.get('indexar'):
         g.bar_noindex = True
-    g.bar_cache = 'no-cache'               # preço e "aberto agora" mudam: nada de página velha presa no celular
+    # Preço, "aberto agora" e happy hour mudam com a hora: nada de cópia guardada no celular. É no-store (não no-cache) porque
+    # na seta de voltar o navegador mostra a cópia sem perguntar ao servidor: aparecia happy hour que já tinha acabado.
+    g.bar_cache = 'no-store'
     ctx = _ctx(loja, c)
     ctx.update(kw.pop('extra', lambda ctx: {})(ctx))
-    if ctx.get('hh') and ctx['hh'].get('rolando'):
-        g.bar_cache = 'no-store'           # happy hour rolando: voltar pela seta do navegador busca a página de novo
     resp = make_response(render_template(_TPL + nome_tpl, **ctx, **kw))
     return _conta(resp, loja, c, tipo_evento)
 

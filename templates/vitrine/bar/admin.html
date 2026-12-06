@@ -388,21 +388,28 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   });
   document.addEventListener('vb:antes',function(e){
     var f=e.target; if(!f.classList.contains('pf'))return;
-    var inp=f.querySelector('input[name=valor]'),a=num(inp.dataset.antes),n=num(inp.value);
-    if(inp.value.trim()&&n===null){vbAviso('Escreve só o número, tipo 11,90.',true);e.preventDefault();return}
+    var inp=f.querySelector('input[name=valor]'),a=num(inp.dataset.antes),txt=inp.value.trim(),n=num(txt);
+    function volta(){inp.value=inp.dataset.antes;f.classList.remove('salvo');e.preventDefault()}      /* o campo mostra sempre o que está salvo */
+    if(txt&&(n===null||!/^[\d.,\sR$]+$/.test(txt))){vbAviso('Escreve só o número, tipo 11,90.',true);volta();return}
     var fz=f.querySelector('input[name=forcar]');
-    if(fz&&fz.value==='1')return;      /* já confirmou o aviso do happy hour */
-    if(a&&n&&(n/a>3||n/a<1/3)&&!confirm('Confere: R$ '+inp.value.trim()+'? Antes era R$ '+inp.dataset.antes+'.')){inp.value=inp.dataset.antes;e.preventDefault()}
+    if(!(fz&&fz.value==='1')){      /* forcar=1: já confirmou o aviso do happy hour */
+      if(!txt&&inp.dataset.antes&&f.classList.contains('preco')&&!confirm('Tirar o preço? O cardápio vai mostrar "preço no balcão".')){volta();return}
+      if(a&&n&&(n/a>3||n/a<1/3)&&!confirm('Confere: R$ '+txt+'? Antes era R$ '+inp.dataset.antes+'.')){volta();return}
+    }
+    f.dataset.env=inp.value;      /* o que foi enviado: a resposta só mexe no campo se o dono não digitou outra coisa nesse meio-tempo */
   });
   document.addEventListener('vb:depois',function(e){
-    var f=e.target,j=e.detail;
-    if(!j.ok&&j.confirmar&&f.classList.contains('pf')){      /* trava do happy hour: preço que parece erro de digitação */
-      var inp0=f.querySelector('input[name=valor]'),h=f.querySelector('input[name=forcar]');
-      if(confirm(j.msg+'\n\nSalvar R$ '+inp0.value.trim()+' mesmo assim?')){h.value='1';f.requestSubmit();setTimeout(function(){h.value=''},100)}
-      else{inp0.value=inp0.dataset.antes}
+    var f=e.target,j=e.detail,pf=f.classList.contains('pf'),inp=pf?f.querySelector('input[name=valor]'):null;
+    var meu=pf&&inp.value===f.dataset.env;      /* o campo ainda tem o valor que foi enviado */
+    if(!j.ok&&j.confirmar&&pf){      /* trava do happy hour: preço que parece erro de digitação */
+      if(!meu)return;                /* já tem outro valor digitado: ele passa pela conferência quando for enviado */
+      var h=f.querySelector('input[name=forcar]');
+      if(confirm(j.msg+'\n\nSalvar R$ '+inp.value.trim()+' mesmo assim?')){h.value='1';f.requestSubmit();setTimeout(function(){h.value=''},100)}
+      else{inp.value=inp.dataset.antes}
       return}
-    if(!j.ok)return;
-    if(f.classList.contains('pf')){var inp=f.querySelector('input[name=valor]');inp.value=j.valor;inp.dataset.antes=j.valor;f.classList.add('salvo');setTimeout(function(){f.classList.remove('salvo')},2500);
+    if(!j.ok){if(meu)inp.value=inp.dataset.antes;return}      /* não salvou: o campo volta a mostrar o que está salvo */
+    if(pf){inp.dataset.antes=j.valor;
+      if(meu){inp.value=j.valor;f.classList.add('salvo');setTimeout(function(){f.classList.remove('salvo')},2500)}
       var em=document.getElementById('precos-em');if(em&&j.em)em.textContent=j.em}
     if(f.classList.contains('seg')){f.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String((b.value==='1')===j.tem))});f.closest('.it').classList.toggle('acabou',!j.tem)}
     if(f.querySelector('.estrela')){var b=f.querySelector('.estrela');b.setAttribute('aria-pressed',String(j.on));b.value=j.on?'0':'1'}
