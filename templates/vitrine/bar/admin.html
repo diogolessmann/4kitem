@@ -241,7 +241,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     <input type="hidden" name="_csrf" value="{{ csrf }}">
     <section class="card" aria-labelledby="t-hh-chave">
       <h2 id="t-hh-chave">Ligar o happy hour</h2>
-      <label class="chk"><span class="sw-h"><input type="checkbox" name="ativo" value="1"{% if ativo %} checked{% endif %}><i></i></span> {{ 'Ligado: o cardápio segue os horários abaixo' if ativo else 'Desligado: nenhum happy hour no cardápio' }}</label>
+      <label class="chk"><span class="sw-h"><input type="checkbox" name="ativo" value="1" id="hh-chave"{% if ativo %} checked{% endif %}><i></i></span> <span id="hh-chave-txt">{{ 'Ligado: o cardápio segue os horários abaixo' if ativo else 'Desligado: nenhum happy hour no cardápio' }}</span></label>
       <p class="dica">Desligou aqui, some tudo de uma vez (feriado, bar fechado). Os horários abaixo ficam guardados.</p>
     </section>
 
@@ -389,6 +389,8 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     var f=e.target; if(!f.classList.contains('pf'))return;
     var inp=f.querySelector('input[name=valor]'),a=num(inp.dataset.antes),n=num(inp.value);
     if(inp.value.trim()&&n===null){vbAviso('Escreve só o número, tipo 11,90.',true);e.preventDefault();return}
+    var fz=f.querySelector('input[name=forcar]');
+    if(fz&&fz.value==='1')return;      /* já confirmou o aviso do happy hour */
     if(a&&n&&(n/a>3||n/a<1/3)&&!confirm('Confere: R$ '+inp.value.trim()+'? Antes era R$ '+inp.dataset.antes+'.')){inp.value=inp.dataset.antes;e.preventDefault()}
   });
   document.addEventListener('vb:depois',function(e){
@@ -420,6 +422,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   document.querySelectorAll('[data-apaga]').forEach(function(b){b.addEventListener('click',function(e){if(!confirm('Apagar esta foto do site?'))e.preventDefault()})});
   /* aba Happy hour: linha apagada quando o dia está desligado; copiar a 1ª linha ligada */
   document.querySelectorAll('.linha-dia input[type=checkbox]').forEach(function(c){c.addEventListener('change',function(){c.closest('.linha-dia').classList.toggle('off',!c.checked)})});
+  var ck=document.getElementById('hh-chave');if(ck)ck.addEventListener('change',function(){document.getElementById('hh-chave-txt').textContent=ck.checked?'Ligado: o cardápio segue os horários abaixo':'Desligado: nenhum happy hour no cardápio (toca em Salvar)'});
   var cp=document.getElementById('hh-copia');
   if(cp)cp.addEventListener('click',function(){
     var ls=[].slice.call(document.querySelectorAll('.linha-dia')),ref=ls.filter(function(l){return l.querySelector('input[type=checkbox]').checked})[0]||ls[0];
