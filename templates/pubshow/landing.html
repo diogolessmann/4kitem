@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{#- 💎 23/11/26 (planos): P3 = o site dos 3 planos (fora do modelo novo, que segue com o plano único). Só com o PIX automático ligado e o app ficando com parte (taxa_txt): sem isso não existe "% do app", fica o plano único #}{%- set P3 = (planos_site and taxa_txt and not modelo_novo) %}{%- set MZ = pubshow_musica_zero() if P3 else "" %}{%- set VIP = (planos_site|selectattr("chave", "equalto", "vip")|first) if P3 else none %}
+{#- 💎 23/11/26 (planos): P3 = o site dos 3 planos (fora do modelo novo, que segue com o plano único). Só com o PIX automático ligado e o app ficando com parte (taxa_txt): sem isso não existe "% do app", fica o plano único #}{%- set P3 = (planos_site and taxa_txt and not modelo_novo) %}{%- set VIP = (planos_site|selectattr("chave", "equalto", "vip")|first) if P3 else none %}
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -17,7 +17,7 @@
   gtag('js', new Date());
   gtag('config', 'G-0JQBJ01C0Z');
 </script>
-<meta name="description" content="Jukebox digital para bar, na TV que você já tem: {% if P3 %}o cliente lê o QR, pede música pelo celular (grátis no Inicial e no Premium; {{ MZ }} no FREE) e paga no PIX quando quer aparecer na TV. 3 planos: FREE (sem mensalidade), Inicial ({{ PLANO.preco_fmt }}/mês) e Premium ({{ VIP.mensal_txt }}).{% else %}o cliente lê o QR, pede música de graça e paga no PIX só se quiser aparecer. Plano único de {{ PLANO.preco_fmt }}/mês.{% endif %}">
+<meta name="description" content="Jukebox digital para bar, na TV que você já tem: {% if P3 %}o cliente lê o QR, pede música de graça pelo celular e paga no PIX quando quer aparecer na TV. 3 planos: FREE (sem mensalidade), Inicial ({{ PLANO.preco_fmt }}/mês) e Premium ({{ VIP.mensal_txt }}).{% else %}o cliente lê o QR, pede música de graça e paga no PIX só se quiser aparecer. Plano único de {{ PLANO.preco_fmt }}/mês.{% endif %}">
 <link rel="canonical" href="https://www.4kitem.com.br/pubshow/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -194,12 +194,12 @@
 <header class="wrap">
   <div class="hero">
     <div>
-{% if P3 %}      <div class="tag">Música grátis no Inicial e no Premium · Recados na TV · PIX</div>{% else %}      <div class="tag">Música grátis pro cliente · Recados na TV · PIX</div>{% endif %}
+      <div class="tag">Música grátis pro cliente · Recados na TV · PIX</div>
       <h1>Jukebox para bar na TV que você já tem. <span class="grad">A casa vira palco.</span></h1>
       {% if modelo_novo %}
       <p class="sub">Com o PubShow, o cliente aponta a câmera para o QR da mesa e pede música de graça, sem baixar app. Quem quer aparecer paga no PIX por um parabéns, um recado ou a vez dele na TV. O dinheiro cai na conta do bar na hora, e a mensalidade sai do próprio jukebox.</p>
       {% else %}
-{% if P3 %}      <p class="sub">Com o PubShow, o cliente aponta a câmera para o QR da mesa e pede música sem baixar app (grátis no Inicial e no Premium; {{ MZ }} no FREE). Quem quer aparecer paga no PIX por um parabéns, um recado ou a vez dele na TV. Você acompanha no painel quanto os momentos renderam pro bar.</p>{% else %}      <p class="sub">Com o PubShow, o cliente aponta a câmera para o QR da mesa e pede música de graça, sem baixar app. Quem quer aparecer paga no PIX por um parabéns, um recado ou a vez dele na TV. Você acompanha no painel quanto os momentos renderam pro bar.</p>{% endif %}
+      <p class="sub">Com o PubShow, o cliente aponta a câmera para o QR da mesa e pede música de graça, sem baixar app. Quem quer aparecer paga no PIX por um parabéns, um recado ou a vez dele na TV. Você acompanha no painel quanto os momentos renderam pro bar.</p>
       {% endif %}
       <div class="hero-acoes">
         <a href="https://wa.me/{{ SUPORTE_WA }}?text=Quero+ver+o+PubShow+funcionando.+Meu+bar+%C3%A9+___%2C+em+___%2C+e+tem+___+TV(s)." target="_blank" rel="noopener" class="btn btn-primary">Quero ver funcionando</a>
@@ -226,7 +226,7 @@
   <div class="wrap">
     <h2>O que é o PubShow</h2>
     <p class="sub">O PubShow é uma jukebox digital para bar e pub. A TV que o bar já tem vira a jukebox: {% if P3 %}o cliente lê um QR Code, pede música pelo navegador do celular e o clipe entra na fila da TV. Não precisa de máquina, ficha nem aplicativo. São 3 planos. O bar paga {{ PLANO.preco_fmt }} por mês no Inicial, {{ VIP.mensal_txt|replace('/mês', '') }} no Premium ou nada de mensalidade no FREE, e fica com a parte dele de cada momento pago no PIX.</p>{% else %}o cliente lê um QR Code, pede música de graça pelo navegador do celular e o clipe entra na fila da TV. Não precisa de máquina, ficha nem aplicativo. O bar paga {{ PLANO.preco_fmt }} por mês, em plano único, e fica com a parte dele de cada momento pago no PIX.</p>{% endif %}
-    <p class="sub" style="margin-top:12px"><strong>A diferença:</strong> em vários sistemas o cliente paga por música. {% if P3 %}Aqui, no Inicial e no Premium, pedir é grátis (no FREE, que não tem mensalidade, a música custa {{ MZ }}). O cliente só paga{% else %}Aqui, pedir é grátis. O cliente só paga{% endif %} por parabéns, recado ou a vez dele na TV, se o bar ligar isso.</p>
+    <p class="sub" style="margin-top:12px"><strong>A diferença:</strong> em vários sistemas o cliente paga por música. {% if P3 %}Aqui, pedir é grátis nos 3 planos. O cliente só paga{% else %}Aqui, pedir é grátis. O cliente só paga{% endif %} por parabéns, recado ou a vez dele na TV, se o bar ligar isso.</p>
   </div>
 </section>
 
@@ -247,7 +247,7 @@
       <div class="passo">
         <div class="passo-num">2</div>
         <h3>O cliente pede</h3>
-{% if P3 %}        <p>Música grátis no Inicial e no Premium ({{ MZ }} no FREE). Os momentos na TV são pagos no PIX, com o preço final na tela.</p>{% else %}        <p>Música é grátis. Os momentos na TV são pagos no PIX, com o preço final na tela.</p>{% endif %}
+        <p>Música é grátis. Os momentos na TV são pagos no PIX, com o preço final na tela.</p>
         <img class="print print-cel" src="{{ url_for('static', filename='pubshow/prints/celular_momentos_26out.webp') }}" width="750" height="1624"
              loading="lazy" alt="Celular do cliente com os momentos e os preços no PIX">
       </div>
@@ -296,7 +296,7 @@
 <section class="section" id="momentos">
   <div class="wrap">
     <div class="tag">Os momentos</div>
-{% if P3 %}    <h2>Pedir música é grátis no Inicial e no Premium. <span class="grad">O cliente paga pelo momento.</span></h2>{% else %}    <h2>Pedir música é grátis. <span class="grad">O cliente paga pelo momento.</span></h2>{% endif %}
+    <h2>Pedir música é grátis. <span class="grad">O cliente paga pelo momento.</span></h2>
     <div class="momentos">
       {% for m in momentos %}
       <div class="mom" data-tipo="{{ m.tipo }}">
@@ -362,11 +362,8 @@
         <div class="p3-nome">{{ p.emoji }} {{ p.nome }}</div>
         <div class="p3-preco">{% if p.mensal_cent > 0 %}{{ p.mensal_txt }}{% else %}Sem mensalidade{% endif %}</div>
         <ul class="p3-lista">
-          {%- if p.chave == 'zero' %}
-          <li>Música: {{ MZ }} pro cliente, no PIX</li>
-          {%- else %}
+          {#- 🎵 07/12/26 (leva32): música grátis nos 3 planos #}
           <li>Música grátis pro cliente</li>
-          {%- endif %}
           <li>De cada pedido pago: {{ p.bar_pct }}% pro bar e {{ p.app_pct }}% pro app</li>
           {%- if p.chave == 'zero' %}
           <li>A gente liga com você, pelo WhatsApp</li>
@@ -377,7 +374,7 @@
       </div>
       {%- endfor %}
     </div>
-    <p class="nota planos3-nota">Nos 3 planos a divisão vale pra todo pedido pago: música, furar a fila, momentos, karaokê e 🙋 chamar o garçom. O cliente vê o total antes de pagar.</p>
+    <p class="nota planos3-nota">Nos 3 planos a divisão vale pra todo pedido pago: furar a fila, momentos, karaokê e 🙋 chamar o garçom. O cliente vê o total antes de pagar.</p>
     {%- endif %}
     <div class="preco-box" style="text-align:left">
       {%- if not P3 %}
@@ -391,7 +388,7 @@
       {%- endif %}
       {%- endif %}
       <ul class="feats">
-        {% for f in PLANO.features %}<li>{% if P3 and 'grátis' in f and 'música' in f|lower %}Pedir música pelo QR, sem app (grátis no Inicial e no Premium; {{ MZ }} no FREE){% else %}{{ f }}{% endif %}</li>{% endfor %}
+        {% for f in PLANO.features %}<li>{{ f }}</li>{% endfor %}
       </ul>
       {% if plano_em_dia %}
       <a href="/pubshow/painel" class="btn btn-primary">Seu plano está ativo → Painel</a>

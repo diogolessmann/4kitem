@@ -587,7 +587,6 @@ NIVEIS_ORDEM = ('zero', 'basico', 'vip')
 # Só no bar SEM plano (a regra de antes): o 🙋 (GARCOM_BAR_CENT), o karaokê (as constantes do _K) e a gorjeta/donate na env
 TIPOS_METADE = ('pular_espera',)
 TIPOS_FORA_DO_PLANO = TIPOS_EQUIPE + ('donate_bar',)
-MSG_MUSICA_PAGA = '🎵 Aqui cada música é {preco} no PIX. Escolhe a música e toca em "🎵 Escolher a música".'
 
 
 def _nivel_do_bar(b):
@@ -685,17 +684,6 @@ def _pubshow_planos_site_global():
     return planos_site()
 
 
-def musica_zero_txt():
-    """'R$ 2': o que a música custa pro cliente no Zero de um bar NOVO, pro site (landing, FAQ, llms.txt e home). Ponte =
-    PRECO_PULAR_EFI + a taxa do PIX; o split da produção = R$ 2 + PUBSHOW_CONV_CENT=0. O celular e a TV leem o DO BAR."""
-    return _reais_curto(MUSICA_FREE_TOTAL)   # 💰 29/11/26: R$ 1 (o bar com plano não tem taxa por cima)
-
-
-@pubshow_bp.app_template_global('pubshow_musica_zero')
-def _pubshow_musica_zero_global():
-    return musica_zero_txt()
-
-
 def planos_no_site():
     """O site (landing, FAQ, llms.txt e home) mostra os 3 planos só com o PIX automático ligado e o app ficando com parte.
     Sem gateway ou com a chave de emergência não existe "% do app": fica o plano único de antes (a regra de 27/10). O site
@@ -745,7 +733,7 @@ def _planos_custa_txt(preco):
     # 💰 29/11/26: os nomes ao público (FREE, Inicial, Premium) vêm do NIVEIS, como os %
     nz, nb, nv = (p[k]['nome'] for k in ('zero', 'basico', 'vip'))
     return (f"{preco} por mês no {nb}{pct('basico')}. {nv}: {_reais_curto(p['vip']['mensal_cent'] / 100)} por mês"
-            f"{pct('vip')}. {nz}: sem mensalidade{pct('zero')}, e a música custa {musica_zero_txt()} pro cliente. "
+            f"{pct('vip')}. {nz}: sem mensalidade{pct('zero')}. "   # 🎵 07/12/26 (leva32, Diogo 01/12): música grátis nos 3 planos
             f'Tudo incluso nos 3. No {nb} e no {nv}, 7 dias grátis, sem cartão.')
 
 
@@ -887,11 +875,11 @@ def _preco_garcom(b):
 # (R$ 5), namoro, 🙋, gorjeta e donates não mudam. O 👑 vip (oculto; vira o 🚀 Super fura fila) já nasce a R$ 8,90
 # 💰 29/11/26 (Diogo, item 7): a tabela nova, o TOTAL que o cliente paga. O ⚡ furar comum entrou na tabela (5,90): o
 # painel grava todo campo de preço, então o salvo de antes (R$ 4 + R$ 1 = R$ 5) prenderia o bar no preço velho. O 🎤
-# karaokê (4,90) mora no pubshow_karaoke (PIX_TOTAL_CENT) e a música do FREE (1,00) em MUSICA_FREE_TOTAL
+# karaokê (4,90) mora no pubshow_karaoke (PIX_TOTAL_CENT)
 # 💰 29/11/26 ~21h (Diogo): "O fura fila precisa ser 4,90, não 5,90". O ⚡ comum = R$ 4,90 no total (o 🚀 segue 9,90)
 PRECO_TOTAL_FIXO = {'parabens': 9.90, 'vip': 9.90, 'dedicatoria': 8.90, 'brinde': 7.90, 'cantada': 6.90, 'salve': 6.90,
                     'flash': 4.90}
-MUSICA_FREE_TOTAL = 1.00   # 💰 29/11/26: escolher a música no Plano FREE (o ⏩ pular_espera), o total do PIX
+# 🎵 07/12/26 (leva32, Diogo 01/12): a MUSICA_FREE_TOTAL (R$ 1 da música no FREE) saiu: pedir música é grátis nos 3 planos
 
 
 def _preco_total_fixo(b, k):
@@ -989,19 +977,17 @@ def _pular_espera_para(b):
     """⏩ Pular a espera (20/10/26) existe neste bar? Só se ele cobra pela Efí (ponte ou split) e a regra da grátis
     (1 a cada GRATIS_INTERVALO_MIN) está ligada. No Asaas não: o mínimo de R$ 5 empataria com o furar a fila."""
     try:
-        # 💎 23/11/26 (planos): no Zero o ⏩ é a música (R$ 2), com ou sem a regra da grátis
-        return (GRATIS_INTERVALO_MIN > 0 or _nivel_do_bar(b) == 'zero') and bool(_ponte_efi_para(b) or _efi_para(b))
+        # 🎵 07/12/26 (leva32, Diogo 01/12): o FREE não tem mais ⏩ próprio (era a música de R$ 1)
+        return GRATIS_INTERVALO_MIN > 0 and bool(_ponte_efi_para(b) or _efi_para(b))
     except Exception:
         return False
 
 
 def _musica_paga(b):
-    """💎 23/11/26 (planos): no Zero pedir música é R$ 2 no PIX (o ⏩ pular_espera, metade/metade). Só com a Efí (ponte ou
-    split): sem ela (PUBSHOW_GATEWAY=asaas, o botão de emergência) o Zero volta pra música grátis, pra nunca travar o bar."""
-    try:
-        return _nivel_do_bar(b) == 'zero' and _pular_espera_para(b)
-    except Exception:
-        return False
+    """🎵 07/12/26 (leva32, Diogo 01/12: "vamos manter grátis"): pedir música é grátis em TODO plano, FREE incluso.
+    Regra fixa: o dono do bar não liga música paga. Fica a função (False sempre) porque celular, TV, painel e
+    boas-vindas leem dela; os momentos pagos e a divisão do plano (_regra_app) não passam por aqui."""
+    return False
 
 
 def _musica_preco_txt(b):
@@ -2369,10 +2355,7 @@ def _tipos_disponiveis(b):
     if 'pular_espera' in tipos and not (('musica_externa' in tipos or 'musica_especifica' in tipos)
                                         and _pular_espera_para(b)):
         del tipos['pular_espera']
-    # 💎 23/11/26 (planos): no Zero a música é R$ 2 no PIX pelo ⏩ (oculto e fora do painel nos outros planos); a grátis
-    # segue no dicionário (as telas da busca leem dela) e o POST recusa (MSG_MUSICA_PAGA)
-    if _musica_paga(b) and ('musica_externa' in tipos or 'musica_especifica' in tipos):
-        tipos['pular_espera'] = TIPOS_PEDIDO['pular_espera']
+    # 🎵 07/12/26 (leva32, Diogo 01/12): o FREE não re-acende mais o ⏩ (era a música de R$ 1); música grátis nos 3
     if 'garcom' in tipos and not _garcom_para(b):
         del tipos['garcom']   # 🙋 15/11/26: só na Efí (R$ 1,40; no Asaas o mínimo é R$ 5) e com preço que fecha
     if 'vip' in tipos and not _super_para(b):
@@ -2948,10 +2931,7 @@ def _precos_do_bar(b):
             # preço fixo (20/10/26): R$ 2 no total, sem preço do bar, teto ou happy hour ("só mantém os preços")
             if _ponte:
                 t['preco'] = PRECO_PULAR_EFI
-            if _nivel_do_bar(b) == 'zero':
-                t.update(nome='Escolher a música', emoji='🎵')   # 💎 23/11/26: no FREE o ⏩ é a música
-                # 💰 29/11/26: R$ 1,00 no total (no plano não tem taxa por cima: _taxa_pix_bar = 0)
-                t['preco'] = round(MUSICA_FREE_TOTAL - _taxa_pix_bar(b, 'pular_espera'), 2)
+            # 🎵 07/12/26 (leva32, Diogo 01/12): no FREE o ⏩ não é mais a música de R$ 1 (segue oculto, catálogo)
             tipos[k] = t
             continue
         if k == 'garcom':
@@ -3913,13 +3893,8 @@ def _site_faq(taxa_txt: str, modelo_novo: bool, fundador: str = '') -> list:
     faq = [
         ('O que é o PubShow?', 'Uma jukebox digital para bar e pub. A TV que o bar já tem vira a jukebox: o cliente pede música '
                                'pelo QR Code, sem baixar app, e o clipe entra na fila da TV.'),
-        # 💎 23/11/26 (planos): os 3 planos, com os números do código. Nunca "grátis" enganoso: no Zero a música é paga
-        # (só com o PIX automático ligado e o app com parte: taxa_txt; senão, as respostas de antes)
-        ('Pedir música é pago?', (f"No {NIVEIS['basico']['nome']} e no {NIVEIS['vip']['nome']}, não: música é grátis, "
-                                  'escolhida na lista do bar ou buscada entre todas as músicas do estilo (se o bar '
-                                  f"liberar). No {NIVEIS['zero']['nome']}, que não tem mensalidade, cada "
-                                  f'música custa {musica_zero_txt()} pro cliente no PIX. Os momentos na TV são pagos nos 3.')
-                                 if taxa_txt else musica),
+        # 🎵 07/12/26 (leva32, Diogo 01/12): música grátis nos 3 planos: a mesma resposta com ou sem os planos no site
+        ('Pedir música é pago?', musica),
         ('Quanto custa pro bar?', _planos_custa_txt(preco) if taxa_txt else
                                   f'{preco} por mês, plano único, tudo incluso. 7 dias grátis, sem cartão.'),
         ('Preciso comprar máquina de jukebox?', 'Não. Você usa a TV que já tem, com um notebook ligado nela.'),
@@ -3995,9 +3970,9 @@ def index():
          'url': 'https://www.4kitem.com.br/pubshow/',
          'description': ('Jukebox digital para bar: a TV do bar vira jukebox, o cliente pede música de graça pelo QR Code, '
                          'sem baixar app, e paga no PIX só pelos momentos na TV, como parabéns e chamar o garçom.')
-                        if (modelo_novo or not taxa_txt) else   # 💎 23/11/26 (planos): no Zero a música é paga
-                        ('Jukebox digital para bar: a TV do bar vira jukebox, o cliente pede música pelo QR Code, '
-                         f"sem baixar app (grátis nos planos {NIVEIS['basico']['nome']} e {NIVEIS['vip']['nome']}), e "
+                        if (modelo_novo or not taxa_txt) else   # 🎵 07/12/26 (leva32): música grátis nos 3 planos
+                        ('Jukebox digital para bar: a TV do bar vira jukebox, o cliente pede música de graça pelo QR Code, '
+                         'sem baixar app, e '
                          'paga no PIX pelos momentos na TV, como parabéns e chamar o garçom. 3 planos: '
                          + ', '.join(NIVEIS[k]['nome'] for k in NIVEIS_ORDEM[:-1]) + f" e {NIVEIS['vip']['nome']}."),
          'offers': {'@type': 'Offer', 'price': preco_str, 'priceCurrency': 'BRL',
@@ -4841,9 +4816,6 @@ def jukebox(token, pix_id=None):
             elif (tipo not in tipos_bar and not _kara) or tipo not in precos_bar:
                 # 🎤 09/11/26 (V2b): o pedido do cartão 🎤 vale mesmo com o "Pedir qualquer música" fechado no bar
                 erro = 'Tipo de pedido inválido.'
-            elif not _kara and tipo in TIPOS_SEMPRE_GRATIS and _musica_paga(b):
-                # 💎 23/11/26 (planos): no Zero não existe música grátis (o 🎤 karaokê segue igual nos 3 planos)
-                erro, erro_tipo = MSG_MUSICA_PAGA.format(preco=_musica_preco_txt(b)), 'musica_paga'
             elif not nome_cliente:
                 erro = ('Informe o nome do aniversariante.' if tipo == 'parabens'
                         else 'Informe o número da tua mesa. 🙋' if tipo == 'garcom' else 'Informe seu nome.')
@@ -10356,7 +10328,7 @@ def painel():
                            APP_REGRA_TXT=app_regra_txt(bd),
                            # 💰 29/11/26: no plano o 🙋 segue a mesma regra (nada de "no 🙋, R$ 0,70") e o donate saiu
                            GARCOM_APP_TXT='' if _nivel_do_bar(bd) else garcom_app_txt(bd), DONATE_APP_TXT='',
-                           musica_div_txt=divisao_txt(MUSICA_FREE_TOTAL, 'pular_espera', bd) if _musica_paga(bd) else '',
+                           musica_div_txt='',   # 🎵 07/12/26 (leva32): música grátis nos 3 planos
                            nivel=_nivel_do_bar(bd), nivel_info=_nivel_info(bd), nivel_rotulo=nivel_txt(bd),
                            musica_paga=_musica_paga(bd), musica_preco_txt=_musica_preco_txt(bd),
                            # conserto da revisão: a frase do plano lida da regra que cobra; Básico/VIP no split sem
@@ -13911,7 +13883,7 @@ def admin_bar_acao(bid):
         conn.execute('UPDATE pubshow_businesses SET plano=?, plano_ativo=1 WHERE id=?', (plano, bid))
     elif acao == 'definir_nivel':
         # 💎 23/11/26 (planos): o nível do bar. NUNCA mexe no plano_cent nem na assinatura (o Garage é VIP pagando R$ 79,90,
-        # fundador). Zero só em bar que vende pela Efí (ponte ou split): sem ela a música de R$ 1 não existe. O Zero liga o
+        # fundador). Zero só em bar que vende pela Efí (ponte ou split): sem ela os momentos do FREE não cobram. O Zero liga o
         # plano_ativo (não tem mensalidade); sair do Zero não desliga nada
         _nv = (request.form.get('nivel') or '').strip().lower()
         _bn = conn.execute('SELECT * FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()

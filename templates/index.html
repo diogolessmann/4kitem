@@ -794,7 +794,7 @@
 {% endif %}
 
   <!-- PUBSHOW: o app ativo vem primeiro (05/11/26) -->
-  {#- 💎 23/11/26 (planos): os 3 planos (fora do modelo novo do site) #}{%- set PS3 = (pubshow_planos_site() if (pubshow_planos_site is defined and pubshow_preco_fmt and not pubshow_modelo_novo and pubshow_planos_no_site is defined and pubshow_planos_no_site()) else []) %}{%- set PS_VIP = (PS3|selectattr("chave", "equalto", "vip")|first) if PS3 else none %}{%- set PS_MZ = pubshow_musica_zero() if PS3 else "" %}
+  {#- 💎 23/11/26 (planos): os 3 planos (fora do modelo novo do site) #}{%- set PS3 = (pubshow_planos_site() if (pubshow_planos_site is defined and pubshow_preco_fmt and not pubshow_modelo_novo and pubshow_planos_no_site is defined and pubshow_planos_no_site()) else []) %}{%- set PS_VIP = (PS3|selectattr("chave", "equalto", "vip")|first) if PS3 else none %}
   <section id="pubshow">
     <div style="max-width:1200px; margin:0 auto;">
       <div class="section-tag reveal">🎵 Para bar e pub</div>
@@ -809,7 +809,7 @@
                  onerror="this.style.display='none';this.parentElement.innerHTML='🎵';this.parentElement.style.fontSize='32px';this.parentElement.style.background='rgba(168,85,247,0.15)';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';">
           </div>
           <h3><a href="/pubshow/" style="color:inherit;text-decoration:none">PubShow</a></h3>
-          <p>Jukebox digital para bares e pubs. {% if PS3 %}O cliente pede música pelo QR (grátis nos planos Inicial e Premium) e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% else %}O cliente pede música pelo QR de graça e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% endif %}
+          <p>Jukebox digital para bares e pubs. {% if PS3 %}O cliente pede música pelo QR de graça e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% else %}O cliente pede música pelo QR de graça e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% endif %}
           <ul class="solution-features">
 {% if PS3 %}            <li>Pedir música pelo QR — sem app</li>{% else %}            <li>Pedir música é grátis — sem app</li>{% endif %}
             <li>Momentos pagos no PIX — entra na fila sozinho</li>
@@ -1416,7 +1416,7 @@
       <h3 style="margin:22px 0 6px">O que é o 4KITEM?</h3>
       <p style="color:var(--text2)">É uma empresa de Santa Catarina que faz apps para pequenos negócios: o PubShow para bar, o AgendaJá para quem trabalha com hora marcada, o MandaJá para delivery, o Amigo Despachante para despachante de trânsito de SC e o DRZAP para tirar dúvidas sobre direitos.</p>
       <h3 style="margin:22px 0 6px">O que é o PubShow?</h3>
-      <p style="color:var(--text2)">É uma jukebox digital para bar. O cliente escaneia o QR Code, {% if PS3 %}pede música pelo celular e o clipe toca na TV que o bar já tem. São 3 planos. O plano custa {{ pubshow_preco_fmt }} por mês no Inicial, com 7 dias grátis; o Premium custa {{ PS_VIP.mensal_txt|replace('/mês', '') }} por mês e o FREE não tem mensalidade (nele a música custa {{ PS_MZ }} pro cliente).</p>{% else %}pede música de graça pelo celular e o clipe toca na TV que o bar já tem.{% if pubshow_preco_fmt %} O plano custa {{ pubshow_preco_fmt }} por mês, com 7 dias grátis.{% endif %}</p>{% endif %}
+      <p style="color:var(--text2)">É uma jukebox digital para bar. O cliente escaneia o QR Code, {% if PS3 %}pede música pelo celular e o clipe toca na TV que o bar já tem. São 3 planos. O plano custa {{ pubshow_preco_fmt }} por mês no Inicial, com 7 dias grátis; o Premium custa {{ PS_VIP.mensal_txt|replace('/mês', '') }} por mês e o FREE não tem mensalidade.</p>{% else %}pede música de graça pelo celular e o clipe toca na TV que o bar já tem.{% if pubshow_preco_fmt %} O plano custa {{ pubshow_preco_fmt }} por mês, com 7 dias grátis.{% endif %}</p>{% endif %}
       <h3 style="margin:22px 0 6px">Preciso instalar alguma coisa?</h3>
       <p style="color:var(--text2)">Não. Os apps abrem no navegador do celular ou do computador.</p>
     </div>

@@ -67,10 +67,10 @@
   {#- Lote D B (16/10/26, aprovado): modo Efí não tem teste grátis — a frase "Sem mensalidade do bolso…" e o passo 4
       (conta Efí). Asaas = o texto de hoje. #}
   {% if nivel == 'zero' %}
-  {#- 💎 23/11/26 (planos): as boas-vindas do Plano FREE (sem mensalidade; a música é paga) #}
+  {#- 💎 23/11/26 (planos): as boas-vindas do Plano FREE (sem mensalidade). 🎵 07/12/26 (leva32): música grátis #}
   <div class="trial-card" id="bv-zero">
     <h3>⚪ Plano FREE: sem mensalidade</h3>
-    <p>Você não paga mensalidade. {% if musica_paga %}O cliente paga {{ musica_preco_txt }} por música no PIX.{% else %}A música está grátis enquanto a Efí estiver desligada.{% endif %} {{ plano_frase }}</p>
+    <p>Você não paga mensalidade. Pedir música é grátis pro cliente. {{ plano_frase }}</p>
   </div>
   {% elif efi_modo %}
   <div class="trial-card" id="bv-sem-bolso">

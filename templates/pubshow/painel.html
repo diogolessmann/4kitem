@@ -907,7 +907,7 @@
   </div>
 
   <!-- 🎵 A regra da música grátis (só leitura) -->
-  {#- 💎 24/11/26 (revisão final): no Plano FREE a música é paga: o card diz o preço, nunca "grátis" #}
+  {#- 🎵 07/12/26 (leva32): música grátis nos 3 planos (o musica_paga do servidor é sempre False) #}
   <div class="card" id="sec-gratis" style="font-size:15px;line-height:1.5">
     <div style="font-weight:900">🎵 Música é {% if musica_paga %}{{ musica_preco_txt }} no PIX{% else %}grátis{% endif %}</div>
     <div style="color:var(--text2)">{% if musica_paga %}{{ musica_div_txt }}. {% elif gratis_min %}1 a cada {{ gratis_min }} min por celular. {% endif %}Pressa? ⚡ Furar a fila.</div>
@@ -1413,9 +1413,9 @@
     {#- 💎 23/11/26 (planos): o Plano FREE não tem mensalidade: nem Assinar nem Cancelar (o /assinar e o cancelar voltam pra cá) #}
     <div id="plano-zero" style="font-size:13px;color:var(--text2);line-height:1.6">
       <div style="font-weight:800;font-size:15px;margin-bottom:4px;color:var(--text)">⚪ Plano FREE · sem mensalidade</div>
-      {#- conserto da revisão: a música só quando é paga de verdade (sem a Efí ela volta a ser grátis); a frase do plano
-          vem da regra que cobra (plano_frase_txt: emergência = 100% pro bar; no mínimo R$ 1 pro bar) #}
-      {% if musica_paga %}O cliente paga {{ musica_preco_txt }} por música no PIX.{% else %}A música está grátis enquanto a Efí estiver desligada.{% endif %} {{ plano_frase }}
+      {#- 🎵 07/12/26 (leva32): música grátis nos 3 planos; a frase do plano vem da regra que cobra (plano_frase_txt:
+          emergência = 100% pro bar) #}
+      Pedir música é grátis pro cliente. {{ plano_frase }}
     </div>
     {% elif not b.plano_ativo and efi and not nivel %}
     {# VCa-01/02 (16/10/26): bar na Efí que cancelou (ou foi desativado) — sem "Assinar" no Asaas (seria mensalidade 2x) #}
