@@ -150,10 +150,11 @@
   var e=document.getElementById('hh-falta');if(!e)return;
   var t0=Date.now(),resta=(+e.getAttribute('data-seg'))*1000;   /* o servidor diz quanto falta; o relógio do celular só mede o tempo que passou */
   function f(m){var h=Math.floor(m/60),mm=m%60;return h?(mm?h+'h'+(mm<10?'0':'')+mm:h+'h'):m+' min'}
-  function tic(){var r=resta-(Date.now()-t0);if(r<=0)return;e.textContent='acaba em '+f(Math.max(1,Math.ceil(r/60000)))}
+  function tic(){var r=resta-(Date.now()-t0);if(r<=-1500){location.reload();return}if(r<=0)return;e.textContent='acaba em '+f(Math.max(1,Math.ceil(r/60000)))}
   setInterval(tic,20000);
   setTimeout(function(){location.reload()},resta+1500);   /* acabou o horário: a categoria some sozinha */
   document.addEventListener('visibilitychange',function(){if(!document.hidden){var r=resta-(Date.now()-t0);if(r<=0)location.reload();else tic()}});
+  window.addEventListener('pageshow',function(ev){if(ev.persisted){var r=resta-(Date.now()-t0);if(r<=0)location.reload();else tic()}});   /* voltou pela seta do navegador */
 })();
 </script>
 {% endif %}

@@ -233,6 +233,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   <section class="card" aria-labelledby="t-hh-agora">
     <h2 id="t-hh-agora">Agora</h2>
     {% if hh and hh.rolando %}<p class="hh-agora rola"><i></i>Rolando no cardápio · até {{ hh.ate }} (falta {{ hh.falta_txt }})</p>
+    {% elif hh and hh.sem_item %}<p class="hh-agora"><i></i>No horário, mas nenhum item vale agora: a categoria não aparece no cardápio</p>
     {% elif hh %}<p class="hh-agora"><i></i>Fora do horário: a categoria não aparece no cardápio</p>
     {% else %}<p class="hh-agora"><i></i>{{ 'Desligado' if not ativo else 'Nenhum dia ligado' }}: o cardápio mostra só o preço normal</p>{% endif %}
   </section>
