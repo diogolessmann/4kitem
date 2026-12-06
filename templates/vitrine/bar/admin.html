@@ -384,19 +384,20 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   /* preço: salva quando sai do campo; confere "dedo gordo" (3x maior ou menor) antes */
   document.querySelectorAll('form.pf input[name=valor]').forEach(function(inp){
     inp.addEventListener('change',function(){inp.form.requestSubmit()});
+    inp.addEventListener('input',function(){inp._dig=true});      /* o dono mexeu no campo depois do último envio: resposta nenhuma troca o que ele digita */
     inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur()}});
   });
   document.addEventListener('vb:antes',function(e){
     var f=e.target; if(!f.classList.contains('pf'))return;
     var inp=f.querySelector('input[name=valor]'),a=num(inp.dataset.antes),txt=inp.value.trim(),n=num(txt);
-    function volta(){inp.value=inp.dataset.antes;f.classList.remove('salvo');e.preventDefault()}      /* o campo mostra sempre o que está salvo */
+    function volta(){inp.value=inp.dataset.antes;inp._dig=false;f.classList.remove('salvo');e.preventDefault()}      /* o campo mostra sempre o que está salvo */
     if(txt&&(n===null||!/^[\d.,\sR$]+$/.test(txt))){vbAviso('Escreve só o número, tipo 11,90.',true);volta();return}
     var fz=f.querySelector('input[name=forcar]');
     if(!(fz&&fz.value==='1')){      /* forcar=1: já confirmou o aviso do happy hour */
       if(!txt&&inp.dataset.antes&&f.classList.contains('preco')&&!confirm('Tirar o preço? O cardápio vai mostrar "preço no balcão".')){volta();return}
       if(a&&n&&(n/a>3||n/a<1/3)&&!confirm('Confere: R$ '+txt+'? Antes era R$ '+inp.dataset.antes+'.')){volta();return}
     }
-    f.dataset.env=inp.value;      /* o que foi enviado: a resposta só mexe no campo se o dono não digitou outra coisa nesse meio-tempo */
+    f.dataset.env=inp.value;inp._dig=false;      /* o que foi enviado: a resposta só mexe no campo se o dono não digitou outra coisa nesse meio-tempo */
   });
   document.addEventListener('vb:depois',function(e){
     var f=e.target,j=e.detail,pf=f.classList.contains('pf'),inp=pf?f.querySelector('input[name=valor]'):null;
@@ -405,7 +406,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     if(conf){f._seqOk=j.seq;
       /* a tela segue o que o servidor confirmou, mesmo se a resposta é de um envio antigo (o mais novo pode ter falhado ou sido cancelado) */
       if(pf){var era=inp.dataset.antes;inp.dataset.antes=j.valor;
-        if(meu||inp.value===era)inp.value=j.valor;         /* não mexe quando o dono já está digitando outro valor */
+        if(meu||(!inp._dig&&inp.value===era))inp.value=j.valor;         /* nunca troca o que o dono está digitando */
         var em=document.getElementById('precos-em');if(em&&j.em)em.textContent=j.em}
       if(f.classList.contains('seg')){f.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String((b.value==='1')===j.tem))});f.closest('.it').classList.toggle('acabou',!j.tem)}
       if(f.querySelector('.estrela')){var b=f.querySelector('.estrela');b.setAttribute('aria-pressed',String(j.on));b.value=j.on?'0':'1'}}
