@@ -29,6 +29,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
@@ -1612,6 +1613,46 @@ def migra_garage_02dez():
         conn.close()
 
 
+# Promoções de happy hour que o dono do Garage anunciava SÓ no texto de cada dia (site no ar em 06/12/26). O texto sai na
+# migração da leva31; pra promoção não sumir junto, ela vira o preço de happy hour do item.
+# (título do item sem acento e minúsculo, como o texto do dia escreve o nome, preço de happy hour)
+_GARAGE_HH_DO_TEXTO = (('caipirinha', ('caipirinha',), 11.90),
+                       ('capiroska', ('caipiroska', 'capiroska'), 14.90),
+                       ('caipiroska', ('caipiroska', 'capiroska'), 14.90),
+                       ('gin tropical', ('gin tropical',), 19.90))
+
+
+def _sem_acento(t):
+    t = unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode()
+    return re.sub(r'\s+', ' ', t).strip().lower()
+
+
+def _hh_do_texto(conn, loja_id, dias_hh):
+    """[(id, título, preço de happy hour)] das promoções de _GARAGE_HH_DO_TEXTO que dá pra levar pro item sem dúvida:
+    (1) o texto de TODOS os dias de happy hour ainda anuncia a promoção com aquele preço; (2) existe 1 item ativo só com
+    aquele título; (3) o item ainda não tem preço de happy hour e o preço normal é maior (e o novo não é menos de 30% dele).
+    Qualquer dúvida = não mexe: o dono põe o preço pelo painel."""
+    rows = conn.execute("SELECT codigo, descricao FROM vit_produtos WHERE loja_id=? AND ativo=1 AND codigo LIKE 'dia:%'",
+                        (loja_id,)).fetchall()
+    texto = {r['codigo'][4:]: _sem_acento(r['descricao']) for r in rows}
+    if not dias_hh or any(not texto.get(d) for d in dias_hh):
+        return []
+    itens = conn.execute("SELECT id, titulo, preco, preco_pro FROM vit_produtos WHERE loja_id=? AND ativo=1 "
+                         "AND COALESCE(codigo, '') NOT LIKE 'dia:%'", (loja_id,)).fetchall()
+    out = []
+    for titulo, nomes, hh in _GARAGE_HH_DO_TEXTO:
+        padrao = re.compile(r'(?<![a-z])(?:' + '|'.join(map(re.escape, nomes)) + r')\s+(?:r\$\s*)?' + re.escape(_preco(hh)) + r'(?!\d)')
+        if not all(padrao.search(texto[d]) for d in dias_hh):
+            continue
+        achados = [r for r in itens if _sem_acento(r['titulo']) == titulo]
+        if len(achados) != 1:
+            continue
+        r = achados[0]
+        if not r['preco_pro'] and r['preco'] and r['preco'] > hh >= r['preco'] * 0.3:
+            out.append((r['id'], r['titulo'], hh))
+    return out
+
+
 def migra_garage_leva31():
     """07/dez (leva31), pedido do dono do Garage: o preço de happy hour de cada produto É a chave da categoria "Happy hour"
     (some sozinha fora do horário). (1) cfg.happy vira {ativo, grade:{dia:[ini,fim]}, itens:{}}: a grade sai do que o dono
@@ -1632,6 +1673,11 @@ def migra_garage_leva31():
         if 'grade' not in h:
             grade = {d: [v['ini'], v['fim']] for d, v in _hh_dias_legado(c).items()}
             c['happy'] = dict(ativo=True, grade=grade, itens={})
+        # promoção que só existia no texto do dia vira o preço de happy hour do item (o texto sai logo abaixo)
+        do_texto = _hh_do_texto(conn, loja['id'], list((c['happy'].get('grade') or {}).keys()))
+        for pid, _tit, hh_novo in do_texto:
+            conn.execute('UPDATE vit_produtos SET preco_pro=? WHERE id=? AND loja_id=?', (hh_novo, pid, loja['id']))
+        c['_antes_leva31']['hh_do_texto'] = [[pid, hh_novo] for pid, _tit, hh_novo in do_texto]
         c['semana'] = {}
         saem = [s['chave'] for s in (c.get('secoes') or []) if s.get('chave') and (s.get('agenda') or s['chave'] == 'happyhour')]
         c['secoes'] = [s for s in (c.get('secoes') or []) if not s.get('agenda') and s.get('chave') != 'happyhour']
@@ -1644,7 +1690,8 @@ def migra_garage_leva31():
             if destino:
                 movidos += conn.execute("UPDATE vit_produtos SET categoria=? WHERE loja_id=? AND categoria=? "
                                         "AND COALESCE(codigo, '') NOT LIKE 'dia:%'", (destino, loja['id'], ch)).rowcount
-        print(f"[vitrine] leva31 no Garage: grade {c['happy'].get('grade')} · saiu a seção {saem} · {movidos} produto(s) pra '{destino}'")
+        print(f"[vitrine] leva31 no Garage: grade {c['happy'].get('grade')} · saiu a seção {saem} · {movidos} produto(s) pra '{destino}'"
+              f" · preço de happy hour vindo do texto do dono: {[(t, v) for _i, t, v in do_texto]}")
         c['migracoes'] = (c.get('migracoes') or []) + ['garage_leva31']
         conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
         conn.commit()
