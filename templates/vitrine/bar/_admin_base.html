@@ -92,8 +92,11 @@ html.js .sem-js{display:none!important}
     if(f.dataset.confirma&&!confirm(f.dataset.confirma))return;
     var ev=new CustomEvent('vb:antes',{detail:fd,cancelable:true,bubbles:true}); if(!f.dispatchEvent(ev))return;
     f.classList.add('salvando');
-    vbPost(f.action,fd).then(function(j){f.classList.remove('salvando');vbAviso(j.msg||(j.ok?'Salvo':'Não salvou'),!j.ok);
-      f.dispatchEvent(new CustomEvent('vb:depois',{detail:j,bubbles:true}))});
+    var seq=f._seq=(f._seq||0)+1;      /* nº deste envio. Resposta de envio antigo (o dono já mandou outro valor) não avisa nem mexe na tela */
+    vbPost(f.action,fd).then(function(j){j.seq=seq;j.velha=seq!==f._seq;
+      if(!j.velha)f.classList.remove('salvando');
+      var avisa=f.dispatchEvent(new CustomEvent('vb:depois',{detail:j,bubbles:true,cancelable:true}));      /* o ouvinte cala o aviso com preventDefault */
+      if(avisa&&!j.velha)vbAviso(j.msg||(j.ok?'Salvo':'Não salvou'),!j.ok)});
   });
 })();
 </script>
