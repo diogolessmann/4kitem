@@ -1348,7 +1348,7 @@
       {#- 🕐 07/12/26 (leva31): o horário vale no relógio do bar. Sem escolha salva = Brasília (como sempre) #}
       {% set _fz = b.jukebox_fuso if b.jukebox_fuso is defined and b.jukebox_fuso is not none else -3 %}
       <div id="fuso-bar" style="padding:0 0 12px">
-        <label class="sub" for="jukebox-fuso" style="display:block;margin-bottom:6px">🕐 Em que relógio vale esse horário?</label>
+        <label class="sub" for="jukebox-fuso" style="display:block;margin-bottom:6px">🕐 Relógio do bar (vale pro horário de abrir e fechar, se você usar um)</label>
         <select id="jukebox-fuso" name="jukebox_fuso" form="f-config" class="campo-txt" style="width:100%" aria-label="Fuso do horário do jukebox">
           <option value="-3"{% if _fz == -3 %} selected{% endif %}>Brasília (Rio, São Paulo, Sul, Nordeste)</option>
           <option value="-4"{% if _fz == -4 %} selected{% endif %}>Manaus (1 hora a menos que Brasília)</option>
