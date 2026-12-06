@@ -2277,6 +2277,22 @@ def _marcar_email_enviado(queue_id: int):
         log.error('[PUBSHOW email] Erro ao marcar enviado id=%d: %s', queue_id, e)
 
 
+def _fuso_do_bar(b):
+    """Fuso do horário do jukebox do bar (horas em relação a UTC, de -5 a -2) ou None = relógio do servidor (Brasília).
+    07/12/26 (leva31): o Garage é de Manaus (-4) e o horário 17:00–02:00 que o dono põe vale no relógio dele."""
+    try:
+        v = int(b['jukebox_fuso'])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    return v if -5 <= v <= -2 else None
+
+
+def _agora_do_bar(b):
+    """Hora de agora no relógio do bar (datetime sem fuso). Sem fuso gravado: datetime.now(), como sempre foi."""
+    off = _fuso_do_bar(b)
+    return datetime.now() if off is None else datetime.utcnow() + timedelta(hours=off)
+
+
 def _jukebox_aberto(b):
     """Verifica se o jukebox está aberto — plano/trial, horário, status."""
     if b['suspenso']:
@@ -2314,7 +2330,7 @@ def _jukebox_aberto(b):
     hora_ini = b['jukebox_hora_ini'] or '00:00'
     hora_fim = b['jukebox_hora_fim'] or '23:59'
     if hora_ini != '00:00' or hora_fim != '23:59':
-        agora = datetime.now().strftime('%H:%M')
+        agora = _agora_do_bar(b).strftime('%H:%M')
         if hora_ini <= hora_fim:
             if not (hora_ini <= agora <= hora_fim):
                 return False, f'Jukebox disponível das {hora_ini} às {hora_fim}.'
@@ -12711,6 +12727,12 @@ def painel_config():
     hora_ini = f['hora_ini'].strip() if 'hora_ini' in f else b['jukebox_hora_ini']
     hora_fim = f['hora_fim'].strip() if 'hora_fim' in f else b['jukebox_hora_fim']
 
+    # Fuso do horário (leva31): campo que não veio no formulário (painel velho) = fica o que está salvo
+    fuso = _fuso_do_bar(b)
+    if 'jukebox_fuso' in f:
+        _fz = f.get('jukebox_fuso', '').strip()
+        fuso = int(_fz) if _fz in ('-2', '-3', '-4', '-5') else fuso
+
     # Mensagem de boas-vindas
     mensagem = f.get('mensagem_jukebox', '').strip()[:120] if 'mensagem_jukebox' in f else b['mensagem_jukebox']
 
@@ -12823,12 +12845,12 @@ def painel_config():
     conn = get_pubshow_db()
     conn.execute(
         '''UPDATE pubshow_businesses SET
-           jukebox_hora_ini=?, jukebox_hora_fim=?,
+           jukebox_hora_ini=?, jukebox_hora_fim=?, jukebox_fuso=?,
            mensagem_jukebox=?, aviso_jukebox=?, aviso_expira=?,
            limite_pedidos_hora=?, tipos_bloqueados=?, precos_custom=?,
            moderar_ok=?
            WHERE id=?''',
-        (hora_ini, hora_fim,
+        (hora_ini, hora_fim, fuso,
          mensagem or None, aviso or None, aviso_expira,
          limite, json.dumps(bloqueados), json.dumps(precos),
          moderar_ok, b['id'])

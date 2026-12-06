@@ -1345,6 +1345,17 @@
         <span style="color:var(--text2)">até</span>
         <input type="time" name="hora_fim" value="{{ b.jukebox_hora_fim or '23:59' }}" aria-label="Fecha às" class="campo-txt" style="flex:1">
       </div>
+      {#- 🕐 07/12/26 (leva31): o horário vale no relógio do bar. Sem escolha salva = Brasília (como sempre) #}
+      {% set _fz = b.jukebox_fuso if b.jukebox_fuso is defined and b.jukebox_fuso is not none else -3 %}
+      <div id="fuso-bar" style="padding:0 0 12px">
+        <label class="sub" for="jukebox-fuso" style="display:block;margin-bottom:6px">🕐 Em que relógio vale esse horário?</label>
+        <select id="jukebox-fuso" name="jukebox_fuso" form="f-config" class="campo-txt" style="width:100%" aria-label="Fuso do horário do jukebox">
+          <option value="-3"{% if _fz == -3 %} selected{% endif %}>Brasília (Rio, São Paulo, Sul, Nordeste)</option>
+          <option value="-4"{% if _fz == -4 %} selected{% endif %}>Manaus (1 hora a menos que Brasília)</option>
+          <option value="-5"{% if _fz == -5 %} selected{% endif %}>Rio Branco (2 horas a menos que Brasília)</option>
+          <option value="-2"{% if _fz == -2 %} selected{% endif %}>Fernando de Noronha (1 hora a mais que Brasília)</option>
+        </select>
+      </div>
       {#- VDC-04 (16/10/26): desligar "Sempre aberto" só mostra as horas; nada fecha até o dono mexer numa hora #}
       <div id="horas-dica" class="sub" style="font-size:12px;color:#fbbf24;padding:0 0 12px" hidden>Escolha o horário: até você mexer numa hora, o jukebox continua aberto o dia todo.</div>
       <input type="hidden" name="cfg_plateia" value="1">{#- 🎉 01/12/26: este painel tem a chave da plateia #}

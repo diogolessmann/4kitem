@@ -299,6 +299,11 @@ def init_pubshow_db():
         "business_id INTEGER NOT NULL, parab_id INTEGER NOT NULL, cid TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', "
         "mesa TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(parab_id, cid))",
         'CREATE INDEX IF NOT EXISTS idx_parab_plateia_ip ON pubshow_parab_plateia(parab_id, ip)',
+        # 🕐 07/12/26 (leva31): fuso do horário do jukebox, em horas em relação a UTC (NULL = como sempre: relógio de Brasília do
+        # servidor). O Garage (Manaus, UTC−4) pôs 17:00–02:00 pensando em Manaus e o jukebox fechou à 01h de lá (04/12).
+        'ALTER TABLE pubshow_businesses ADD COLUMN jukebox_fuso INTEGER DEFAULT NULL',
+        # o Garage nasce em Manaus (só se ainda estiver sem fuso: quem escolher Brasília no painel fica como escolheu)
+        "UPDATE pubshow_businesses SET jukebox_fuso=-4 WHERE code='QHUK7J4V' AND jukebox_fuso IS NULL",
         'CREATE INDEX IF NOT EXISTS idx_pedidos_musica_pai ON pubshow_pedidos(musica_pai)',   # o /api/status procura a cada 3 s
         # 🎵 29/11/26: só as linhas com música escolhida (poucas): o /api/status acha o momento que ganha o ⚡ dele sem ler
         # o histórico do bar (t_momentos m14)

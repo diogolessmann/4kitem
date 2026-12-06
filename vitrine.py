@@ -1039,6 +1039,7 @@ def semear_ledoux():
         vitrine_bar.migra_garage_03nov()   # 3/nov: foto ampliável só nos pratos de comida (roda uma vez)
         vitrine_bar.migra_garage_19nov()   # 19/nov: seção Happy hour (1 item por dia) + sai a Quinta da Supremacia (roda uma vez)
         vitrine_bar.migra_garage_02dez()   # 2/dez: sai a frase fixa dos baldes "menos na quinta" (roda uma vez)
+        vitrine_bar.migra_garage_leva31()  # 7/dez: categoria Happy hour automática (preço de HH do item = chave); sai a agenda (roda uma vez)
     except Exception as e:
         print(f'[vitrine] semente do Garage falhou: {e}')
 

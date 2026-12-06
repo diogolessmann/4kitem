@@ -24,8 +24,7 @@
     "lede": "Quintal ao ar livre no Parque 10: chopp trincando, futebol no telão e a música quem escolhe é você.",
     "horario": {"seg": ["17:00", "01:00"], "ter": ["17:00", "01:00"], "qua": ["17:00", "01:00"], "qui": ["17:00", "02:00"],
                 "sex": ["17:00", "02:00"], "sab": ["17:00", "02:00"], "dom": ["17:00", "01:00"]},
-    "happy": {"ini": "17:00", "fim": "22:00", "dias": ["seg", "ter", "qua", "sex", "sab", "dom"],
-              "obs": "Baldes com preço promocional a noite toda, menos na quinta."},
+    "happy": {"ini": "17:00", "fim": "22:00", "dias": ["seg", "ter", "qua", "sex", "sab", "dom"]},
     "semana": {"seg": "Segunda delas: chopp sujo R$ 9,90 a noite toda",
                "qui": "Quinta da Supremacia: 10% de desconto em todo o cardápio",
                "sab": "Telão rock show: shows históricos no telão"},
@@ -70,7 +69,7 @@
     ],
     "secoes": [
       {"chave": "chopp", "nome": "Chopp", "nota": "Happy hour das 17h às 22h, todo dia menos quinta."},
-      {"chave": "baldes", "nome": "Baldes · 5 cervejas de 600 ml", "nota": "Preço promocional a noite toda, menos na quinta."},
+      {"chave": "baldes", "nome": "Baldes · 5 cervejas de 600 ml", "nota": ""},
       {"chave": "cervejas", "nome": "Cervejas 600 ml", "nota": ""},
       {"chave": "longneck", "nome": "Long neck", "nota": ""},
       {"chave": "drinks", "nome": "Drinks", "nota": "Fora do happy hour, o preço é no balcão."},

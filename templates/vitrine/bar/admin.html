@@ -1,6 +1,6 @@
 {% extends 'vitrine/bar/_admin_base.html' %}
 {% from 'vitrine/bar/_ui.html' import ico %}
-{% block titulo %}{{ {'cardapio': 'Cardápio', 'fotos': 'Fotos', 'bar': 'O bar'}[aba] }} · Painel · {{ loja.nome }}{% endblock %}
+{% block titulo %}{{ {'cardapio': 'Cardápio', 'fotos': 'Fotos', 'hh': 'Happy hour', 'bar': 'O bar'}[aba] }} · Painel · {{ loja.nome }}{% endblock %}
 {% block css %}
 .cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
 .cab h1{font-size:1.6rem}
@@ -63,6 +63,33 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
 .capa-atual img{width:96px;height:96px;border-radius:12px;object-fit:cover;border:2px solid var(--ambar)}
 .g-acoes button:disabled{color:var(--tinta-3);cursor:default}
 .g-acoes .perigo{color:var(--erro)}
+/* happy hour + ordem das seções */
+.hhcfg .linha-dia{display:grid;grid-template-columns:auto 3.4em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha)}
+.hhcfg .linha-dia:last-child{border-bottom:0}
+.hhcfg .linha-dia input[type=time]{min-height:46px;min-width:0;padding-left:10px;padding-right:6px}
+.hhcfg .linha-dia.off input[type=time]{opacity:.35}
+.hhcfg .linha-dia b{font-size:1rem}
+.sw-h{position:relative;display:inline-block;width:52px;height:30px;flex:none}
+.sw-h input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.sw-h i{position:absolute;inset:0;border-radius:999px;background:#cfc6b8;transition:background .2s}
+.sw-h i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw-h input:checked+i{background:#1fa155}
+.sw-h input:checked+i::after{transform:translateX(22px)}
+.sw-h input:focus-visible+i{outline:3px solid #c77800;outline-offset:2px}
+.hh-agora{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem}
+.hh-agora i{width:12px;height:12px;border-radius:50%;background:#c77800;flex:none}
+.hh-agora.rola i{background:#1fa155;box-shadow:0 0 0 4px rgba(31,161,85,.15)}
+.hh-lista{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.hh-lista li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--linha)}
+.hh-lista small{display:block;color:var(--tinta-2)}
+.hh-lista .pr{font-variant-numeric:tabular-nums;font-weight:800;text-align:right;white-space:nowrap}
+.hh-lista .pr s{display:block;font-weight:600;font-size:.82rem;color:var(--tinta-3)}
+.hh-lista a{color:inherit;text-decoration:none;font-weight:700}
+.setas{display:inline-flex;gap:6px}
+.setas button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--linha-2);background:#fff;color:var(--tinta);cursor:pointer}
+.setas button:disabled{opacity:.3;cursor:default}
+.sec-adm h2 .nome-sec{flex:1}
+.hh-chip{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:6px;background:var(--ambar-claro);color:var(--ambar-esc);font-size:.78rem;font-weight:800}
 /* bar */
 .hoje-card{display:grid;gap:12px}
 .hoje-card .estado{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem}
@@ -120,24 +147,28 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     <a class="btn btn-a" href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid='novo') }}">{{ ico('mais', 20) }}Item</a>
   </div>
   <p class="dica-forte">Mudou o preço? Toca no número, escreve e pronto: salva sozinho. "Acabou hoje" volta sozinho amanhã.</p>
+  <p class="dica-forte" style="background:#eef7f1;color:#14633a">Pôs preço no campo "Happy hour" de um item? Ele aparece sozinho na categoria Happy hour, só dentro do horário (aba Happy hour). Apagou o preço, saiu de lá. As setas ↑↓ mudam a ordem das categorias no cardápio.</p>
   <nav class="saltos" aria-label="Seções">{% for s in secs %}<a href="#s-{{ s.chave }}">{{ s.nome.split(' · ')[0] }}</a>{% endfor %}</nav>
   {% for s in secs %}
   <section class="sec-adm" id="s-{{ s.chave }}">
-    <h2>{{ s.nome }}{% if not s.agenda %} <a href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid='novo', secao=s.chave) }}">{{ ico('mais', 18) }}item</a>{% endif %}</h2>
-    {% if s.agenda %}<p class="dica">Toca no lápis do dia e escreve a promoção (ex.: "Chopp sujo R$ 9,90 a noite toda"). Dia sem texto e sem happy hour some do cardápio. Os horários do happy hour ficam na aba "O bar".</p>{% endif %}
+    <h2><span class="nome-sec">{{ s.nome }}</span> <a href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid='novo', secao=s.chave) }}">{{ ico('mais', 18) }}item</a>
+      {% if s.chave != 'mais' %}<form class="setas" method="post" action="{{ url_for('vitrine.bar_secao_mover', slug=loja.slug, chave=s.chave) }}" aria-label="Mudar a posição de {{ s.nome.split(' · ')[0] }} no cardápio">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button name="dir" value="sobe" aria-label="Subir {{ s.nome.split(' · ')[0] }}"{% if s.primeira %} disabled{% endif %}>{{ ico('sobe', 20) }}</button>
+        <button name="dir" value="desce" aria-label="Descer {{ s.nome.split(' · ')[0] }}"{% if s.ultima %} disabled{% endif %}>{{ ico('desce', 20) }}</button>
+      </form>{% endif %}</h2>
     <ul class="lista">
     {% for i in s.itens %}
       <li class="it{{ ' acabou' if i.acabou }}" id="i{{ i.id }}">
         <div class="it-cab">
           {% if i.foto %}<img src="{{ foto(i.foto, True) }}" width="52" height="52" loading="lazy" alt="">{% else %}<span class="sem-foto">{{ ico('camera', 20) }}</span>{% endif %}
-          <div class="it-nome"><b>{{ i.titulo }}</b>{% if i.desc %}<small>{{ i.desc }}</small>{% endif %}</div>
+          <div class="it-nome"><b>{{ i.titulo }}</b>{% if i.desc %}<small>{{ i.desc }}</small>{% endif %}{% if i.hh and i.hh_dias %}<span class="hh-chip">happy hour só {{ i.hh_dias|map('upper')|join(', ') }}</span>{% endif %}</div>
           <a class="ed" href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid=i.id) }}" aria-label="Editar {{ i.titulo }}">{{ ico('lapis', 20) }}</a>
         </div>
-        {% if not s.agenda %}
         <div class="it-precos">
           {% for campo, rotulo, v in [('preco', 'Preço', i.preco), ('hh', 'Happy hour', i.hh)] %}
           <form class="pf {{ campo }}" method="post" action="{{ url_for('vitrine.bar_preco', slug=loja.slug, pid=i.id) }}" data-ajax>
-            <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="campo" value="{{ campo }}">
+            <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="campo" value="{{ campo }}"><input type="hidden" name="forcar" value="">
             <label><span class="{{ 'hh-l' if campo == 'hh' }}">{{ rotulo }}</span><span class="campo"><span>R$</span><input name="valor" inputmode="decimal" autocomplete="off" value="{{ preco(v) }}" data-antes="{{ preco(v) }}" placeholder="{{ '—' if campo == 'hh' else 'no balcão' }}" aria-label="{{ rotulo }} de {{ i.titulo }}"></span></label>
             <span class="ok-mark">{{ ico('check', 16) }}salvo</span>
             <button class="btn btn-l sem-js" type="submit">Salvar</button>
@@ -155,7 +186,6 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
             <button class="estrela" name="on" value="{{ '0' if i.mais else '1' }}" aria-pressed="{{ 'true' if i.mais else 'false' }}">{{ ico('estrela', 18) }}Mais pedido</button>
           </form>
         </div>
-        {% endif %}
       </li>
     {% else %}
       <li class="it"><p>Nenhum item nessa seção ainda.</p></li>
@@ -198,8 +228,52 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   <p class="card">Nenhuma foto ainda. Começa pela foto do bar cheio, à noite.</p>
   {% endif %}
 
+{% elif aba == 'hh' %}
+  <div class="cab"><div><h1>Happy hour</h1><p>Horário de {{ fuso_nome }}.</p></div></div>
+  <section class="card" aria-labelledby="t-hh-agora">
+    <h2 id="t-hh-agora">Agora</h2>
+    {% if hh and hh.rolando %}<p class="hh-agora rola"><i></i>Rolando no cardápio · até {{ hh.ate }} (falta {{ hh.falta_txt }})</p>
+    {% elif hh %}<p class="hh-agora"><i></i>Fora do horário: a categoria não aparece no cardápio</p>
+    {% else %}<p class="hh-agora"><i></i>{{ 'Desligado' if not ativo else 'Nenhum dia ligado' }}: o cardápio mostra só o preço normal</p>{% endif %}
+  </section>
+
+  <form class="hhcfg" method="post" action="{{ url_for('vitrine.bar_happy', slug=loja.slug) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <section class="card" aria-labelledby="t-hh-chave">
+      <h2 id="t-hh-chave">Ligar o happy hour</h2>
+      <label class="chk"><span class="sw-h"><input type="checkbox" name="ativo" value="1"{% if ativo %} checked{% endif %}><i></i></span> {{ 'Ligado: o cardápio segue os horários abaixo' if ativo else 'Desligado: nenhum happy hour no cardápio' }}</label>
+      <p class="dica">Desligou aqui, some tudo de uma vez (feriado, bar fechado). Os horários abaixo ficam guardados.</p>
+    </section>
+
+    <section class="card" aria-labelledby="t-hh-grade">
+      <h2 id="t-hh-grade">Horário dia por dia</h2>
+      <p class="dica">Liga o dia e põe o começo e o fim. Termina depois da meia-noite? Põe o horário normal (ex.: quinta 17:00 até 02:00): vale até as 2h da sexta.</p>
+      <button class="btn btn-l" type="button" id="hh-copia">Copiar a 1ª linha ligada pra todos os dias</button>
+      {% for l in linhas %}
+      <div class="linha-dia{{ '' if l.on else ' off' }}">
+        <label class="sw-h"><input type="checkbox" name="on_{{ l.dia }}" value="1"{% if l.on %} checked{% endif %} aria-label="Happy hour {{ l.nome }}"><i></i></label>
+        <b>{{ l.curto }}</b>
+        <label><span class="sr">{{ l.nome }}: começa</span><input type="time" name="ini_{{ l.dia }}" value="{{ l.ini }}"></label>
+        <label><span class="sr">{{ l.nome }}: termina</span><input type="time" name="fim_{{ l.dia }}" value="{{ l.fim }}"></label>
+      </div>
+      {% endfor %}
+    </section>
+    <div class="salvar-fixo"><button class="btn btn-p btn-grande" type="submit">{{ ico('check', 20) }}Salvar o happy hour</button></div>
+  </form>
+
+  <section class="card" aria-labelledby="t-hh-itens">
+    <h2 id="t-hh-itens">O que está no happy hour</h2>
+    <p class="dica">É só pôr o preço no campo "Happy hour" do item (aba Cardápio): ele entra aqui sozinho e aparece na categoria, só dentro do horário. Quer em dias diferentes? Toca no lápis do item e escolhe "Vale só nestes dias". Combo de happy hour? Cria como item novo.</p>
+    {% if itens_hh %}
+    <ul class="hh-lista">
+      {% for i in itens_hh %}<li><div><a href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid=i.id) }}">{{ i.titulo }}</a><small>{{ i.secao_nome }}{% if i.hh_dias %} · só {{ i.hh_dias|map('upper')|join(', ') }}{% endif %}</small></div>
+        <div class="pr">{% if i.preco %}<s>R$ {{ preco(i.preco) }}</s>{% endif %}R$ {{ preco(i.hh_cru) }}</div></li>{% endfor %}
+    </ul>
+    {% else %}<p>Nenhum item com preço de happy hour ainda.</p>{% endif %}
+  </section>
+
 {% else %}
-  <div class="cab"><div><h1>O bar</h1><p>Horário, happy hour, aviso e contatos.</p></div></div>
+  <div class="cab"><div><h1>O bar</h1><p>Horário (relógio de {{ fuso_nome }}), aviso e contatos.</p></div></div>
 
   <section class="card hoje-card" aria-labelledby="t-hoje">
     <h2 id="t-hoje">Hoje</h2>
@@ -228,7 +302,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
 
     <section class="card" aria-labelledby="t-hor">
       <h2 id="t-hor">Horário por dia</h2>
-      <p class="dica">Fecha depois da meia-noite? Coloca o horário normal (ex.: 17:00 às 01:00) que o site entende.</p>
+      <p class="dica">Horário de {{ fuso_nome }}. Fecha depois da meia-noite? Coloca o horário normal (ex.: 17:00 às 01:00) que o site entende.</p>
       <div class="dias">
         {% for d in DIAS %}{% set f = horario.get(d) %}
         <div class="dia{{ ' fechado' if not f }}">
@@ -243,20 +317,8 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
 
     <section class="card" aria-labelledby="t-hh">
       <h2 id="t-hh">Happy hour</h2>
-      <div class="campos">
-        <div class="grade2">
-          <label class="cp">Começa<input type="time" name="hh_ini" value="{{ (c.happy or {}).get('ini', '') }}"></label>
-          <label class="cp">Termina<input type="time" name="hh_fim" value="{{ (c.happy or {}).get('fim', '') }}"></label>
-        </div>
-        <fieldset style="border:0;padding:0;margin:0"><legend class="cp" style="font-weight:600;font-size:.95rem">Dias com happy hour (na faixa acima)</legend>
-          <div class="dsem">{% for d in DIAS %}<label><input type="checkbox" name="hh_dias" value="{{ d }}"{% if d in (c.happy or {}).get('dias', []) or d in (c.happy or {}).get('todo', []) %} checked{% endif %}><span>{{ DIA_CURTO[d] }}</span></label>{% endfor %}</div>
-        </fieldset>
-        <fieldset style="border:0;padding:0;margin:0"><legend class="cp" style="font-weight:600;font-size:.95rem">Dias com happy hour o dia todo (da abertura ao fechamento)</legend>
-          <div class="dsem">{% for d in DIAS %}<label><input type="checkbox" name="hh_todo" value="{{ d }}"{% if d in (c.happy or {}).get('todo', []) %} checked{% endif %}><span>{{ DIA_CURTO[d] }}</span></label>{% endfor %}</div>
-        </fieldset>
-        {% if hh %}<p class="dica">No site: happy hour {{ hh.resumo }}.</p>{% endif %}
-        <p class="dica">A promoção de cada dia (o que está valendo na segunda, na terça…) você escreve na aba "Cardápio", na seção Happy hour.</p>
-      </div>
+      <p class="dica">Os horários e o liga/desliga do happy hour ficam na aba "Happy hour".{% if hh %} No site agora: {{ hh.resumo }}.{% endif %}</p>
+      <p style="margin-top:8px"><a class="btn btn-l" href="{{ url_for('vitrine.admin', slug=loja.slug, aba='hh') }}">Abrir o happy hour</a></p>
     </section>
 
     <section class="card" aria-labelledby="t-cont">
@@ -309,6 +371,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
   <ul>
     <li><a href="{{ url_for('vitrine.admin', slug=loja.slug, aba='cardapio') }}"{% if aba == 'cardapio' %} aria-current="page"{% endif %}>{{ ico('cardapio', 24) }}Cardápio</a></li>
     <li><a href="{{ url_for('vitrine.admin', slug=loja.slug, aba='fotos') }}"{% if aba == 'fotos' %} aria-current="page"{% endif %}>{{ ico('foto', 24) }}Fotos</a></li>
+    <li><a href="{{ url_for('vitrine.admin', slug=loja.slug, aba='hh') }}"{% if aba == 'hh' %} aria-current="page"{% endif %}>{{ ico('relogio', 24) }}Happy hour</a></li>
     <li><a href="{{ url_for('vitrine.admin', slug=loja.slug, aba='bar') }}"{% if aba == 'bar' %} aria-current="page"{% endif %}>{{ ico('caneca', 24) }}O bar</a></li>
   </ul>
 </nav>
@@ -329,7 +392,13 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     if(a&&n&&(n/a>3||n/a<1/3)&&!confirm('Confere: R$ '+inp.value.trim()+'? Antes era R$ '+inp.dataset.antes+'.')){inp.value=inp.dataset.antes;e.preventDefault()}
   });
   document.addEventListener('vb:depois',function(e){
-    var f=e.target,j=e.detail; if(!j.ok)return;
+    var f=e.target,j=e.detail;
+    if(!j.ok&&j.confirmar&&f.classList.contains('pf')){      /* trava do happy hour: preço que parece erro de digitação */
+      var inp0=f.querySelector('input[name=valor]'),h=f.querySelector('input[name=forcar]');
+      if(confirm(j.msg+'\n\nSalvar R$ '+inp0.value.trim()+' mesmo assim?')){h.value='1';f.requestSubmit();setTimeout(function(){h.value=''},100)}
+      else{inp0.value=inp0.dataset.antes}
+      return}
+    if(!j.ok)return;
     if(f.classList.contains('pf')){var inp=f.querySelector('input[name=valor]');inp.value=j.valor;inp.dataset.antes=j.valor;f.classList.add('salvo');setTimeout(function(){f.classList.remove('salvo')},2500);
       var em=document.getElementById('precos-em');if(em&&j.em)em.textContent=j.em}
     if(f.classList.contains('seg')){f.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String((b.value==='1')===j.tem))});f.closest('.it').classList.toggle('acabou',!j.tem)}
@@ -349,6 +418,14 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
       inp.value='';if(ok){vbAviso(ok+(ok>1?' fotos salvas':' foto salva'));setTimeout(function(){location.reload()},1600)}
     })}
   document.querySelectorAll('[data-apaga]').forEach(function(b){b.addEventListener('click',function(e){if(!confirm('Apagar esta foto do site?'))e.preventDefault()})});
+  /* aba Happy hour: linha apagada quando o dia está desligado; copiar a 1ª linha ligada */
+  document.querySelectorAll('.linha-dia input[type=checkbox]').forEach(function(c){c.addEventListener('change',function(){c.closest('.linha-dia').classList.toggle('off',!c.checked)})});
+  var cp=document.getElementById('hh-copia');
+  if(cp)cp.addEventListener('click',function(){
+    var ls=[].slice.call(document.querySelectorAll('.linha-dia')),ref=ls.filter(function(l){return l.querySelector('input[type=checkbox]').checked})[0]||ls[0];
+    var ti=ref.querySelectorAll('input[type=time]');
+    ls.forEach(function(l){var c=l.querySelector('input[type=checkbox]');c.checked=true;l.classList.remove('off');var t=l.querySelectorAll('input[type=time]');t[0].value=ti[0].value;t[1].value=ti[1].value});
+    vbAviso('Copiado pra todos os dias. Toca em Salvar.')});
   document.querySelectorAll('.dia input[type=checkbox]').forEach(function(c){c.addEventListener('change',function(){c.closest('.dia').classList.toggle('fechado',c.checked)})});
 })();
 </script>

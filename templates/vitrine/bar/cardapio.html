@@ -1,7 +1,7 @@
 {% extends 'vitrine/bar/_base.html' %}
 {% from 'vitrine/bar/_ui.html' import ico, rodape %}
 {% block titulo %}Cardápio · {{ loja.nome }}{% endblock %}
-{% block desc %}Cardápio do {{ loja.nome }} com preço cheio e de happy hour: {% for s in secs[:6] %}{{ s.nome }}{{ ', ' if not loop.last }}{% endfor %}.{% endblock %}
+{% block desc %}Cardápio do {{ loja.nome }} com preços: {% for s in secs[:6] %}{{ s.nome }}{{ ', ' if not loop.last }}{% endfor %}.{% endblock %}
 {% block css %}
 .in{max-width:760px}
 .topo{padding:20px 0 6px}
@@ -61,7 +61,15 @@
 .item h3{font:600 1.1rem/1.25 var(--f-txt);color:var(--texto);letter-spacing:0}
 .item .med{color:var(--texto-2);font-weight:500;white-space:nowrap}
 .item .d{margin-top:3px;font-size:.93rem;color:var(--texto-2);line-height:1.4}
-.item .hhp{margin-top:4px;color:var(--ambar);font-size:.97rem;font-weight:600}
+.item .hhp{margin-top:4px;color:var(--ambar);font-size:.93rem;font-weight:600}
+.preco.on{color:var(--ambar)}
+.preco .antes{display:block;margin-bottom:3px;font:600 .9rem/1 var(--f-txt);color:var(--texto-2);text-decoration:line-through;text-decoration-thickness:1.5px}
+.hhcat{padding-top:26px}
+.hhcat h2{display:flex;align-items:center;gap:10px;color:var(--ambar)}
+.hhcat .hh-ate{margin-top:6px;color:var(--osso);font-size:1.05rem}
+.hhcat .hh-ate b{color:var(--ambar)}
+.hhcat .grupo{margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--linha-2);font:700 1.05rem/1 var(--f-disp);letter-spacing:.07em;text-transform:uppercase;color:var(--texto-2)}
+.hhcat .itens{margin-top:2px}
 .item .hhp b{font:700 1.15rem/1 var(--f-disp);letter-spacing:.02em}
 .selo-mais{display:inline-block;margin:0 0 5px;padding:.22rem .45rem .18rem;border-radius:5px;border:1px solid rgba(255,181,58,.45);background:rgba(255,181,58,.12);color:var(--ambar);font:700 .8rem/1.1 var(--f-disp);letter-spacing:.09em;text-transform:uppercase}
 .preco{font:700 1.7rem/1 var(--f-disp);color:var(--osso);text-align:right;white-space:nowrap;padding-top:2px}
@@ -83,8 +91,6 @@
     {% if tem_musica %}<a class="musica" href="{{ url_for('vitrine.bar_ir', slug=loja.slug, destino='musica') }}">{{ ico('musica', 24) }}Escolher a música</a>{% endif %}
     <div class="info">
       {% if aviso %}<p class="av">{{ ico('megafone', 20) }}<span>{{ aviso }}</span></p>{% endif %}
-      {% if hoje_semana %}<p class="on">{{ ico('estrela', 20) }}<span><b>Hoje:</b> {{ hoje_semana }}</span></p>{% endif %}
-      {% if hh %}<p class="{{ 'on' if hh.rolando }}">{{ ico('relogio', 20) }}<span>{% if hh.rolando %}<b>Happy hour rolando até {{ hh.ate }}.</b>{% else %}<b>Happy hour {{ hh.resumo }}.</b>{% endif %} O preço em âmbar vale no happy hour.{% if hh.obs %} {{ hh.obs }}{% endif %}</span></p>{% endif %}
     </div>
   </div>
 </header>
@@ -95,37 +101,35 @@
 
 <main class="in">
   {% set ns = namespace(dica=false) %}
-  {% for s in secs %}
-  {% if s.agenda %}
-  <section class="sec agenda" id="{{ s.chave }}" aria-labelledby="t-{{ s.chave }}">
-    <h2 id="t-{{ s.chave }}">{{ s.nome }}</h2>
-    {% if s.nota %}<p class="nota">{{ s.nota }}</p>{% endif %}
-    <ul class="dias-hh">
-      {% for it in s.itens %}{% set hd = hh.por_dia.get(it.dia) if (hh and it.dia) else none %}
-      <li class="dia-hh{{ ' hoje' if it.dia and it.dia == dia_hoje }}">
-        <h3>{{ it.titulo }}{% if it.dia and it.dia == dia_hoje %} <span class="tag-hoje">hoje</span>{% endif %}</h3>
-        {% if hd %}<p class="dh-quando">Happy hour {{ hd.txt }}</p>{% endif %}
-        {% if it.desc.strip() %}<p class="dh-txt">{{ it.desc }}</p>{% endif %}
-      </li>{% endfor %}
-    </ul>
-  </section>
-  {% else %}
-  <section class="sec" id="{{ s.chave }}" aria-labelledby="t-{{ s.chave }}">
-    <h2 id="t-{{ s.chave }}">{{ s.nome }}</h2>
-    {% if s.nota %}<p class="nota">{{ s.nota }}</p>{% endif %}
-    {% if s.zoom and not ns.dica and s.itens|selectattr('foto')|list %}{% set ns.dica = true %}<p class="dica-zoom">{{ ico('lupa', 16) }}Toque na foto para ampliar</p>{% endif %}
-    <ul class="itens">
-      {% for it in s.itens %}<li class="item{{ ' cf' if it.foto }}" id="i{{ it.id }}">
-        {% if it.foto and s.zoom %}<a class="zoom" href="{{ foto(it.foto) }}" data-nome="{{ it.titulo }}" data-desc="{{ it.desc }}" data-preco="{% if it.preco %}R$ {{ preco(it.preco) }}{% endif %}" data-hh="{% if it.hh %}happy hour R$ {{ preco(it.hh) }}{% endif %}" aria-label="Ampliar foto: {{ it.titulo }}"><img src="{{ foto(it.foto, True) }}" width="68" height="68" loading="lazy" decoding="async" alt=""><span class="lupa">{{ ico('lupa', 14) }}</span></a>
+  {% macro item(it, idp) %}<li class="item{{ ' cf' if it.foto }}" id="{{ idp }}{{ it.id }}">
+        {% if it.foto and it.zoom %}<a class="zoom" href="{{ foto(it.foto) }}" data-nome="{{ it.titulo }}" data-desc="{{ it.desc }}" data-preco="{% if it.preco %}R$ {{ preco(it.preco) }}{% endif %}" data-hh="{% if it.hh %}happy hour R$ {{ preco(it.hh) }}{% endif %}" aria-label="Ampliar foto: {{ it.titulo }}"><img src="{{ foto(it.foto, True) }}" width="68" height="68" loading="lazy" decoding="async" alt=""><span class="lupa">{{ ico('lupa', 14) }}</span></a>
         {% elif it.foto %}<img src="{{ foto(it.foto, True) }}" width="68" height="68" loading="lazy" decoding="async" alt="Foto: {{ it.titulo }}">{% endif %}
         <div>
           {% if it.mais %}<span class="selo-mais">Mais pedido</span>{% endif %}
           <h3>{{ it.nome }}{% if it.medida %} <span class="med">{{ it.medida }}</span>{% endif %}</h3>
           {% if it.desc %}<p class="d">{{ it.desc }}</p>{% endif %}
-          {% if it.hh %}<p class="hhp">happy hour <b class="num">R$ {{ preco(it.hh) }}</b></p>{% endif %}
+          {% if it.hh %}<p class="hhp">preço de happy hour{% if it.preco and it.preco > it.hh %} · economiza <span class="num">R$ {{ preco(it.preco - it.hh) }}</span>{% endif %}</p>{% endif %}
         </div>
-        <p class="preco num">{% if it.preco %}<small>R$</small>{{ preco(it.preco) }}{% else %}<span class="balcao">{{ 'fora do happy hour: no balcão' if it.hh else 'preço no balcão' }}</span>{% endif %}</p>
-      </li>{% endfor %}
+        <p class="preco num{{ ' on' if it.hh }}">{% if it.hh %}{% if it.preco and it.preco > it.hh %}<s class="antes">R$ {{ preco(it.preco) }}</s>{% endif %}<small>R$</small>{{ preco(it.hh) }}{% elif it.preco %}<small>R$</small>{{ preco(it.preco) }}{% else %}<span class="balcao">preço no balcão</span>{% endif %}</p>
+      </li>{% endmacro %}
+  {% for s in secs %}
+  {% if s.hh_cat and hh %}
+  <section class="sec hhcat" id="happyhour" aria-labelledby="t-happyhour">
+    <h2 id="t-happyhour">{{ ico('relogio', 30) }}Happy hour</h2>
+    <p class="hh-ate"><b>Até {{ hh.ate }}</b> · <span id="hh-falta" data-seg="{{ hh.falta_seg }}">acaba em {{ hh.falta_txt }}</span></p>
+    <p class="nota">Vale o horário em que o pedido é feito no balcão.</p>
+    {% for g in s.grupos %}
+    <h3 class="grupo">{{ g.nome }}</h3>
+    <ul class="itens">{% for it in g.itens %}{{ item(it, 'h') }}{% endfor %}</ul>
+    {% endfor %}
+  </section>
+  {% elif not s.hh_cat %}
+  <section class="sec" id="{{ s.chave }}" aria-labelledby="t-{{ s.chave }}">
+    <h2 id="t-{{ s.chave }}">{{ s.nome }}</h2>
+    {% if s.nota %}<p class="nota">{{ s.nota }}</p>{% endif %}
+    {% if s.zoom and not ns.dica and s.itens|selectattr('foto')|list %}{% set ns.dica = true %}<p class="dica-zoom">{{ ico('lupa', 16) }}Toque na foto para ampliar</p>{% endif %}
+    <ul class="itens">
+      {% for it in s.itens %}{{ item(it, 'i') }}{% endfor %}
     </ul>
   </section>
   {% endif %}
@@ -140,6 +144,19 @@
     </div>
   </div>
 </main>
+{% if hh and hh.rolando %}
+<script>
+(function(){
+  var e=document.getElementById('hh-falta');if(!e)return;
+  var t0=Date.now(),resta=(+e.getAttribute('data-seg'))*1000;   /* o servidor diz quanto falta; o relógio do celular só mede o tempo que passou */
+  function f(m){var h=Math.floor(m/60),mm=m%60;return h?(mm?h+'h'+(mm<10?'0':'')+mm:h+'h'):m+' min'}
+  function tic(){var r=resta-(Date.now()-t0);if(r<=0)return;e.textContent='acaba em '+f(Math.max(1,Math.ceil(r/60000)))}
+  setInterval(tic,20000);
+  setTimeout(function(){location.reload()},resta+1500);   /* acabou o horário: a categoria some sozinha */
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){var r=resta-(Date.now()-t0);if(r<=0)location.reload();else tic()}});
+})();
+</script>
+{% endif %}
 {% if secs|selectattr('zoom')|list %}
 <dialog id="zoom" aria-label="Foto ampliada">
   <button type="button" class="z-x" aria-label="Fechar foto">{{ ico('fechar', 24) }}</button>
