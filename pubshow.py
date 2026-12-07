@@ -449,6 +449,27 @@ def _recado_pronto(v):
     v = str(v or '').strip()
     return RECADOS_PRONTOS[int(v) - 1] if re.fullmatch(r'[0-9]{1,2}', v) and 1 <= int(v) <= len(RECADOS_PRONTOS) else ''
 
+# TV_PEDIDOS_JS: as notas do static/pubshow/tv_pedidos.js moram aqui, porque lá comentário pesa na TV (teto de 220 KB do
+# t_sons_banco_11nov s4; 07/12/26, leva32: a placa levou a TV a ~225,1 KB, quase no teto). Ele carrega DEPOIS do <script>
+# do tv.html e só EMBRULHA funções globais da página (sem ele a TV segue igual). Caixinha (Chrome 66): sem ?. nem ??, sem
+# .at( / replaceAll; CSS sem clamp/min/max/inset; texto de cliente só por textContent. O fluxo do 🎂 está no cabeçalho do
+# pubshow_parabens_temas.py.
+# - recado de momento (_recado): 90 s na tarja (era 15; Garage 04/12: "no mínimo um minuto e meio") e sai 20 s antes do
+#   fim da música (o AÍ VEM do próximo pedido cabe); em música curta, nunca menos que os 15 s. No fim, a placa herda a
+#   tarja sem piscar.
+# - a PLACA do pedido (leva32; Garage 01/12: "o nome e a mensagem embaixo do telão pelo menos metade da música") é o fundo
+#   da tarja: não usa o _esqT, qualquer faixa escreve por cima e ela volta no tick seguinte, só apaga a dela. Música nova:
+#   a placa e o recado da anterior (RT) saem na hora (plcSai). Entra aos 8 s de clipe e só faltando > 40 s (nunca 1–2 s
+#   na tela); a que está no ar sai aos 33 s do fim: a PRÓXIMA (-34 s) escreve por cima, sem apagar e acender. Buffering
+#   (3) conta como tocando; TV em pé (a tarja fica por cima do QR), promoção, aviso do cantor, 🎂 e 🎁 = sem placa. A tela
+#   mudou de tamanho com a placa no ar: encaixa a letra de novo. placaTxt devolve [texto, classe, cor da borda]; p = o
+#   pedido que toca (null = música da casa: o convite, só com o jukebox aberto de verdade).
+# - nomeCurto (placa de 🎵 ⚡ 🚀): só a 1ª palavra ("Ana Piranha" → "Ana"), com o número que vem junto ("Mesa 7"); 1ª
+#   palavra de 1 letra com mais palavras ("A galera") e "Convidado" = sem nome; 12 letras sem partir emoji. A PRÓXIMA
+#   (_chNome) e a coluna seguem com o nome delas. O emoji do fim do recado pronto fica fora das aspas:
+#   “Essa é pra cantar junto” 🎤.
+# - nome1 conta letras com Array.from (o emoji não sai partido).
+
 TIPOS_PEDIDO = {
     'musica':           {'nome': 'Música aleatória',       'emoji': '🎵', 'preco': 0.00,  'cor': '#3b82f6'},   # GRÁTIS (decisão 11/09/26)
     'musica_especifica':{'nome': 'Escolher a música',      'emoji': '🎯', 'preco': 0.00,  'cor': '#06b6d4'},   # GRÁTIS (decisão 11/09/26)

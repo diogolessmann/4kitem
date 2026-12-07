@@ -1,8 +1,4 @@
-/* PubShow TV · 29/11/26 (leva29) e 30/11/26 (leva30): os pedidos pagos com música junto, o "de → pra" e o PARABÉNS
-   POR TEMA. Carregado DEPOIS do <script> do tv.html; só EMBRULHA funções globais da página (sem ele a TV segue igual).
-   Caixinha (Chrome 66): sem ?. nem ??, sem .at( / replaceAll; CSS sem clamp/min/max/inset; texto de cliente só por
-   textContent. O fluxo inteiro (🎂 ANTES / DURANTE / DEPOIS e o 💌 🍻 😏) está no cabeçalho do pubshow_parabens_temas.py:
-   comentário aqui pesa na TV (01/12/26: as notas de cada trecho também foram pra lá). */
+/* PubShow TV: as notas moram no pubshow.py (TV_PEDIDOS_JS); aqui comentário pesa na TV */
 (function () {
   'use strict';
   var W = window;
@@ -14,7 +10,7 @@
             ultima: 'Depois desta música, parabéns para {n}. Todo mundo cantando!', s: 30, atual_s: 90};
   var _avFim = 0;
 
-  function nome1(s) {   // conta letras com Array.from (o emoji não sai partido)
+  function nome1(s) {
     var t = String(s || '').trim().replace(/\s+/g, ' '), L = function (x) { return Array.from(x).length; };
     if (L(t) <= 20) return t;
     var p = t.split(' ');
@@ -351,7 +347,7 @@
       if (_pedidoId !== p.id || n > 5) return RW = 0;
       var q = recTxt(p), cor = (TIPO_CONFIG[p.rec.t] || TIPO_CONFIG.brinde).cor;
       if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1);
-      else { RW = 0; clearTimeout(_esqT); _esqT = RT = setTimeout(function () { _esqT = RT = 0; PLC = 1; }, _recMs()); }   // fim: a placa herda sem piscar
+      else { RW = 0; clearTimeout(_esqT); _esqT = RT = setTimeout(function () { _esqT = RT = 0; PLC = 1; }, _recMs()); }
     }, n ? 3000 : 4000);
   }
   function recTxt(p) {
@@ -362,20 +358,14 @@
     return q;
   }
 
-  // 🎵 07/12/26 (leva32, Garage: "o nome e a mensagem embaixo do telão pelo menos metade da música"): a PLACA do pedido é
-  // o fundo da tarja. Não usa o _esqT: qualquer faixa escreve por cima e ela volta no tick seguinte; só apaga a dela
   var PP = null, PLC = 0, RT = 0, PLW = '';
-  // música nova: a placa e o recado da música anterior (RT) saem na hora
   function plcSai() { if (RT && RT === _esqT) _esqSai(); RT = 0; if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }
-  // só o 1º nome ("Ana Piranha" → "Ana"), com o número que vem junto ("Mesa 7"); "A galera" (1ª palavra de 1 letra) e
-  // "Convidado" = sem nome; 12 letras sem partir emoji. A PRÓXIMA (_chNome) e a coluna seguem com o nome delas
   function nomeCurto(s) {
     var p = String(s || '').trim().split(/\s+/), n = p[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
     Array.from(n).forEach(function (c, i, a) { var k = g.length - 1;
       if (k >= 0 && (/^(\u200d|\ufe0f|\ud83c[\udffb-\udfff]|[\u0300-\u036f])$/.test(c) || a[i - 1] === '\u200d' || R.test(c) && R.test(g[k]))) g[k] += c; else g.push(c); });
     return /^convidado$/i.test(n) || p.length > 1 && g.length < 2 ? '' : g.slice(0, 12).join('') + (/^\d{1,3}$/.test(p[1]) ? ' ' + p[1] : '');
   }
-  // [texto, classe, cor da borda]; p = o pedido que toca (null = música da casa); null = nada
   function placaTxt(p, jk) {
     if (!p) return jk ? ['📱 Escolhe a próxima: aponta o celular pro QR', 'ch', '#22c55e'] : null;
     if (p.k) return null;
@@ -383,12 +373,9 @@
     var n = nomeCurto(p.nome_cliente), m = String(p.mensagem || '').trim(), f = p.tipo === 'flash', s = p.tipo === 'vip',
         t = f ? '⚡ ' : s ? '🚀 ' : '🎵 ';
     t += !n ? 'Pedido de alguém daqui' : f ? n + ' furou a fila' : s ? n + ' · Furar fila REI' : n + ' pediu';
-    // o emoji do fim do recado fica fora das aspas: “Essa é pra cantar junto” 🎤
     return [t + (m ? '\n' + m.replace(/^(.*?)( [^\u0000-\u1FFF]+)?$/, '“$1”$2') : ''), 'ch' + (f ? ' ouro' : s ? ' super' : ''), ''];
   }
 
-  // 🎵 04/12/26 (Garage: "tem que ficar no mínimo um minuto e meio"): o recado fica 90 s na tarja (era 15) e sai 20 s
-  // antes do fim da música (o AÍ VEM do próximo pedido cabe); em música curta, nunca menos que os 15 s de antes
   var REC_MS = 90000;
   function _recMs() {
     var r = _resta();
@@ -473,7 +460,6 @@
     _plVai();
   }, 1000);
 
-  // a placa: depois dos ticks do 🎂 e do 🎁 (o 🎁 entra antes dela)
   setInterval(function () {
     if (_esqT) { PLC = 0; return; }
     var b = document.body.classList, e = _esqEl, d = e.firstChild, x = null, st = -1, vid = '', t = 0, du = 0, f = W._filaUlt;
@@ -482,15 +468,13 @@
       t = player.getCurrentTime(); du = player.getDuration();
     } catch (er) { st = -1; }
     var pp = !_tocandoPedido ? null : PP && PP.youtube_id === vid ? PP : 0;
-    // buffering (3) conta como tocando (a placa não pisca); TV em pé: a tarja fica por cima do QR, sem placa;
-    // entra só faltando > 40 s (nunca 1–2 s na tela) e sai aos 33 s: a PRÓXIMA (-34 s) escreve por cima, sem apagar e acender
     if (pp !== 0 && (st === 1 || st === 3) && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
         !(W.matchMedia && W.matchMedia('(orientation:portrait)').matches) &&
         !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > (PLC ? 33 : 40))
       x = placaTxt(pp, !!(f && f.jukebox_ativo));
     if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
     var c = 'on' + (x[1] ? ' ' + x[1] : '');
-    var wh = innerWidth + 'x' + innerHeight;   // a tela mudou de tamanho com a placa no ar: encaixa a letra de novo
+    var wh = innerWidth + 'x' + innerHeight;
     if (PLC && e.className === c && d.textContent === x[0] && PLW === wh) return;
     d.textContent = x[0]; d.style.borderColor = x[2]; e.className = c; PLC = 1; PLW = wh;
     _esqCabe();
