@@ -350,7 +350,8 @@
       if (CV) return _recado(p, n);
       if (_pedidoId !== p.id || n > 5) return RW = 0;
       var q = recTxt(p), cor = (TIPO_CONFIG[p.rec.t] || TIPO_CONFIG.brinde).cor;
-      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1); else RW = 0;
+      if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1);
+      else { RW = 0; clearTimeout(_esqT); _esqT = setTimeout(function () { _esqT = 0; PLC = 1; }, _recMs()); }   // fim: a placa herda sem piscar
     }, n ? 3000 : 4000);
   }
   function recTxt(p) {
@@ -365,8 +366,9 @@
   // o fundo da tarja. Não usa o _esqT: qualquer faixa escreve por cima e ela volta no tick seguinte; só apaga a dela
   var PP = null, PLC = 0;
   function plcSai() { if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }   // música nova: sai na hora
-  function nomeCurto(s) {   // 12 "letras" sem partir emoji (bandeira, família com ZWJ, tom de pele, acento solto)
-    var n = String(s || '').trim().split(/\s+/)[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
+  function nomeCurto(s) {   // igual à PRÓXIMA (_chNome): até 14 letras o nome inteiro; senão o 1º, 12 sem partir emoji
+    var t = String(s || '').trim().replace(/\s+/g, ' '), n = t.split(' ')[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
+    if (!/^convidado$/i.test(n) && Array.from(t).length <= 14) return t;
     Array.from(n).forEach(function (c, i, a) { var k = g.length - 1;
       if (k >= 0 && (/^(\u200d|\ufe0f|\ud83c[\udffb-\udfff]|[\u0300-\u036f])$/.test(c) || a[i - 1] === '\u200d' || R.test(c) && R.test(g[k]))) g[k] += c; else g.push(c); });
     return /^convidado$/i.test(n) ? '' : g.slice(0, 12).join('');
@@ -477,10 +479,11 @@
       t = player.getCurrentTime(); du = player.getDuration();
     } catch (er) { st = -1; }
     var pp = !_tocandoPedido ? null : PP && PP.youtube_id === vid ? PP : 0;
-    // buffering (3) conta como tocando (a placa não pisca); TV em pé: a tarja fica por cima do QR, sem placa
+    // buffering (3) conta como tocando (a placa não pisca); TV em pé: a tarja fica por cima do QR, sem placa;
+    // entra só faltando > 40 s (nunca 1–2 s na tela) e sai aos 35 s
     if (pp !== 0 && (st === 1 || st === 3) && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
         !(W.matchMedia && W.matchMedia('(orientation:portrait)').matches) &&
-        !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > 35)
+        !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > (PLC ? 35 : 40))
       x = placaTxt(pp, !!(f && f.jukebox_ativo));
     if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
     var c = 'on' + (x[1] ? ' ' + x[1] : '');

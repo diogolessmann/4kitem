@@ -5434,7 +5434,9 @@ def jukebox(token, pix_id=None):
                            # 😏 16/11/26 (L2): o prazo da cantada (0 = não vence: split ou PIX manual; nada de "10 min")
                            cantada_ok_min=(CANTADA_OK_SEG // 60) if (_gw and _rota_efi(b) != 'split') else 0,
                            recado_max=RECADO_MAX,   # 16/11/26 (L2): o campo do recado no celular
-                           recados_prontos=RECADOS_PRONTOS,   # 🎵 07/12/26 (leva32 C): o "Recado na TV" da folha da música
+                           # 🎵 07/12/26 (leva32 C): o "Recado na TV" da folha da música; no modo fundo (esporte + clipe
+                           # na janela) a TV não tem placa, então o celular não oferece
+                           recados_prontos=() if _fundo_ativo(b) else RECADOS_PRONTOS,
                            # 🎵 29/11/26 (leva29): o texto do 💌 🍻 😏, quem leva música junto e os temas do 🎂
                            de_para_max=DE_PARA_TEXTO_MAX, tipos_de_para=list(TIPOS_DE_PARA),
                            tipos_com_musica=list(TIPOS_COM_MUSICA), tipos_musica_obrig=list(TIPOS_MUSICA_OBRIGATORIA), parab_temas=_PT.para_celular(),
