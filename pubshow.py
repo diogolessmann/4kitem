@@ -6506,6 +6506,17 @@ def _tutorial_do_bar(conn, bd, total_pedidos):
     return passos
 
 
+def _jukebox_ativo_tv(b):
+    """🎵 07/12/26 (leva32 E, A2): o 'jukebox_ativo' do /api/status (a TV só convida "Escolhe a próxima" com o jukebox
+    aberto de verdade). O status é o coração da TV: um erro na conta do horário/plano não pode derrubar ele. Em erro, vale
+    o interruptor do painel (como era antes da leva32)."""
+    try:
+        return bool(b['jukebox_ativo']) and _jukebox_aberto(b)[0]
+    except Exception:
+        log.warning('[PUBSHOW] api_status: _jukebox_aberto falhou (bar %s); vale o interruptor', b['id'], exc_info=True)
+        return bool(b['jukebox_ativo'])
+
+
 @pubshow_bp.route('/api/status/<code>')
 def api_status(code):
     conn = get_pubshow_db()
@@ -6639,8 +6650,8 @@ def api_status(code):
     result = {
         'canal_atual':    b['canal_atual'],
         # 🎵 07/12/26 (leva32 C): fora do horário (ou sem plano) o celular não deixa pedir; a TV não convida ("Escolhe a
-        # próxima") nesse tempo. Só o tv_pedidos.js lê este campo
-        'jukebox_ativo':  bool(b['jukebox_ativo']) and _jukebox_aberto(b)[0],
+        # próxima") nesse tempo. Só o tv_pedidos.js lê este campo. Erro na conta = vale o interruptor (_jukebox_ativo_tv)
+        'jukebox_ativo':  _jukebox_ativo_tv(b),
         'pedido':         _pedido_para_tv(pedido_especial),
         'pedido_musica':  _pedido_para_tv(pedido_musica),
         'garcom':         _pedido_para_tv(pedido_garcom),   # 🙋 15/11/26

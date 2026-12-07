@@ -811,7 +811,7 @@
           <h3><a href="/pubshow/" style="color:inherit;text-decoration:none">PubShow</a></h3>
           <p>Jukebox digital para bares e pubs. {% if PS3 %}O cliente pede música pelo QR de graça e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% else %}O cliente pede música pelo QR de graça e paga no PIX só se quiser aparecer: parabéns, recado ou a vez dele na TV.</p>{% endif %}
           <ul class="solution-features">
-{% if PS3 %}            <li>Pedir música pelo QR — sem app</li>{% else %}            <li>Pedir música é grátis — sem app</li>{% endif %}
+{% if PS3 %}            <li>Pedir música é grátis — sem app</li>{% else %}            <li>Pedir música é grátis — sem app</li>{% endif %}
             <li>Momentos pagos no PIX — entra na fila sozinho</li>
             <li>TV exibe videoclipes e mensagens</li>
             <li>Painel completo para o estabelecimento</li>
@@ -1416,7 +1416,7 @@
       <h3 style="margin:22px 0 6px">O que é o 4KITEM?</h3>
       <p style="color:var(--text2)">É uma empresa de Santa Catarina que faz apps para pequenos negócios: o PubShow para bar, o AgendaJá para quem trabalha com hora marcada, o MandaJá para delivery, o Amigo Despachante para despachante de trânsito de SC e o DRZAP para tirar dúvidas sobre direitos.</p>
       <h3 style="margin:22px 0 6px">O que é o PubShow?</h3>
-      <p style="color:var(--text2)">É uma jukebox digital para bar. O cliente escaneia o QR Code, {% if PS3 %}pede música pelo celular e o clipe toca na TV que o bar já tem. São 3 planos. O plano custa {{ pubshow_preco_fmt }} por mês no Inicial, com 7 dias grátis; o Premium custa {{ PS_VIP.mensal_txt|replace('/mês', '') }} por mês e o FREE não tem mensalidade.</p>{% else %}pede música de graça pelo celular e o clipe toca na TV que o bar já tem.{% if pubshow_preco_fmt %} O plano custa {{ pubshow_preco_fmt }} por mês, com 7 dias grátis.{% endif %}</p>{% endif %}
+      <p style="color:var(--text2)">É uma jukebox digital para bar. O cliente escaneia o QR Code, {% if PS3 %}pede música de graça pelo celular e o clipe toca na TV que o bar já tem. São 3 planos. O plano custa {{ pubshow_preco_fmt }} por mês no Inicial, com 7 dias grátis; o Premium custa {{ PS_VIP.mensal_txt|replace('/mês', '') }} por mês e o FREE não tem mensalidade.</p>{% else %}pede música de graça pelo celular e o clipe toca na TV que o bar já tem.{% if pubshow_preco_fmt %} O plano custa {{ pubshow_preco_fmt }} por mês, com 7 dias grátis.{% endif %}</p>{% endif %}
       <h3 style="margin:22px 0 6px">Preciso instalar alguma coisa?</h3>
       <p style="color:var(--text2)">Não. Os apps abrem no navegador do celular ou do computador.</p>
     </div>

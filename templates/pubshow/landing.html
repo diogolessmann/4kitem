@@ -22,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Jukebox digital para bar com QR Code e PIX | PubShow">
-<meta property="og:description" content="{% if P3 %}O cliente lê o QR, pede música pelo celular e paga no PIX se quiser aparecer na TV: parabéns, recado ou a vez dele. 3 planos: FREE, Inicial e Premium.{% else %}O cliente lê o QR, pede música de graça e paga no PIX só se quiser aparecer na TV: parabéns, recado ou a vez dele. Plano único de {{ PLANO.preco_fmt }}/mês.{% endif %}">
+<meta property="og:description" content="{% if P3 %}O cliente lê o QR, pede música de graça pelo celular e paga no PIX se quiser aparecer na TV: parabéns, recado ou a vez dele. 3 planos: FREE, Inicial e Premium.{% else %}O cliente lê o QR, pede música de graça e paga no PIX só se quiser aparecer na TV: parabéns, recado ou a vez dele. Plano único de {{ PLANO.preco_fmt }}/mês.{% endif %}">
 <meta property="og:url" content="https://www.4kitem.com.br/pubshow/">
 <meta property="og:image" content="https://www.4kitem.com.br{{ url_for('static', filename='pubshow/prints/og_pubshow_26out.jpg') }}">
 <meta property="og:image:width" content="1200">
@@ -396,7 +396,7 @@
       {% elif efi_logado %}
       <a href="/pubshow/painel" class="btn btn-primary">Abrir o painel →</a>
       {% elif session.get('pub_business_id') %}
-      <a href="/pubshow/assinar/bar" class="btn btn-primary">Assinar {{ PLANO.preco_fmt }}/mês</a>{% if P3 %}<div class="nota" style="margin-top:8px">O botão assina o Inicial. FREE ou Premium: chama a gente no WhatsApp {{ SUPORTE_WA_FMT }}.</div>{% endif %}
+      <a href="/pubshow/assinar/bar" class="btn btn-primary">Assinar {{ PLANO.preco_fmt }}/mês</a>{% if P3 %}<div class="nota" style="margin-top:8px">Pra escolher o plano (FREE, Inicial ou Premium), chama a gente no WhatsApp {{ SUPORTE_WA_FMT }}.</div>{% endif %}
       {% else %}
       <a href="https://wa.me/{{ SUPORTE_WA }}?text=Quero+ver+o+PubShow+funcionando.+Meu+bar+%C3%A9+___%2C+em+___%2C+e+tem+___+TV(s)." target="_blank" rel="noopener" class="btn btn-primary">Quero ver funcionando</a>
       <a href="/pubshow/cadastro" class="btn btn-outline" style="margin-left:10px">{% if modelo_novo %}Começar sem pagar nada{% else %}Testar 7 dias grátis{% endif %}</a>

@@ -14,12 +14,12 @@
             ultima: 'Depois desta música, parabéns para {n}. Todo mundo cantando!', s: 30, atual_s: 90};
   var _avFim = 0;
 
-  function nome1(s) {
-    var t = String(s || '').trim().replace(/\s+/g, ' ');
-    if (t.length <= 20) return t;
+  function nome1(s) {   // conta letras com Array.from (o emoji não sai partido)
+    var t = String(s || '').trim().replace(/\s+/g, ' '), L = function (x) { return Array.from(x).length; };
+    if (L(t) <= 20) return t;
     var p = t.split(' ');
-    while (p.length > 1 && p.join(' ').length > 20) p.pop();
-    return p.join(' ').slice(0, 20);
+    while (p.length > 1 && L(p.join(' ')) > 20) p.pop();
+    return Array.from(p.join(' ')).slice(0, 20).join('');
   }
   function _tamNome(n) { var l = String(n || '').length; return l <= 9 ? '20vh' : l <= 14 ? '15vh' : '12vh'; }
   function preenche(f, n) { return String(f || '').split('{n}').join(n); }
@@ -110,7 +110,7 @@
       '#ptm-b{position:fixed;z-index:93;text-align:center;pointer-events:none;color:#fff;font-weight:900}' +
       '#ptm-b b{display:inline-block;font-size:8.5vh;line-height:1.15;padding:.6vh 3vw;border-radius:2vh;' +
       'background:rgba(0,0,0,.66);border:.5vh solid var(--c);text-shadow:0 0 2.4vh var(--c)}' +
-      '#ptm-b i{display:block;font-style:normal;font-size:4vh;margin-top:1vh;text-shadow:0 .3vh 1vh #000,0 0 1vh #000}' +
+      '#ptm-b i{display:block;font-style:normal;font-size:4.4vh;margin-top:1vh;text-shadow:0 .3vh 1vh #000,0 0 1vh #000}' +
       '#ov-de.ov-vem{color:#fde68a;font-weight:800;text-shadow:0 .3vh 1vh #000}' +
       '#ptm-g{font-size:4.6vh;color:#fde68a;padding:2vh 4vw 0;text-shadow:0 .3vh 1vh #000}';
     document.head.appendChild(st);
@@ -367,12 +367,13 @@
   var PP = null, PLC = 0, RT = 0, PLW = '';
   // música nova: a placa e o recado da música anterior (RT) saem na hora
   function plcSai() { if (RT && RT === _esqT) _esqSai(); RT = 0; if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }
-  function nomeCurto(s) {   // igual à PRÓXIMA (_chNome): até 14 letras o nome inteiro; senão o 1º, 12 sem partir emoji
-    var t = String(s || '').trim().replace(/\s+/g, ' '), n = t.split(' ')[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
-    if (!/^convidado$/i.test(n) && Array.from(t).length <= 14) return t;
+  // só o 1º nome ("Ana Piranha" → "Ana"), com o número que vem junto ("Mesa 7"); "A galera" (1ª palavra de 1 letra) e
+  // "Convidado" = sem nome; 12 letras sem partir emoji. A PRÓXIMA (_chNome) e a coluna seguem com o nome delas
+  function nomeCurto(s) {
+    var p = String(s || '').trim().split(/\s+/), n = p[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
     Array.from(n).forEach(function (c, i, a) { var k = g.length - 1;
       if (k >= 0 && (/^(\u200d|\ufe0f|\ud83c[\udffb-\udfff]|[\u0300-\u036f])$/.test(c) || a[i - 1] === '\u200d' || R.test(c) && R.test(g[k]))) g[k] += c; else g.push(c); });
-    return /^convidado$/i.test(n) ? '' : g.slice(0, 12).join('');
+    return /^convidado$/i.test(n) || p.length > 1 && g.length < 2 ? '' : g.slice(0, 12).join('') + (/^\d{1,3}$/.test(p[1]) ? ' ' + p[1] : '');
   }
   // [texto, classe, cor da borda]; p = o pedido que toca (null = música da casa); null = nada
   function placaTxt(p, jk) {
@@ -382,7 +383,8 @@
     var n = nomeCurto(p.nome_cliente), m = String(p.mensagem || '').trim(), f = p.tipo === 'flash', s = p.tipo === 'vip',
         t = f ? '⚡ ' : s ? '🚀 ' : '🎵 ';
     t += !n ? 'Pedido de alguém daqui' : f ? n + ' furou a fila' : s ? n + ' · Furar fila REI' : n + ' pediu';
-    return [t + (m ? '\n“' + m + '”' : ''), 'ch' + (f ? ' ouro' : s ? ' super' : ''), ''];
+    // o emoji do fim do recado fica fora das aspas: “Essa é pra cantar junto” 🎤
+    return [t + (m ? '\n' + m.replace(/^(.*?)( [^\u0000-\u1FFF]+)?$/, '“$1”$2') : ''), 'ch' + (f ? ' ouro' : s ? ' super' : ''), ''];
   }
 
   // 🎵 04/12/26 (Garage: "tem que ficar no mínimo um minuto e meio"): o recado fica 90 s na tarja (era 15) e sai 20 s
@@ -481,10 +483,10 @@
     } catch (er) { st = -1; }
     var pp = !_tocandoPedido ? null : PP && PP.youtube_id === vid ? PP : 0;
     // buffering (3) conta como tocando (a placa não pisca); TV em pé: a tarja fica por cima do QR, sem placa;
-    // entra só faltando > 40 s (nunca 1–2 s na tela) e sai aos 35 s
+    // entra só faltando > 40 s (nunca 1–2 s na tela) e sai aos 33 s: a PRÓXIMA (-34 s) escreve por cima, sem apagar e acender
     if (pp !== 0 && (st === 1 || st === 3) && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
         !(W.matchMedia && W.matchMedia('(orientation:portrait)').matches) &&
-        !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > (PLC ? 35 : 40))
+        !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > (PLC ? 33 : 40))
       x = placaTxt(pp, !!(f && f.jukebox_ativo));
     if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
     var c = 'on' + (x[1] ? ' ' + x[1] : '');

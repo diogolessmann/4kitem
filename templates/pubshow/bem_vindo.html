@@ -59,7 +59,7 @@
 <div class="hero">
   <div class="hero-emoji">🎉</div>
   <h1>Bem-vindo, <span>{{ b.nome }}!</span></h1>
-  <p>Seu Jukebox já está ativo. Siga os {{ 4 if efi_modo else 3 }} passos abaixo e hoje mesmo seus clientes já pedem música pelo celular. {% if nivel == 'zero' and musica_paga %}No Plano FREE o cliente paga {{ musica_preco_txt }} por música no PIX, e os momentos (furar a fila, parabéns, recado na TV) também.{% else %}Pedir música é grátis pro cliente; ele paga no PIX só os momentos (furar a fila, parabéns, recado na TV).{% endif %}</p>
+  <p>Seu Jukebox já está ativo. Siga os {{ 4 if efi_modo else 3 }} passos abaixo e hoje mesmo seus clientes já pedem música pelo celular. {% if nivel == 'zero' and musica_paga %}No Plano FREE o cliente paga {{ musica_preco_txt }} por música no PIX, e os momentos (furar a fila, parabéns, recado na TV) também.{#- 🎵 07/12/26 (leva32 E): no FREE o cartão #bv-zero já diz, sem repetir #}{% elif nivel != 'zero' %}Pedir música é grátis pro cliente; ele paga no PIX só os momentos (furar a fila, parabéns, recado na TV).{% endif %}</p>
 </div>
 
 <div class="steps">

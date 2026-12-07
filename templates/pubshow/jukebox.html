@@ -1464,13 +1464,16 @@ async function jaPaguei() {
 </div>
 <script>
 (function () {
-  var TK = {{ (b.jukebox_token or b.code)|tojson }}, CV = {{ 'true' if _plt_cv else 'false' }}, ini = Date.now(), P = null, CH = 0;
+  var TK = {{ (b.jukebox_token or b.code)|tojson }}, CV = {{ 'true' if _plt_cv else 'false' }}, ini = Date.now(), P = null, CH = 0, JA = {};
   var el = function (i) { return document.getElementById(i); };
   function pinta(p) {
     var box = el('plt'), bt = el('plt-btn'), cv = el('plt-cv');
     if (p && (!P || P.id !== p.id)) bt.disabled = false;
     P = p;
-    var nome = p ? (p.n || 'aniversariante') : '', a = !!(p && p.pl), c = !!(p && CV && p.f === 'depois');
+    {#- 🎵 07/12/26 (leva32 E2): o "✅ Teu parabéns foi pra TV!" sai do celular 5 s depois (os botões fixos tapavam a tela) #}
+    if (p && p.ja && !JA[p.id]) { JA[p.id] = Date.now(); setTimeout(function () { pinta(P); }, 5200); }
+    var nome = p ? (p.n || 'aniversariante') : '', a = !!(p && p.pl) && !(p.ja && Date.now() - JA[p.id] > 5000),
+        c = !!(p && CV && p.f === 'depois');
     bt.style.display = a ? 'block' : 'none';
     cv.style.display = c ? 'block' : 'none';
     if (a) {
@@ -1837,9 +1840,10 @@ function _pintarCartao() {
   document.getElementById('cc-tela').dataset.cena = cena;
   put('cc-pre', pre); put('cc-nome', n); put('cc-sub', sub); put('cc-txt', txt);
   _ccMusica(document.getElementById('cc-linha'), cena === 'furar' ? document.getElementById('inp-titulo-pedido').value : '');
-  {#- 30/11/26 (pente fino B1): o 🍻 mostra pra quem é o brinde, como a TV #}
+  {#- 30/11/26 (pente fino B1): o 🍻 mostra pra quem é o brinde, como a TV. 🎵 07/12/26 (leva32 E4): sem nome, "brinde com"
+      (igual à TV, tv.html _cenaBrinde) #}
   const _com = cena === 'brinde' ? _nomeTV(document.getElementById('inp-para').value) : '';
-  if (_com) document.getElementById('cc-linha').textContent = 'brinda com ' + _com.toLocaleUpperCase('pt-BR');
+  if (_com) document.getElementById('cc-linha').textContent = (nome ? 'brinda com ' : 'brinde com ') + _com.toLocaleUpperCase('pt-BR');
   _ccAjusta(document.getElementById('cc-nome'));
 }
 // Um botão só: "Pagar R$ X no PIX" com o total certo (preço + o R$ 1 do app; o preço da Efí quando o bar é Efí)
@@ -2688,9 +2692,10 @@ function _pintarSheet(v, d, fresco) {
     bs.disabled = naFila || cheio;
     const ss = document.getElementById('sh-super-sub');
     const np = (sv && sv.parab) || 0;   // 🎂 01/12/26: a música do parabéns que vem antes não é um REI
+    {#- 🎵 07/12/26 (leva32 E1): 2 🎂 na frente = "das 2 músicas dos parabéns" (com 0 ou 1, o texto de antes) #}
     if (ss && sv) ss.textContent = cheio ? sv.cheio : sv.na_frente === 0 ? 'toca logo depois desta música'
-      : sv.na_frente === np ? 'toca logo depois da música do parabéns'
-      : `entra em ${sv.posicao}º: depois de ${sv.na_frente - np} REI` + (np ? ' e da música do parabéns' : '');
+      : sv.na_frente === np ? (np > 1 ? `entra em ${sv.posicao}º: depois das ${np} músicas dos parabéns` : 'toca logo depois da música do parabéns')
+      : `entra em ${sv.posicao}º: depois de ${sv.na_frente - np} REI` + (np > 1 ? ` e das ${np} músicas dos parabéns` : np ? ' e da música do parabéns' : '');
   }
   _pintarCartaoFurar(d);   // 24/10/26: a posição e a fila de agora no cartão do ⚡
 }
