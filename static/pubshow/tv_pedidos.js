@@ -365,9 +365,11 @@
   // o fundo da tarja. Não usa o _esqT: qualquer faixa escreve por cima e ela volta no tick seguinte; só apaga a dela
   var PP = null, PLC = 0;
   function plcSai() { if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }   // música nova: sai na hora
-  function nomeCurto(s) {
-    var n = String(s || '').trim().split(/\s+/)[0];
-    return /^convidado$/i.test(n) ? '' : Array.from(n).slice(0, 12).join('');
+  function nomeCurto(s) {   // 12 "letras" sem partir emoji (bandeira, família com ZWJ, tom de pele, acento solto)
+    var n = String(s || '').trim().split(/\s+/)[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
+    Array.from(n).forEach(function (c, i, a) { var k = g.length - 1;
+      if (k >= 0 && (/^(\u200d|\ufe0f|\ud83c[\udffb-\udfff]|[\u0300-\u036f])$/.test(c) || a[i - 1] === '\u200d' || R.test(c) && R.test(g[k]))) g[k] += c; else g.push(c); });
+    return /^convidado$/i.test(n) ? '' : g.slice(0, 12).join('');
   }
   // [texto, classe, cor da borda]; p = o pedido que toca (null = música da casa); null = nada
   function placaTxt(p, jk) {
@@ -475,7 +477,9 @@
       t = player.getCurrentTime(); du = player.getDuration();
     } catch (er) { st = -1; }
     var pp = !_tocandoPedido ? null : PP && PP.youtube_id === vid ? PP : 0;
-    if (pp !== 0 && st === 1 && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
+    // buffering (3) conta como tocando (a placa não pisca); TV em pé: a tarja fica por cima do QR, sem placa
+    if (pp !== 0 && (st === 1 || st === 3) && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
+        !(W.matchMedia && W.matchMedia('(orientation:portrait)').matches) &&
         !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > 35)
       x = placaTxt(pp, !!(f && f.jukebox_ativo));
     if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
