@@ -364,7 +364,7 @@
     var p = String(s || '').trim().split(/\s+/), n = p[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
     Array.from(n).forEach(function (c, i, a) { var k = g.length - 1;
       if (k >= 0 && (/^(\u200d|\ufe0f|\ud83c[\udffb-\udfff]|[\u0300-\u036f])$/.test(c) || a[i - 1] === '\u200d' || R.test(c) && R.test(g[k]))) g[k] += c; else g.push(c); });
-    return /^convidado$/i.test(n) || p.length > 1 && g.length < 2 ? '' : g.slice(0, 12).join('') + (/^\d{1,3}$/.test(p[1]) ? ' ' + p[1] : '');
+    return /^(convidado|\d+)$/i.test(n) || p.length > 1 && g.length < 2 ? '' : g.slice(0, 12).join('') + (/^\d{1,3}$/.test(p[1]) ? ' ' + p[1] : '');
   }
   function placaTxt(p, jk) {
     if (!p) return jk ? ['📱 Escolhe a próxima: aponta o celular pro QR', 'ch', '#22c55e'] : null;

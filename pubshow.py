@@ -465,7 +465,8 @@ def _recado_pronto(v):
 #   mudou de tamanho com a placa no ar: encaixa a letra de novo. placaTxt devolve [texto, classe, cor da borda]; p = o
 #   pedido que toca (null = música da casa: o convite, só com o jukebox aberto de verdade).
 # - nomeCurto (placa de 🎵 ⚡ 🚀): só a 1ª palavra ("Ana Piranha" → "Ana"), com o número que vem junto ("Mesa 7"); 1ª
-#   palavra de 1 letra com mais palavras ("A galera") e "Convidado" = sem nome; 12 letras sem partir emoji. A PRÓXIMA
+#   palavra de 1 letra com mais palavras ("A galera"), 1ª palavra só de número ("10 Amigos", "007") e "Convidado" =
+#   sem nome; 12 letras sem partir emoji. A PRÓXIMA
 #   (_chNome) e a coluna seguem com o nome delas. O emoji do fim do recado pronto fica fora das aspas:
 #   “Essa é pra cantar junto” 🎤.
 # - nome1 conta letras com Array.from (o emoji não sai partido).
