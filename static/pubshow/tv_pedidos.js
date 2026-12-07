@@ -351,7 +351,7 @@
       if (_pedidoId !== p.id || n > 5) return RW = 0;
       var q = recTxt(p), cor = (TIPO_CONFIG[p.rec.t] || TIPO_CONFIG.brinde).cor;
       if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1);
-      else { RW = 0; clearTimeout(_esqT); _esqT = setTimeout(function () { _esqT = 0; PLC = 1; }, _recMs()); }   // fim: a placa herda sem piscar
+      else { RW = 0; clearTimeout(_esqT); _esqT = RT = setTimeout(function () { _esqT = RT = 0; PLC = 1; }, _recMs()); }   // fim: a placa herda sem piscar
     }, n ? 3000 : 4000);
   }
   function recTxt(p) {
@@ -364,8 +364,9 @@
 
   // 🎵 07/12/26 (leva32, Garage: "o nome e a mensagem embaixo do telão pelo menos metade da música"): a PLACA do pedido é
   // o fundo da tarja. Não usa o _esqT: qualquer faixa escreve por cima e ela volta no tick seguinte; só apaga a dela
-  var PP = null, PLC = 0;
-  function plcSai() { if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }   // música nova: sai na hora
+  var PP = null, PLC = 0, RT = 0, PLW = '';
+  // música nova: a placa e o recado da música anterior (RT) saem na hora
+  function plcSai() { if (RT && RT === _esqT) _esqSai(); RT = 0; if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }
   function nomeCurto(s) {   // igual à PRÓXIMA (_chNome): até 14 letras o nome inteiro; senão o 1º, 12 sem partir emoji
     var t = String(s || '').trim().replace(/\s+/g, ' '), n = t.split(' ')[0], g = [], R = /^\ud83c[\udde6-\uddff]$/;
     if (!/^convidado$/i.test(n) && Array.from(t).length <= 14) return t;
@@ -487,8 +488,9 @@
       x = placaTxt(pp, !!(f && f.jukebox_ativo));
     if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
     var c = 'on' + (x[1] ? ' ' + x[1] : '');
-    if (PLC && e.className === c && d.textContent === x[0]) return;
-    d.textContent = x[0]; d.style.borderColor = x[2]; e.className = c; PLC = 1;
+    var wh = innerWidth + 'x' + innerHeight;   // a tela mudou de tamanho com a placa no ar: encaixa a letra de novo
+    if (PLC && e.className === c && d.textContent === x[0] && PLW === wh) return;
+    d.textContent = x[0]; d.style.borderColor = x[2]; e.className = c; PLC = 1; PLW = wh;
     _esqCabe();
   }, 1000);
 

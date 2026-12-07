@@ -6638,7 +6638,9 @@ def api_status(code):
 
     result = {
         'canal_atual':    b['canal_atual'],
-        'jukebox_ativo':  bool(b['jukebox_ativo']),
+        # 🎵 07/12/26 (leva32 C): fora do horário (ou sem plano) o celular não deixa pedir; a TV não convida ("Escolhe a
+        # próxima") nesse tempo. Só o tv_pedidos.js lê este campo
+        'jukebox_ativo':  bool(b['jukebox_ativo']) and _jukebox_aberto(b)[0],
         'pedido':         _pedido_para_tv(pedido_especial),
         'pedido_musica':  _pedido_para_tv(pedido_musica),
         'garcom':         _pedido_para_tv(pedido_garcom),   # 🙋 15/11/26
