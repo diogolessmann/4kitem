@@ -432,6 +432,22 @@ TIPOS_EQUIPE  = ('gorjeta',)   # dinheiro da EQUIPE, não do caixa da casa — s
 # 16/11/26 (L2): todo recado escrito pelo cliente tem até RECADO_MAX letras (era 80): 2 linhas grandes na TV. Vale pra
 # todo tipo (é a mesma linha do POST), inclusive o recado do Donate para o sistema (que não vai pra TV)
 RECADO_MAX = 60
+# 🎵 07/12/26 (leva32 C; pedido do Garage de 01/12: "o nome e a mensagem embaixo do telão pelo menos metade da música"):
+# a música grátis, o ⚡ e o 🚀 (a mesma folha no celular) não têm texto livre. O celular manda o NÚMERO de um recado desta
+# lista (1..N) e o servidor grava o texto dele na `mensagem` (sem coluna nova). Até 40 letras, sem preço, sem "beba", serve
+# pra qualquer bar; os emojis já aparecem em outras frases da TV (TV box velha não desenha emoji novo)
+RECADOS_PRONTOS = (
+    'Essa é pra animar a mesa! 🎉', 'Aumenta o som!', 'Essa é pra cantar junto 🎤', 'Um brinde pra quem chegou agora 🍻',
+    'Essa vai pra galera do fundo', 'Clássico que não pode faltar', 'Boa noite, pessoal!', 'Essa é pra matar a saudade',
+    'Hoje a noite é nossa', 'Dedico pra minha mesa ❤️', 'Bora dançar!', 'Valeu, galera! 👏',
+)
+TIPOS_RECADO_PRONTO = TIPOS_SEMPRE_GRATIS + ('flash', 'vip', 'pular_espera')
+
+
+def _recado_pronto(v):
+    """O texto do recado nº v (1..N); qualquer outra coisa (vazio, 0, 99, texto) = sem recado, nunca erro."""
+    v = str(v or '').strip()
+    return RECADOS_PRONTOS[int(v) - 1] if re.fullmatch(r'[0-9]{1,2}', v) and 1 <= int(v) <= len(RECADOS_PRONTOS) else ''
 
 TIPOS_PEDIDO = {
     'musica':           {'nome': 'Música aleatória',       'emoji': '🎵', 'preco': 0.00,  'cor': '#3b82f6'},   # GRÁTIS (decisão 11/09/26)
@@ -4760,6 +4776,8 @@ def jukebox(token, pix_id=None):
                 mensagem = ''   # 🎂 com tema: o cliente só digita o NOME; as frases são nossas
             if tipo == 'garcom':
                 mensagem = ''   # 🙋 15/11/26: só a mesa (a TV narra "Eiiii, garçom!", não a mesa)
+            if tipo in TIPOS_RECADO_PRONTO:
+                mensagem = _recado_pronto(request.form.get('recado'))   # 🎵 07/12/26 (leva32 C): só o nº de um recado pronto
             if tipo == 'donate_sistema':
                 mensagem = ' '.join(mensagem.split())   # conserto 27/10/26: sem quebra de linha no WhatsApp do Diogo
             # 16/10/26 (C2): no parabéns o nome GRANDE da TV é o do aniversariante; quem manda é opcional e
@@ -5416,6 +5434,7 @@ def jukebox(token, pix_id=None):
                            # 😏 16/11/26 (L2): o prazo da cantada (0 = não vence: split ou PIX manual; nada de "10 min")
                            cantada_ok_min=(CANTADA_OK_SEG // 60) if (_gw and _rota_efi(b) != 'split') else 0,
                            recado_max=RECADO_MAX,   # 16/11/26 (L2): o campo do recado no celular
+                           recados_prontos=RECADOS_PRONTOS,   # 🎵 07/12/26 (leva32 C): o "Recado na TV" da folha da música
                            # 🎵 29/11/26 (leva29): o texto do 💌 🍻 😏, quem leva música junto e os temas do 🎂
                            de_para_max=DE_PARA_TEXTO_MAX, tipos_de_para=list(TIPOS_DE_PARA),
                            tipos_com_musica=list(TIPOS_COM_MUSICA), tipos_musica_obrig=list(TIPOS_MUSICA_OBRIGATORIA), parab_temas=_PT.para_celular(),
@@ -5534,6 +5553,8 @@ def _pedido_para_tv(row):
     d = {k: row[k] for k in _CAMPOS_PEDIDO_TV}
     if (d['tipo'] == 'musica' or d['tipo'] in TIPOS_MUSICA_FILA) and _dia_da_votacao():
         d['nome_cliente'] = ''   # 18/10/26 (C1): no domingo o nome livre da música não vai pra TV (ela mostra "alguém")
+    if d['tipo'] in TIPOS_RECADO_PRONTO and d['mensagem'] and d['mensagem'] not in RECADOS_PRONTOS:
+        d['mensagem'] = ''   # 🎵 07/12/26 (leva32 C): trava dupla (linha antiga ou POST forjado): música só com recado pronto
     try:
         _ks = row.keys()
         # 🎵 29/11/26: "pra quem" (💌 🍻 😏), o título da música que vem junto e o tema do 🎂 (só o que a TV precisa)

@@ -306,12 +306,13 @@
     return _pv(erro, doPlayer);
   };
   var _af = W.avancarFila;
-  W.avancarFila = function (o) { _limpa(); return _af(o); };
+  W.avancarFila = function (o) { _limpa(); plcSai(); PP = null; return _af(o); };
   var _cv = W.carregarVideo;
-  W.carregarVideo = function (i) { _limpa(); return _cv(i); };
+  W.carregarVideo = function (i) { _limpa(); plcSai(); PP = null; return _cv(i); };
   var _tp = W._tocarPedido;
   W._tocarPedido = function (p) {
-    _limpa();
+    _limpa(); plcSai();
+    PP = p;
     var r = _tp(p);
     if (p && p.rec) _recado(p, 0);
     return r;
@@ -348,13 +349,35 @@
     setTimeout(function () {
       if (CV) return _recado(p, n);
       if (_pedidoId !== p.id || n > 5) return RW = 0;
-      var r = p.rec, v = VERBO[r.t], q = (r.e || '🎵') + ' ';
-      q += r.de && r.para && v ? r.de + ' ' + v + ' ' + r.para : r.para ? 'pra ' + r.para : r.de ? 'de ' + r.de : '';
-      if (r.msg) q += ' · “' + r.msg + '”';
-      if (p.titulo_pedido) q += ' · 🎵 ' + p.titulo_pedido;
-      var cor = (TIPO_CONFIG[r.t] || TIPO_CONFIG.brinde).cor;
+      var q = recTxt(p), cor = (TIPO_CONFIG[p.rec.t] || TIPO_CONFIG.brinde).cor;
       if (_esqT || !_esqLivre() || !_esqMostrar(q, cor, _recMs())) _recado(p, n + 1); else RW = 0;
     }, n ? 3000 : 4000);
+  }
+  function recTxt(p) {
+    var r = p.rec, v = VERBO[r.t], q = (r.e || '🎵') + ' ';
+    q += r.de && r.para && v ? r.de + ' ' + v + ' ' + r.para : r.para ? 'pra ' + r.para : r.de ? 'de ' + r.de : '';
+    if (r.msg) q += ' · “' + r.msg + '”';
+    if (p.titulo_pedido) q += ' · 🎵 ' + p.titulo_pedido;
+    return q;
+  }
+
+  // 🎵 07/12/26 (leva32, Garage: "o nome e a mensagem embaixo do telão pelo menos metade da música"): a PLACA do pedido é
+  // o fundo da tarja. Não usa o _esqT: qualquer faixa escreve por cima e ela volta no tick seguinte; só apaga a dela
+  var PP = null, PLC = 0;
+  function plcSai() { if (PLC && !_esqT) { PLC = 0; _esqEl.className = ''; } }   // música nova: sai na hora
+  function nomeCurto(s) {
+    var n = String(s || '').trim().split(/\s+/)[0];
+    return /^convidado$/i.test(n) ? '' : Array.from(n).slice(0, 12).join('');
+  }
+  // [texto, classe, cor da borda]; p = o pedido que toca (null = música da casa); null = nada
+  function placaTxt(p, jk) {
+    if (!p) return jk ? ['📱 Escolhe a próxima: aponta o celular pro QR', 'ch', '#22c55e'] : null;
+    if (p.k) return null;
+    if (p.rec) return [recTxt(p), '', (TIPO_CONFIG[p.rec.t] || TIPO_CONFIG.brinde).cor];
+    var n = nomeCurto(p.nome_cliente), m = String(p.mensagem || '').trim(), f = p.tipo === 'flash', s = p.tipo === 'vip',
+        t = f ? '⚡ ' : s ? '🚀 ' : '🎵 ';
+    t += !n ? 'Pedido de alguém daqui' : f ? n + ' furou a fila' : s ? n + ' · Furar fila REI' : n + ' pediu';
+    return [t + (m ? '\n“' + m + '”' : ''), 'ch' + (f ? ' ouro' : s ? ' super' : ''), ''];
   }
 
   // 🎵 04/12/26 (Garage: "tem que ficar no mínimo um minuto e meio"): o recado fica 90 s na tarja (era 15) e sai 20 s
@@ -443,9 +466,29 @@
     _plVai();
   }, 1000);
 
+  // a placa: depois dos ticks do 🎂 e do 🎁 (o 🎁 entra antes dela)
+  setInterval(function () {
+    if (_esqT) { PLC = 0; return; }
+    var b = document.body.classList, e = _esqEl, d = e.firstChild, x = null, st = -1, vid = '', t = 0, du = 0, f = W._filaUlt;
+    try {
+      st = player.getPlayerState(); vid = (player.getVideoData() || {}).video_id || '';
+      t = player.getCurrentTime(); du = player.getDuration();
+    } catch (er) { st = -1; }
+    var pp = !_tocandoPedido ? null : PP && PP.youtube_id === vid ? PP : 0;
+    if (pp !== 0 && st === 1 && !S && !CV && !RW && _esqLivre() && b.contains('fila-on') && !b.contains('modo-fundo') &&
+        !b.contains('com-promo') && !(typeof _kavT !== 'undefined' && _kavT) && du > 0 && du <= 3600 && t >= 8 && du - t > 35)
+      x = placaTxt(pp, !!(f && f.jukebox_ativo));
+    if (!x) { if (PLC) { PLC = 0; e.className = ''; } return; }
+    var c = 'on' + (x[1] ? ' ' + x[1] : '');
+    if (PLC && e.className === c && d.textContent === x[0]) return;
+    d.textContent = x[0]; d.style.borderColor = x[2]; e.className = c; PLC = 1;
+    _esqCabe();
+  }, 1000);
+
   W.PTV = {nome1: nome1, preenche: preenche, dePara: dePara, escolhe: escolhe, sorteia: sorteia, chamadaTxt: chamadaTxt,
            ultimaTxt: ultimaTxt, avisoMs: avisoMs, avisos: function () { return AV; },
-           estado: function () { return S; }, vem: function () { return VEM; },
+           estado: function () { return S; }, vem: function () { return VEM; }, placaTxt: placaTxt, nomeCurto: nomeCurto,
+           placa: function () { return {pp: PP, on: _esqT ? 0 : PLC}; },
            plTxt: plTxt, convite: convite, plateia: function () { return {pl: PL, linha: PLT, cv: CV}; },
            temas: function (t, f) { if (t) { TEMAS = t; FRASE_BAR = f || ''; } return TEMAS; }};
 })();

@@ -345,6 +345,9 @@
   }
   .form-group input:focus,.form-group textarea:focus{border-color:var(--accent-cor,#ec4899)}
   .form-group input.falta{border-color:#ef4444}
+  #sh-recado{width:100%;min-height:48px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+    padding:10px 14px;color:var(--text);font-size:16px;font-family:inherit}
+  #sh-recado option{background:#111;color:#fff}
   .pix-box{background:var(--surface2);border:1px solid #22c55e44;border-radius:14px;padding:18px;margin-bottom:16px}
   .pix-title{font-size:12px;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
   .pix-valor{font-size:28px;font-weight:900;color:#4ade80;margin-bottom:6px}
@@ -1209,6 +1212,19 @@ async function jaPaguei() {
         <div class="dica-nome" id="sh-nome-erro" role="alert" style="display:none;color:#f87171;font-weight:700"></div>
         <div class="dica-nome">É assim que teu nome aparece na TV (até 20 letras). Sem palavrão, beleza? 😉</div>
       </div>
+      {%- if recados_prontos %}
+      {#- 🎵 07/12/26 (leva32 C): o recado que sai na TV junto do teu nome (grátis, ⚡ e 🚀). Só da lista: vai o NÚMERO e o
+          servidor grava o texto dele (texto livre só nos momentos pagos). Abrir outra música volta pro "Sem recado" #}
+      <div class="form-group" style="margin:12px 0 10px">
+        <label for="sh-recado">Recado na TV (opcional)</label>
+        <select name="recado" id="sh-recado">
+          <option value="">Sem recado</option>
+          {%- for r in recados_prontos %}
+          <option value="{{ loop.index }}">{{ r }}</option>
+          {%- endfor %}
+        </select>
+      </div>
+      {%- endif %}
       {% set n_fila = fila_musicas|length %}
       {%- if 'flash' in tipos %}
       {#- 24/10/26 (momentos no telão, D9): pelo ⚡ Furar da música, o cartão da "Entrada de estrela" antes do PIX.
@@ -1281,6 +1297,7 @@ async function jaPaguei() {
     <input type="hidden" name="youtube_id" id="inp-youtube-id">
     <input type="hidden" name="titulo_pedido" id="inp-titulo-pedido">
     <input type="hidden" name="client_id" id="inp-client-id" class="js-cid" value="">
+    <input type="hidden" name="recado" id="inp-recado" value="">{#- 🎵 07/12/26: o ⚡ sem PIX automático leva o recado da folha #}
 
     {#- 24/10/26 (momentos no telão, D9): 🎂 parabéns, 🍻 brinde e ⚡ furar mostram o cartão da cena antes do PIX, com o
         nome ao vivo; todo momento diz quando sai (no próximo intervalo, não "em instantes") #}
@@ -2573,6 +2590,8 @@ function abrirSheet(v) {
   _modoDireto = '';
   _gratisTravada = false;
   _avisoNomeFurar(document.getElementById('sh-nome'), 'sh-nome-erro', false);   // 25/10/26: outra música, aviso velho sai
+  const _rc = document.getElementById('sh-recado');
+  if (_rc) _rc.value = '';   // 🎵 07/12/26 (leva32 C): outra música volta pro "Sem recado"
   document.getElementById('sh-titulo').textContent = v.titulo;
   const _sub = document.getElementById('sh-sub');
   if (v.views_txt !== undefined || v.vezes) _sub.innerHTML = _subYt(v) + (v.vezes ? ' aqui no bar' : '');
@@ -2723,6 +2742,8 @@ function enviarMusica(prioridade) {
   if (prioridade === 'flash' && !PIX_DIRETO) {
     // sem PIX automático o formulário mostra a chave do bar / o aviso do balcão antes de enviar
     document.getElementById('inp-nome').value = nome.value.trim();
+    const _rc = document.getElementById('sh-recado'), _ri = document.getElementById('inp-recado');
+    if (_ri) _ri.value = _rc ? _rc.value : '';   // 🎵 07/12/26: o recado pronto escolhido na folha
     fecharSheet();
     confirmarMusica('flash');
     return;
@@ -2870,6 +2891,8 @@ function copiarPix() {
 (function(){
   const v = {id: {{ yt_post[:11]|tojson }}, titulo: {{ (request.form.get('titulo_pedido') or '')[:80]|tojson }}, sub: ''};
   const nome = {{ (request.form.get('nome_cliente') or '')[:40]|tojson }};
+  const rec = {{ (request.form.get('recado') or '')[:2]|tojson }}, recVolta = () => {   // 🎵 07/12/26: o recado escolhido volta
+    const r = document.getElementById('sh-recado'); if (r && rec) r.value = rec; };
   const f = document.createElement('div');
   f.className = 'faixa-aviso'; f.id = 'faixa-retentar';
   f.style.cursor = 'pointer';
@@ -2888,6 +2911,7 @@ function copiarPix() {
     abrirSheet(v);
     const sh = document.getElementById('sh-nome');
     if (sh && nome) sh.value = nome;
+    recVolta();
     const bg = document.getElementById('btn-gratis');
     if (bg) { bg.disabled = true; bg.style.opacity = '.45'; }
     _gratisTravada = true; _mostrarFurarSeGratisTravada();   // 20/10/26: o ⏩ já aparece (sem esperar a fila-info)
@@ -2900,6 +2924,7 @@ function copiarPix() {
     abrirSheet(v);
     const sh = document.getElementById('sh-nome');
     if (sh && nome) sh.value = nome;
+    recVolta();
   };
   {%- endif %}
   const eb = document.querySelector('.erro-box');
