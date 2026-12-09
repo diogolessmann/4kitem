@@ -1729,9 +1729,12 @@ def migra_garage_09dez():
         c = cfg_de(loja)
         if 'garage_09dez' in (c.get('migracoes') or []):
             return False
-        c['rola'] = [r for r in (c.get('rola') or [])
-                     if 'karaok' not in f"{r.get('t') or ''} {r.get('f') or ''}".lower()]
-        desc = (loja['descricao'] or '').replace(', karaokê', '')
+        antes = c.get('rola') or []
+        c['rola'] = [r for r in antes if 'karaok' not in f"{r.get('t') or ''} {r.get('f') or ''}".lower()]
+        desc0 = loja['descricao'] or ''
+        desc = desc0.replace(', karaokê', '')
+        print(f"[vitrine] 09dez no Garage: {len(antes) - len(c['rola'])} bloco(s) de karaokê fora de 'O que rola' · descrição "
+              f"{'trocada' if desc != desc0 else 'IGUAL (conferir se a palavra karaokê ficou)'}")
         c['migracoes'] = (c.get('migracoes') or []) + ['garage_09dez']
         conn.execute('UPDATE vit_lojas SET cfg_json=?, descricao=? WHERE id=?',
                      (json.dumps(c, ensure_ascii=False), desc, loja['id']))
