@@ -357,10 +357,10 @@ def secoes(loja, c, n, so_disponiveis=True, a=None):
         sec['itens'].append(it)
     for sc in (c.get('secoes') or []):       # 09/12/26: categoria que se arruma sozinha (Vinhos: taças primeiro, depois pelo preço)
         s = por.get(sc.get('chave'))
-        if s and sc.get('ordenar') == 'preco':    # palavras de `primeiro` na frente; depois do menor preço pro maior; sem preço por último
-            pri = [_sem_acento(x) for x in sc.get('primeiro') or []]
-            s['itens'].sort(key=lambda i: (0 if any(x in _sem_acento(i['titulo']) for x in pri) else 1,
-                                           i['preco'] is None, i['preco'] or 0))
+        if s and sc.get('ordenar') == 'preco':    # palavras de `primeiro` na frente; depois do menor preço pro maior; sem preço (ou zero) por último
+            pri = {_sem_acento(x) for x in sc.get('primeiro') or []}      # palavra inteira: Taça casa; 1250 ml e destaca não
+            s['itens'].sort(key=lambda i: (0 if pri & set(re.findall('[a-z0-9]+', _sem_acento(i['titulo']))) else 1,
+                                           not i['preco'], i['preco'] or 0))
     if resto['itens']:
         secs.append(resto)
     if not so_disponiveis:
@@ -1750,12 +1750,24 @@ def migra_garage_09dez():
         conn.close()
 
 
+# 09/12/26 (noite): os vinhos que o dono do Garage mandou, na ordem da tabela dele: (vinho, garrafa, taça de 250 ml)
+VINHOS_09DEZ = (('Campo Largo Rosé', 50.90, 18.90),
+                ('Quinta Branco Suave', 50.90, 18.90),
+                ('Campo Largo Seleção Suave', 70.90, 19.90),
+                ('Campo Largo Tinto Seco', 70.90, 19.90),
+                ('Reservado Sweet Red', 100.90, 36.90),
+                ('Reservado Merlot', 114.90, 41.90),
+                ('Casillero del Diablo (cód. 716)', 179.90, 65.90),
+                ('Casillero del Diablo (cód. 3419)', 179.90, 65.90))
+
+
 def migra_garage_vinhos_09dez():
-    """09/dez (noite), pedido do dono do Garage (via Diogo, áudio + lista da ordem): categoria nova "Vinhos 🍷" logo depois de
-    Drinks. O painel não cria categoria (só muda a ordem, pelas setas). Ela nasce vazia (o dono põe os vinhos pelo "Item novo";
-    vazia, não aparece no cardápio) e se arruma sozinha: taças de 250 ml primeiro, depois as garrafas, do menor preço pro maior
-    (chaves `ordenar` e `primeiro` da seção, lidas em secoes()). A troca Tábuas x Porções da lista dele foi feita pelas setas do
-    painel, não aqui. Roda UMA vez (marca 'garage_vinhos_09dez' no cfg)."""
+    """09/dez (noite), pedido do dono do Garage (via Diogo, áudio + lista da ordem + tabela dos vinhos): categoria nova
+    "Vinhos 🍷" logo depois de Drinks, com os 8 vinhos em taça de 250 ml e em garrafa (16 itens, VINHOS_09DEZ). O painel não
+    cria categoria (só muda a ordem, pelas setas). A categoria se arruma sozinha: taças de 250 ml primeiro, depois as garrafas,
+    do menor preço pro maior (chaves `ordenar` e `primeiro` da seção, lidas em secoes()); no empate vale a ordem da tabela do
+    dono. Se a categoria já tiver algum item (o dono cadastrou antes do deploy), os 16 NÃO entram. A troca Tábuas x Porções da
+    lista dele foi feita pelas setas do painel, não aqui. Roda UMA vez (marca 'garage_vinhos_09dez' no cfg)."""
     conn = get_vit_db()
     try:
         loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
@@ -1765,13 +1777,29 @@ def migra_garage_vinhos_09dez():
         if 'garage_vinhos_09dez' in (c.get('migracoes') or []):
             return False
         secs = [dict(s) for s in (c.get('secoes') or [])]
-        if not any(s.get('chave') == 'vinhos' for s in secs):
+        vin = next((s for s in secs if s.get('chave') == 'vinhos'), None)
+        if vin is None:
             pos = next((i + 1 for i, s in enumerate(secs) if s.get('chave') == 'drinks'), None)
             if pos is None:      # sem Drinks: antes de Doses; sem Doses: no fim
                 pos = next((i for i, s in enumerate(secs) if s.get('chave') == 'doses'), len(secs))
-            secs.insert(pos, dict(chave='vinhos', nome='Vinhos 🍷', nota='', ordenar='preco', primeiro=['taca', '250 ml', '250ml']))
-            c['secoes'] = secs
-        print(f"[vitrine] 09dez no Garage: categoria Vinhos · ordem das categorias: {[s.get('chave') for s in secs]}")
+            secs.insert(pos, dict(chave='vinhos', nome='Vinhos 🍷', nota='', ordenar='preco', primeiro=['taca']))
+        else:                    # já existia (não deveria): só ganha a ordenação automática
+            vin.setdefault('ordenar', 'preco')
+            vin.setdefault('primeiro', ['taca'])
+        c['secoes'] = secs
+        ja = conn.execute("SELECT COUNT(*) n FROM vit_produtos WHERE loja_id=? AND categoria='vinhos'", (loja['id'],)).fetchone()['n']
+        criados = 0
+        if not ja:               # categoria sem nada: entram as 8 taças e depois as 8 garrafas, na ordem da tabela do dono
+            itens = ([(f'Taça {v} 250 ml', tc) for v, _g, tc in VINHOS_09DEZ] +
+                     [(f'Garrafa {v}', g) for v, g, _tc in VINHOS_09DEZ])
+            for i, (tit, preco) in enumerate(itens):
+                conn.execute('INSERT INTO vit_produtos (loja_id, codigo, titulo, categoria, tipo, preco, preco_pro, descricao, '
+                             'foto, tag, ativo, ordem) VALUES (?,?,?,?,?,?,?,?,?,?,1,?)',
+                             (loja['id'], '', tit, 'vinhos', '', preco, None, '', '', '', i))
+            criados = len(itens)
+            c['precos_em'] = _hoje_local(c)
+        print(f"[vitrine] 09dez no Garage: categoria Vinhos · {criados} item(ns) criado(s) ({ja} já existiam) · "
+              f"ordem das categorias: {[s.get('chave') for s in secs]}")
         c['migracoes'] = (c.get('migracoes') or []) + ['garage_vinhos_09dez']
         conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
         conn.commit()
