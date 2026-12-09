@@ -1713,3 +1713,29 @@ def migra_garage_leva31():
         return True
     finally:
         conn.close()
+
+
+def migra_garage_09dez():
+    """09/dez, pedido do dono do Garage (via Diogo, áudio): o bar parou com o karaokê ("o que tiver de opção de karaokê,
+    de anúncio, tu tira"). Sai o bloco "Karaokê: o palco é seu" de "O que rola por aqui" (cfg.rola) e a palavra "karaokê" da
+    descrição do bar (meta description das páginas e llms). Nenhum dos dois tem campo no painel. Horário e happy hour NÃO
+    entram aqui: isso o dono muda no painel (em 09/dez: segunda fechada, quinta a sábado até as 3h). A foto karaoke.webp
+    fica no disco, sem uso. Roda UMA vez (marca 'garage_09dez' no cfg)."""
+    conn = get_vit_db()
+    try:
+        loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
+        if not loja:
+            return False
+        c = cfg_de(loja)
+        if 'garage_09dez' in (c.get('migracoes') or []):
+            return False
+        c['rola'] = [r for r in (c.get('rola') or [])
+                     if 'karaok' not in f"{r.get('t') or ''} {r.get('f') or ''}".lower()]
+        desc = (loja['descricao'] or '').replace(', karaokê', '')
+        c['migracoes'] = (c.get('migracoes') or []) + ['garage_09dez']
+        conn.execute('UPDATE vit_lojas SET cfg_json=?, descricao=? WHERE id=?',
+                     (json.dumps(c, ensure_ascii=False), desc, loja['id']))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
