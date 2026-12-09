@@ -1406,6 +1406,56 @@ def happy_salvar(loja):
     return redirect(url_for('vitrine.admin', slug=loja['slug'], aba='hh'))
 
 
+def _congela_ordem(conn, loja, chave):
+    """Categoria que se arrumava sozinha (cfg `ordenar`) vira manual: a sequência que o painel mostra AGORA é gravada na coluna
+    `ordem` e as chaves de ordenar saem do cfg. Devolve True se congelou. Escreve pela conexão de quem chamou, sem commit."""
+    c = cfg_de(conn.execute('SELECT * FROM vit_lojas WHERE id=?', (loja['id'],)).fetchone())
+    sc = next((s for s in c.get('secoes') or [] if s.get('chave') == chave), None)
+    if not sc or not sc.get('ordenar'):
+        return False
+    sec = next((s for s in secoes(loja, c, noite_de(agora(c)), so_disponiveis=False) if s['chave'] == chave), None)
+    for pos, i in enumerate(sec['itens'] if sec else []):
+        conn.execute('UPDATE vit_produtos SET ordem=? WHERE id=? AND loja_id=?', (pos, i['id'], loja['id']))
+    c['secoes'] = [{k: v for k, v in s.items() if k not in ('ordenar', 'primeiro', 'segundo')} if s.get('chave') == chave else s
+                   for s in c.get('secoes') or []]
+    conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
+    return True
+
+
+@vitrine_bp.route('/<slug>/admin/item/<int:pid>/mover', methods=['POST'], endpoint='bar_item_mover')
+@_dono()
+def item_mover(loja, pid):
+    """Setas ↑↓ do item (09/12/26, dono do Garage: "como faço pra mudar a sequência?"): troca de lugar com o vizinho DENTRO da
+    categoria dele (coluna `ordem`). Na ponta da lista não faz nada. Categoria que se arrumava sozinha vira manual no 1º
+    toque, partindo da sequência que estava na tela (_congela_ordem)."""
+    sentido = request.form.get('dir')
+    if sentido not in ('sobe', 'desce'):
+        return _resp_erro('Movimento inválido.', 400, loja)
+    p = _item(loja, pid)
+    if not p['ativo'] or (p['codigo'] or '').startswith('dia:'):
+        abort(404)
+    mexeu = False
+    conn = get_vit_db()
+    try:
+        _congela_ordem(conn, loja, p['categoria'])
+        ids = [r['id'] for r in conn.execute("SELECT id FROM vit_produtos WHERE loja_id=? AND categoria=? AND ativo=1 "
+                                             "AND COALESCE(codigo, '') NOT LIKE 'dia:%' ORDER BY ordem, id",
+                                             (loja['id'], p['categoria'])).fetchall()]
+        i = ids.index(pid)
+        j = i - 1 if sentido == 'sobe' else i + 1
+        if 0 <= j < len(ids):
+            ids[i], ids[j] = ids[j], ids[i]
+            mexeu = True
+        for pos, x in enumerate(ids):        # renumera a categoria inteira: acaba com `ordem` repetida de cadastro antigo
+            conn.execute('UPDATE vit_produtos SET ordem=? WHERE id=? AND loja_id=?', (pos, x, loja['id']))
+        conn.commit()
+    finally:
+        conn.close()
+    return _ok(loja, (f"{p['titulo']}: " + ('subiu' if sentido == 'sobe' else 'desceu')) if mexeu
+               else f"{p['titulo']}: já está no " + ('começo' if sentido == 'sobe' else 'fim') + ' da categoria',
+               ancora=f'#i{pid}')
+
+
 @vitrine_bp.route('/<slug>/admin/secao/<chave>/mover', methods=['POST'], endpoint='bar_secao_mover')
 @_dono()
 def secao_mover(loja, chave):
@@ -1862,6 +1912,31 @@ def migra_garage_vinhos_pares_09dez():
         conn.commit()
         # o aviso vai DEPOIS de gravar e sem o nome da categoria (tem emoji: terminal sem UTF-8 estourava antes do commit)
         print('[vitrine] 09dez no Garage: Vinhos em pares · categoria ' + ('achada' if vin is not None else 'NAO achada (conferir)'))
+        return True
+    finally:
+        conn.close()
+
+
+def migra_garage_vinhos_manual_09dez():
+    """09/dez 20h36, o dono do Garage editou os nomes dos vinhos no painel, uma garrafa saiu de perto da taça ("-1L" grudado no
+    nome desfaz o par) e ele perguntou "como faço pra mudar a sequência?". A ordem automática pelo nome é frágil pra quem edita
+    nome à vontade: a categoria Vinhos passa a ter ordem MANUAL, pelas setas de cada item (rota bar_item_mover, que vale pra
+    todas as categorias). A sequência que está no cardápio na hora do boot é gravada como ponto de partida (_congela_ordem).
+    Não mexe em nome nem em preço. Roda UMA vez (marca 'garage_vinhos_manual_09dez' no cfg)."""
+    conn = get_vit_db()
+    try:
+        loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
+        if not loja:
+            return False
+        if 'garage_vinhos_manual_09dez' in (cfg_de(loja).get('migracoes') or []):
+            return False
+        congelou = _congela_ordem(conn, loja, 'vinhos')
+        c = cfg_de(conn.execute('SELECT * FROM vit_lojas WHERE id=?', (loja['id'],)).fetchone())      # relido: o congelar gravou o cfg
+        c['migracoes'] = (c.get('migracoes') or []) + ['garage_vinhos_manual_09dez']
+        conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
+        conn.commit()
+        print('[vitrine] 09dez no Garage: Vinhos com ordem manual (setas do item) · ' +
+              ('sequencia de agora congelada' if congelou else 'nada a congelar'))
         return True
     finally:
         conn.close()

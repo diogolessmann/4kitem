@@ -147,7 +147,7 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
     <a class="btn btn-a" href="{{ url_for('vitrine.bar_item_pagina', slug=loja.slug, pid='novo') }}">{{ ico('mais', 20) }}Item</a>
   </div>
   <p class="dica-forte">Mudou o preço? Toca no número, escreve e pronto: salva sozinho. "Acabou hoje" volta sozinho amanhã.</p>
-  <p class="dica-forte" style="background:#eef7f1;color:#14633a">Pôs preço no campo "Happy hour" de um item? Ele aparece sozinho na categoria Happy hour, só dentro do horário (aba Happy hour). Apagou o preço, saiu de lá. As setas ↑↓ mudam a ordem das categorias no cardápio.</p>
+  <p class="dica-forte" style="background:#eef7f1;color:#14633a">Pôs preço no campo "Happy hour" de um item? Ele aparece sozinho na categoria Happy hour, só dentro do horário (aba Happy hour). Apagou o preço, saiu de lá. As setas ↑↓ ao lado do nome da categoria mudam a ordem das categorias; as de cada item mudam a ordem dele dentro da categoria.</p>
   <nav class="saltos" aria-label="Seções">{% for s in secs %}<a href="#s-{{ s.chave }}">{{ s.nome.split(' · ')[0] }}</a>{% endfor %}</nav>
   {% for s in secs %}
   <section class="sec-adm" id="s-{{ s.chave }}">
@@ -176,6 +176,11 @@ html:not(.js) .sobe input[type=file]{position:static;opacity:1}
           {% endfor %}
         </div>
         <div class="it-acoes">
+          {% if s.chave != 'mais' %}<form class="setas" method="post" action="{{ url_for('vitrine.bar_item_mover', slug=loja.slug, pid=i.id) }}" aria-label="Mudar a posição de {{ i.titulo }} na categoria">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <button name="dir" value="sobe" aria-label="Mover {{ i.titulo }} pra cima"{% if loop.first %} disabled{% endif %}>{{ ico('sobe', 20) }}</button>
+            <button name="dir" value="desce" aria-label="Mover {{ i.titulo }} pra baixo"{% if loop.last %} disabled{% endif %}>{{ ico('desce', 20) }}</button>
+          </form>{% endif %}
           <form class="seg" method="post" action="{{ url_for('vitrine.bar_tem', slug=loja.slug, pid=i.id) }}" data-ajax>
             <input type="hidden" name="_csrf" value="{{ csrf }}">
             <button name="tem" value="1" aria-pressed="{{ 'false' if i.acabou else 'true' }}">Tem</button>

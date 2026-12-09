@@ -1043,6 +1043,7 @@ def semear_ledoux():
         vitrine_bar.migra_garage_09dez()   # 9/dez: sai o karaokê do site (bloco de "O que rola" e descrição) (roda uma vez)
         vitrine_bar.migra_garage_vinhos_09dez()   # 9/dez: categoria Vinhos depois de Drinks; ela se ordena pelo preço (roda uma vez)
         vitrine_bar.migra_garage_vinhos_pares_09dez()   # 9/dez 19h46: Vinhos em pares, a taça e logo a garrafa do mesmo vinho (roda uma vez)
+        vitrine_bar.migra_garage_vinhos_manual_09dez()   # 9/dez 20h36: Vinhos com ordem manual, pelas setas do item (roda uma vez)
     except Exception as e:
         print(f'[vitrine] semente do Garage falhou: {e}')
 
