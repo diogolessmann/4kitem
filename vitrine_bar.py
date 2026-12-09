@@ -355,6 +355,12 @@ def secoes(loja, c, n, so_disponiveis=True, a=None):
                   foto=r['foto'] or '', mais=(r['tag'] or '') == 'Mais pedido', acabou=acabou, secao=r['categoria'],
                   zoom=sec['zoom'], placa=bool(cru and _hh_item_vale(c, r['id'], dia_placa)))
         sec['itens'].append(it)
+    for sc in (c.get('secoes') or []):       # 09/12/26: categoria que se arruma sozinha (Vinhos: taças primeiro, depois pelo preço)
+        s = por.get(sc.get('chave'))
+        if s and sc.get('ordenar') == 'preco':    # palavras de `primeiro` na frente; depois do menor preço pro maior; sem preço por último
+            pri = [_sem_acento(x) for x in sc.get('primeiro') or []]
+            s['itens'].sort(key=lambda i: (0 if any(x in _sem_acento(i['titulo']) for x in pri) else 1,
+                                           i['preco'] is None, i['preco'] or 0))
     if resto['itens']:
         secs.append(resto)
     if not so_disponiveis:
@@ -1738,6 +1744,36 @@ def migra_garage_09dez():
         c['migracoes'] = (c.get('migracoes') or []) + ['garage_09dez']
         conn.execute('UPDATE vit_lojas SET cfg_json=?, descricao=? WHERE id=?',
                      (json.dumps(c, ensure_ascii=False), desc, loja['id']))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def migra_garage_vinhos_09dez():
+    """09/dez (noite), pedido do dono do Garage (via Diogo, áudio + lista da ordem): categoria nova "Vinhos 🍷" logo depois de
+    Drinks. O painel não cria categoria (só muda a ordem, pelas setas). Ela nasce vazia (o dono põe os vinhos pelo "Item novo";
+    vazia, não aparece no cardápio) e se arruma sozinha: taças de 250 ml primeiro, depois as garrafas, do menor preço pro maior
+    (chaves `ordenar` e `primeiro` da seção, lidas em secoes()). A troca Tábuas x Porções da lista dele foi feita pelas setas do
+    painel, não aqui. Roda UMA vez (marca 'garage_vinhos_09dez' no cfg)."""
+    conn = get_vit_db()
+    try:
+        loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
+        if not loja:
+            return False
+        c = cfg_de(loja)
+        if 'garage_vinhos_09dez' in (c.get('migracoes') or []):
+            return False
+        secs = [dict(s) for s in (c.get('secoes') or [])]
+        if not any(s.get('chave') == 'vinhos' for s in secs):
+            pos = next((i + 1 for i, s in enumerate(secs) if s.get('chave') == 'drinks'), None)
+            if pos is None:      # sem Drinks: antes de Doses; sem Doses: no fim
+                pos = next((i for i, s in enumerate(secs) if s.get('chave') == 'doses'), len(secs))
+            secs.insert(pos, dict(chave='vinhos', nome='Vinhos 🍷', nota='', ordenar='preco', primeiro=['taca', '250 ml', '250ml']))
+            c['secoes'] = secs
+        print(f"[vitrine] 09dez no Garage: categoria Vinhos · ordem das categorias: {[s.get('chave') for s in secs]}")
+        c['migracoes'] = (c.get('migracoes') or []) + ['garage_vinhos_09dez']
+        conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
         conn.commit()
         return True
     finally:
