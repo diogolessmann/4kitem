@@ -1042,6 +1042,7 @@ def semear_ledoux():
         vitrine_bar.migra_garage_leva31()  # 7/dez: categoria Happy hour automática (preço de HH do item = chave); sai a agenda (roda uma vez)
         vitrine_bar.migra_garage_09dez()   # 9/dez: sai o karaokê do site (bloco de "O que rola" e descrição) (roda uma vez)
         vitrine_bar.migra_garage_vinhos_09dez()   # 9/dez: categoria Vinhos depois de Drinks; ela se ordena pelo preço (roda uma vez)
+        vitrine_bar.migra_garage_vinhos_pares_09dez()   # 9/dez 19h46: Vinhos em pares, a taça e logo a garrafa do mesmo vinho (roda uma vez)
     except Exception as e:
         print(f'[vitrine] semente do Garage falhou: {e}')
 

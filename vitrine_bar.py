@@ -318,6 +318,40 @@ def _medida(t):
     return (m.group(1), m.group(2)) if m else (t, '')
 
 
+def _ordena_secao(sc, itens):
+    """Categoria que se arruma sozinha, pelo cfg da seção (09/12/26, Vinhos do Garage). Palavra inteira e sem acento: "Taça"
+    casa, "1250 ml" e "destaca" não. Sem preço (ou preço zero) vai pro fim; no empate vale a ordem de cadastro.
+    ordenar='preco': itens com palavra de `primeiro` na frente; depois do menor preço pro maior.
+    ordenar='pares' (dono: "a taça de 250 ml e em seguida a garrafa dele"): junta os itens do mesmo produto (o título sem a
+    medida e sem as palavras de `primeiro` e `segundo`); dentro do grupo, `primeiro` na frente; os grupos vão do mais barato
+    pro mais caro (pelo item mais barato de cada um)."""
+    modo = sc.get('ordenar')
+    if modo not in ('preco', 'pares'):
+        return
+    pri = {_sem_acento(x) for x in sc.get('primeiro') or []}
+
+    def palavras(txt):
+        return re.findall('[a-z0-9]+', _sem_acento(txt))
+
+    def frente(i):
+        return 0 if pri & set(palavras(i['titulo'])) else 1
+
+    def preco(i):
+        return (not i['preco'], i['preco'] or 0)
+    if modo == 'preco':
+        itens.sort(key=lambda i: (frente(i), preco(i)))
+        return
+    fora = pri | {_sem_acento(x) for x in sc.get('segundo') or []}
+
+    def produto(i):
+        return ' '.join(x for x in palavras(_medida(i['titulo'] or '')[0]) if x not in fora)
+    grupo = {}                       # produto → [preço mais baixo do grupo, posição do 1º item dele]
+    for pos, i in enumerate(itens):
+        g = grupo.setdefault(produto(i), [preco(i), pos])
+        g[0] = min(g[0], preco(i))
+    itens.sort(key=lambda i: (grupo[produto(i)][0], grupo[produto(i)][1], frente(i), preco(i)))
+
+
 # ─────────────────────────────────────────────────────────────── cardápio
 def secoes(loja, c, n, so_disponiveis=True, a=None):
     """Seções na ordem do cfg com os itens (ordem, id). Item que acabou NESTA noite some do público.
@@ -355,12 +389,9 @@ def secoes(loja, c, n, so_disponiveis=True, a=None):
                   foto=r['foto'] or '', mais=(r['tag'] or '') == 'Mais pedido', acabou=acabou, secao=r['categoria'],
                   zoom=sec['zoom'], placa=bool(cru and _hh_item_vale(c, r['id'], dia_placa)))
         sec['itens'].append(it)
-    for sc in (c.get('secoes') or []):       # 09/12/26: categoria que se arruma sozinha (Vinhos: taças primeiro, depois pelo preço)
-        s = por.get(sc.get('chave'))
-        if s and sc.get('ordenar') == 'preco':    # palavras de `primeiro` na frente; depois do menor preço pro maior; sem preço (ou zero) por último
-            pri = {_sem_acento(x) for x in sc.get('primeiro') or []}      # palavra inteira: Taça casa; 1250 ml e destaca não
-            s['itens'].sort(key=lambda i: (0 if pri & set(re.findall('[a-z0-9]+', _sem_acento(i['titulo']))) else 1,
-                                           not i['preco'], i['preco'] or 0))
+    for sc in (c.get('secoes') or []):       # 09/12/26: categoria que se arruma sozinha (Vinhos do Garage)
+        if sc.get('ordenar') and por.get(sc.get('chave')):
+            _ordena_secao(sc, por[sc.get('chave')]['itens'])
     if resto['itens']:
         secs.append(resto)
     if not so_disponiveis:
@@ -1803,6 +1834,34 @@ def migra_garage_vinhos_09dez():
         c['migracoes'] = (c.get('migracoes') or []) + ['garage_vinhos_09dez']
         conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
         conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def migra_garage_vinhos_pares_09dez():
+    """09/dez 19h46, o dono do Garage mudou de ideia (áudio via Diogo): em vez de todas as taças e depois todas as garrafas,
+    "o Campo Largo Rosé, taça de 250 ml, e em seguida a garrafa dele". A categoria Vinhos passa de ordenar='preco' pra
+    ordenar='pares' (ver _ordena_secao): cada vinho com a taça e logo a garrafa, os vinhos do mais barato pro mais caro. Não
+    mexe em item nem em preço. Roda UMA vez (marca 'garage_vinhos_pares_09dez' no cfg)."""
+    conn = get_vit_db()
+    try:
+        loja = conn.execute('SELECT * FROM vit_lojas WHERE slug=?', (SLUG_SEMENTE,)).fetchone()
+        if not loja:
+            return False
+        c = cfg_de(loja)
+        if 'garage_vinhos_pares_09dez' in (c.get('migracoes') or []):
+            return False
+        secs = [dict(s) for s in (c.get('secoes') or [])]
+        vin = next((s for s in secs if s.get('chave') == 'vinhos'), None)
+        if vin is not None:
+            vin.update(ordenar='pares', primeiro=['taca'], segundo=['garrafa'])
+            c['secoes'] = secs
+        c['migracoes'] = (c.get('migracoes') or []) + ['garage_vinhos_pares_09dez']
+        conn.execute('UPDATE vit_lojas SET cfg_json=? WHERE id=?', (json.dumps(c, ensure_ascii=False), loja['id']))
+        conn.commit()
+        # o aviso vai DEPOIS de gravar e sem o nome da categoria (tem emoji: terminal sem UTF-8 estourava antes do commit)
+        print('[vitrine] 09dez no Garage: Vinhos em pares · categoria ' + ('achada' if vin is not None else 'NAO achada (conferir)'))
         return True
     finally:
         conn.close()
