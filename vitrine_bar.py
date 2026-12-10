@@ -1171,6 +1171,9 @@ def item_salvar(loja, pid):
                            ','.join('?' * (len(campos) + 1)) + ')', (loja['id'], *campos.values()))
         pid_n = cur.lastrowid
     else:
+        if secao != p['categoria']:          # trocou de categoria: entra no FIM da nova (o número antigo jogava no meio dela)
+            campos['ordem'] = conn.execute('SELECT COALESCE(MAX(ordem), -1) + 1 o FROM vit_produtos WHERE loja_id=? AND categoria=?',
+                                           (loja['id'], secao)).fetchone()['o']
         conn.execute('UPDATE vit_produtos SET ' + ', '.join(f'{k}=?' for k in campos) + ' WHERE id=? AND loja_id=?',
                      (*campos.values(), p['id'], loja['id']))
         pid_n = p['id']
@@ -1441,6 +1444,8 @@ def item_mover(loja, pid):
         ids = [r['id'] for r in conn.execute("SELECT id FROM vit_produtos WHERE loja_id=? AND categoria=? AND ativo=1 "
                                              "AND COALESCE(codigo, '') NOT LIKE 'dia:%' ORDER BY ordem, id",
                                              (loja['id'], p['categoria'])).fetchall()]
+        if pid not in ids:                   # categoria vazia no banco ou item apagado no meio do caminho
+            abort(404)
         i = ids.index(pid)
         j = i - 1 if sentido == 'sobe' else i + 1
         if 0 <= j < len(ids):
