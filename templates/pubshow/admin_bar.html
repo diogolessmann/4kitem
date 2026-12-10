@@ -258,8 +258,23 @@
   </div>
 
   <!-- Slides de propaganda do bar -->
-  <div class="card" style="margin-bottom:20px">
+  <div class="card" style="margin-bottom:20px" id="fotos-tv">
     <div class="card-title">🖼️ Slides de propaganda na TV</div>
+    {#- 📸 10/12/26 (leva34, fatia 1a): no Premium (vip) as imagens são as FOTOS da TV, entre as músicas. A arte enviada
+        aqui entra FORA da TV; o "Ligar" põe no ar. Tirar = só as nossas saem (a do bar volta pra propaganda de antes).
+        Imagem acima de 600 KB no disco não vira foto (não conta no "ligadas (N)").
+        Ligar/Tirar/Apagar recarregam só a TV deste bar (tocando pedido: no fim da música) #}
+    {% set _fmsg = {'fotos_tv_ligar': 'Fotos ligadas. A TV do bar recarrega no fim da música.',
+                    'fotos_tv_tirar': 'Fotos fora da TV. Saem no fim da música.',
+                    'foto_tv_apagar': 'Imagem apagada.',
+                    'foto_tv_enviada': 'Imagem gravada FORA da TV. Com todas enviadas, aperta "Ligar fotos na TV".'}.get(request.args.get('fotos_msg')) %}
+    {% set _ferro = {'peso': 'Imagem acima de 600 KB: não gravei. Exporta em JPEG (1920 px, até 400 KB) e manda de novo.',
+                     'formato': 'Formato não aceito. Use PNG, JPG, GIF ou WEBP.'}.get(request.args.get('erro')) %}
+    <div style="font-size:12px;color:#8888aa;margin-bottom:10px">📸 Fotos na TV:
+      {% if fotos_tv[0] %}<b style="color:#22c55e">ligadas ({{ fotos_tv[1]|length }})</b>{% elif nivel != 'vip' %}só no Premium (este bar não é Premium){% else %}<b style="color:#f59e0b">desligadas</b>{% endif %}
+    </div>
+    {% if _fmsg %}<div style="font-size:12px;color:#22c55e;margin-bottom:10px">✅ {{ _fmsg }}</div>{% endif %}
+    {% if _ferro %}<div style="font-size:12px;color:#f87171;margin-bottom:10px">❌ {{ _ferro }}</div>{% endif %}
     {% set anuncios = b.anuncios_json | default('[]') %}
     {% set slides_parsed = [] %}
     {# Parse slides #}
@@ -269,7 +284,12 @@
       <div style="border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px;background:#0a0a12;text-align:center;min-width:100px;max-width:160px">
         {% if sl.get('tipo') == 'imagem' %}
         <img src="{{ sl.url }}" style="height:60px;width:auto;max-width:140px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 6px">
-        <div style="font-size:10px;color:#8888aa">imagem</div>
+        <div style="font-size:10px;color:#8888aa">imagem{% if sl.get('admin') %} · nossa{% endif %}{% if sl.get('off') %} · fora da TV{% endif %}</div>
+        <form method="POST" action="/pubshow/admin/bar/{{ b.id }}/acao" style="margin-top:6px" onsubmit="return confirm('Apagar esta imagem? Sai da TV e do disco.')">
+          <input type="hidden" name="acao" value="foto_tv_apagar">
+          <input type="hidden" name="url" value="{{ sl.url }}">
+          <button type="submit" style="background:none;border:1px solid rgba(239,68,68,.4);color:#f87171;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">Apagar</button>
+        </form>
         {% else %}
         <div style="font-size:20px;margin-bottom:4px">{{ sl.get('emoji','📢') }}</div>
         <div style="font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px">{{ sl.get('titulo','—') }}</div>
@@ -292,6 +312,16 @@
         </label>
         <button type="submit" style="background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Enviar para TV</button>
       </form>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <form method="POST" action="/pubshow/admin/bar/{{ b.id }}/acao">
+          <input type="hidden" name="acao" value="fotos_tv_ligar">
+          <button type="submit" class="btn-acao">📸 Ligar fotos na TV</button>
+        </form>
+        <form method="POST" action="/pubshow/admin/bar/{{ b.id }}/acao">
+          <input type="hidden" name="acao" value="fotos_tv_tirar">
+          <button type="submit" class="btn-acao">🚫 Tirar fotos da TV</button>
+        </form>
+      </div>
     </div>
   </div>
 

@@ -300,7 +300,16 @@
   {# 🔠 22/11/26: com a coluna o slide do bar não cobre a fila (como o cartão desde a leva 2) #}
   body.fila-on:not(.modo-fundo) #slide-propaganda{right:var(--col-w)}
   body.fila-on:not(.modo-fundo) #slide-img-box img{max-width:calc((100vw - var(--col-w))*.92)}
-
+{% if fotos_on %}
+{# 📸 10/12/26 (leva34, fatia 1a; plano_v3 3c item 9): a foto do bar entre as músicas. Maior, sem borda, sem zoom (sem o
+   popIn), sem a barrinha, com o rodapé de menores. A largura segue as regras de cima: nunca cobre a coluna da fila #}
+  #slide-propaganda.foto #slide-img-box{animation:none}
+  #slide-propaganda.foto #slide-img-box img{max-height:86vh;border-radius:0;box-shadow:none}
+  body.fila-on:not(.modo-fundo) #slide-propaganda.foto #slide-img-box img{max-width:calc((100vw - var(--col-w))*.96)}
+  #slide-propaganda.foto .slide-bar{display:none}
+  #foto-rodape{display:none;font-size:2.4vh;color:rgba(255,255,255,.75)}
+  #slide-propaganda.foto #foto-rodape{display:block}
+{% endif %}
 {# QR fixo no canto INFERIOR DIREITO: a faixa "tocando agora" fica à esquerda, sem sobrepor (16/10/26, TV-21) #}
   #qr-fixo{
     position:fixed;right:18px;bottom:18px;z-index:40;
@@ -919,7 +928,8 @@
   </div>
   <div id="slide-img-box">
     <img id="slide-img" src="" alt="">
-    <div class="slide-bar" id="slide-bar-img"></div>
+    <div class="slide-bar" id="slide-bar-img"></div>{% if fotos_on %}
+    <div id="foto-rodape">Venda proibida para menores de 18 anos.</div>{% endif %}
   </div>
 </div>
 
@@ -1468,7 +1478,8 @@ function onPlayerStateChange(e) {
     clearTimeout(proximoTimer);
     clearTimeout(stallTimer);
     document.getElementById('proximo-card').classList.remove('show');
-    _intervalo();{# 24/10/26: a música acabou = o intervalo (momento pendente → cena; depois a fila) #}
+    _intervalo({fim: 1});{# 24/10/26: a música acabou = o intervalo (momento pendente → cena; depois a fila) #}{# 📸 10/12/26:
+ fim: 1 = fim NATURAL (só ele abre a foto do bar; ⏭️, furar, erro, cantor e fim de cena não têm) #}
   }
 {# 24/10/26 (momentos no telão): com o palco na tela o player nunca toca (nada na frente do clipe tocando). Revisão
  TV-2: nem arma o detector de travada (o vídeo parado de propósito não vai pra lista de vídeos ruins) #}
@@ -1644,6 +1655,9 @@ async function avancarFila(opts) {
     if (seq !== _avancoSeq || _palcoAtivo) return;
     if (_pausaBar) { _pausaPend = () => avancarFila(opts); return; }{# ⏸️ pausou enquanto o servidor respondia #}
   }
+  if (typeof _fotoVez === 'function' && _fotoVez(opts)) return;{# 📸 10/12/26 (leva34): a foto do bar entra AQUI, antes
+ de consumir o pedido grátis e de marcar exibido (o ⏭️ ou uma recarga no meio da foto não perdem o pedido) e no lugar da
+ música da casa (proximoVideoOuSlide). O fim da foto chama de novo, sem fim: 1 (nunca laço) #}
 
 {# TV muda não gasta pedido (16/10/26, TV-03): segue a biblioteca até alguém tocar na TV
  🔁 29/11/26: nem a que ainda não tocou nada ou vem de 2 falhas seguidas (_podePedido) #}
@@ -3295,7 +3309,7 @@ function proximoVideoOuSlide() {
 }
 
 function _esconderSlide() {
-  document.getElementById('slide-propaganda').classList.remove('show');
+  document.getElementById('slide-propaganda').classList.remove('show', 'foto');{# 📸 10/12/26: e a classe da foto #}
   document.getElementById('slide-box').style.display    = '';
   document.getElementById('slide-img-box').style.display = 'none';
 }
@@ -3338,8 +3352,50 @@ function mostrarSlide(slide) {
 {# 16/10/26 (TV-15): fim do slide confere a fila (antes ia direto pra biblioteca)
  24/10/26 (momentos no telão, D2): o fim do slide também é intervalo: momento pendente entra antes da fila #}
     _intervalo({semSlide: true});
-  }, duracao);
+  }, slide.ms || duracao);{# 📸 10/12/26: a foto do bar dura FOTO_S (slide.ms; a barrinha não aparece na foto) #}
+}{% if fotos_on %}
+{# 📸 10/12/26 (leva34, fatia 1a; plano_v3 seção 3c): FOTOS DO BAR entre as músicas, com o clipe parado. Este bloco só
+   existe na página do Premium com foto do admin ligada (pubshow._fotos_tv); fora dele há só ganchos com typeof _fotoVez.
+   - só o fim NATURAL ({fim: 1}, do ENDED) conta e abre foto; a contagem sobe até FOTO_C e zera quando a foto aparece;
+     ⏭️, furar, erro do clipe, cantor e fim de cena/foto não têm fim: 1 (o fim da foto nunca abre outra);
+   - nunca antes de pedido pago (⚡ 🚀), cantor do karaokê (p.k), momento pendente, pausa, palco ou modo fundo;
+   - pedido grátis: o avancarFila chama aqui ANTES de consumir e de marcar exibido;
+   - a imagem baixa quando o clipe começa a tocar (PLAYING); não pronta na hora = não mostra, passa pra próxima foto e
+     a música segue no mesmo passo (nunca tela preta);
+   - pago que chega com a foto na tela tira a foto na hora (_fotoPago, no poll). Sem som e sem zoom.
+   FOTO_S e FOTO_C vêm do servidor (PUBSHOW_FOTOS_SEG 4..9, padrão 5; PUBSHOW_FOTOS_CADA 1..9, padrão 1).
+   Revisão da 1a: o servidor manda só o NOME do arquivo (a pasta é sempre /pubshow/slide/<code>/; poupa ~33 B por foto:
+   com karaokê e 13 fotos a soma página + js + status passava do teto de 230 KB); clipe tocando ou carregando na hora
+   (a troca de estilo carregou um durante o await do status) = sem foto: nada abre por cima de um clipe #}
+const FOTOS = {{ fotos | tojson }}.map(n => ({u: BASE_URL + '/slide/' + CODE + '/' + n})), FOTO_S = {{ foto_s }}, FOTO_C = {{ foto_c }};
+let _fotoIdx = 0, _fotoConta = 0, _fotoPreU = '';
+const _fotoPre = new Image();
+function _fotoPreCarga() {
+  const u = FOTOS.length ? FOTOS[_fotoIdx].u : '';
+  if (u && u !== _fotoPreU) _fotoPre.src = _fotoPreU = u;
 }
+function _fotoVez(opts) {
+  if (!opts || !opts.fim || !FOTOS.length) return false;
+  if (_fotoConta < FOTO_C) _fotoConta++;
+  const p = pedidoMusica, u = FOTOS[_fotoIdx].u;
+  if (_fotoConta < FOTO_C || _momentoPend || _pausaBar || _palcoAtivo || _clipeTocando() || document.body.classList.contains('modo-fundo')
+      || (p && _podePedido() && (_ehPago(p) || p.k))) return false;
+  const pronta = _fotoPre.complete && _fotoPre.naturalWidth && _fotoPreU === u;
+  _fotoIdx = (_fotoIdx + 1) % FOTOS.length;{# mostrou ou não estava pronta: a vez passa pra próxima foto #}
+  if (!pronta) { _fotoPreU = ''; _fotoPreCarga(); return false; }{# a música segue no mesmo passo #}
+  _fotoConta = 0;
+  document.getElementById('slide-propaganda').classList.add('foto');
+  mostrarSlide({tipo: 'imagem', url: u, ms: FOTO_S * 1000, foto: 1});
+  return true;
+}
+function _fotoPago() {
+  if (!document.querySelector('#slide-propaganda.foto') || !_ehPago(pedidoMusica)) return;{# só a foto tem 'foto' #}
+  clearTimeout(window._slideTimer);{# o mesmo trio do momento que chega com o slide na tela (_momentoAtualizar) #}
+  _esconderSlide();
+  _intervalo({semSlide: true});
+}
+const _fotoOPS = onPlayerStateChange;{# o PLAYING baixa a foto da vez (o tv_pedidos.js embrulha por cima deste) #}
+onPlayerStateChange = function (e) { if (e && e.data === 1) _fotoPreCarga(); return _fotoOPS(e); };{% endif %}
 
 {# 24/10/26 (momentos no telão, revisão TV-1): o confete só existe no palco. O fim da cena tira os que estão caindo e
  cancela os que ainda iam nascer (antes ficavam até 5 s por cima do clipe seguinte) #}
@@ -3516,6 +3572,7 @@ async function pollStatus() {
       mostrarProximoCard(pedidoMusica);
 
       agendarProximoCard();{# agenda para reexibir ~20s antes do fim #}
+      if (typeof _fotoVez === 'function') _fotoPago();{# 📸 10/12/26: pago com a foto do bar na tela = a foto sai já #}
     }
 
 {# Sem pedido de música — limpa indicadores #}
@@ -3632,8 +3689,9 @@ async function trocarCanal(canal) {
   clearTimeout(stallTimer);
 {# TVP-1: se um pedido começou nesses 300 ms (ou o canal foi trocado na própria TV durante um pedido), a lista
  nova já está valendo e entra quando ele acabar — não corta o pedido
- 24/10/26 (momentos no telão): cena no palco = player parado; a lista nova entra quando ela sair #}
-  setTimeout(() => { if (!_pedidoTocandoAgora() && !_palcoAtivo) carregarVideo(videoIdx); }, 300);
+ 24/10/26 (momentos no telão): cena no palco = player parado; a lista nova entra quando ela sair #}{# 📸 10/12/26: slide do
+ bar (ou foto) na tela também: nada carrega por baixo; o fim dele já toca a lista nova #}
+  setTimeout(() => { if (!_pedidoTocandoAgora() && !_palcoAtivo && !document.querySelector('#slide-propaganda.show')) carregarVideo(videoIdx); }, 300);
 }
 
 {# ── Fullscreen ──────────────────────────────────────────────────────────────── #}

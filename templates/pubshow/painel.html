@@ -1225,10 +1225,13 @@
   {% set _n_txt = anuncios_texto|length %}
   {% set erro_slide = request.args.get('erro') %}
   <details class="card mais-item" id="sec-propaganda">
-    <summary>📣 Propaganda na TV <span class="resumo">{{ _n_txt + slides_img|length }} de {{ plano_max_anuncios }}</span></summary>
+    {#- 📸 10/12/26 (leva34, fatia 1a): Premium com fotos ligadas pelo admin = as imagens são as fotos da TV. Some o envio,
+        o texto e o aviso do plano antigo (o servidor não passa texto); fica a grade com o ✕ (apagar recarrega a TV) #}
+    <summary>📣 Propaganda na TV <span class="resumo">{% if fotos_on %}{{ fotos_tv_n }} {{ 'foto' if fotos_tv_n == 1 else 'fotos' }} na TV{% else %}{{ _n_txt + slides_img|length }} de {{ plano_max_anuncios }}{% endif %}</span></summary>
     <div class="dentro">
     <div id="propaganda-dentro">
-    <p class="dica">Aparece entre os clipes. Uma só: texto ou imagem. <span class="salvo" aria-live="polite"></span></p>
+    {% if fotos_on %}<p class="dica">Apagar tira da TV no fim da música. Apagou sem querer? A gente põe de volta. Foto nova: manda pelo WhatsApp.</p>
+    {% else %}<p class="dica">Aparece entre os clipes. Uma só: texto ou imagem. <span class="salvo" aria-live="polite"></span></p>
     {% if _n_txt + slides_img|length > plano_max_anuncios %}
     <p id="propaganda-acima" style="font-size:12px;color:#fbbf24;margin:-4px 0 12px">Você tem {{ _n_txt + slides_img|length }} propagandas do plano antigo: todas continuam na TV e dá pra mudar o texto. O plano agora tem 1 só: pra pôr uma nova, primeiro apague as antigas.</p>
     {% endif %}
@@ -1259,7 +1262,7 @@
           <input type="file" name="imagem" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" onchange="try { sessionStorage.setItem('ps_abrir', 'sec-propaganda'); } catch (e) {} if (this.files[0] &amp;&amp; this.files[0].size > 8*1024*1024) { const e = document.getElementById('slide-erro'); e.querySelector('span').textContent = 'Imagem grande demais (máximo 8 MB). Escolha uma menor.'; e.style.display = ''; this.value = ''; return; } this.closest('form').submit()">
         </label>
       </form>
-    </div>
+    </div>{% endif %}
     {% set msg_slide = {'imagem_grande': 'Imagem grande demais. Use uma de até 8 MB (uma foto normal do celular ou uma arte de até 4000 × 4000 serve).',
                         'formato_invalido': 'Não deu pra abrir essa imagem. Use PNG, JPG, GIF ou WEBP.',
                         'limite_slides': 'Você já tem uma propaganda. Apague a que está lá pra pôr outra.'}.get(erro_slide) %}

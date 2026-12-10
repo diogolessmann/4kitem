@@ -4429,6 +4429,50 @@ def cadastro():
 
 # ── TV PLAYER (roda na tela do bar) ───────────────────────────────────────────
 
+# 📸 10/12/26 (leva34, fatia 1a; plano_v3 seção 3): fotos do próprio bar ENTRE as músicas, só no Premium (vip). Só nós
+# pomos a foto (admin: upload-slide + "Ligar fotos na TV"); o dono apaga pelo cartão Propaganda. A lista sai do anuncios_json
+# (zero tabela nova, zero chave nova no /api/status): as imagens sem 'off', em ordem de envio (as do admin e a do bar).
+# Liga só com pelo menos 1 imagem do admin sem 'off'. Ligada, a propaganda antiga ("a cada 3") não passa na TV.
+_FOTO_TETO_BYTES = 600 * 1024   # arte que o admin sobe pra bar vip (o Diogo exporta JPEG 1920 px até 400 KB)
+
+
+def _fotos_cfg():
+    """(segundos da foto, a cada quantas músicas). Env lida na hora; torta = padrão; fora da faixa = encosta na ponta."""
+    seg = max(4, min(9, _env_int('PUBSHOW_FOTOS_SEG', 5)))
+    cada = max(1, min(9, _env_int('PUBSHOW_FOTOS_CADA', 1)))
+    return seg, cada
+
+
+def _foto_tv_ok(code, url):
+    """📸 Revisão da 1a: só vira foto o arquivo que está na pasta DESTE bar e tem até 600 KB. A imagem do próprio bar
+    (o painel aceita até 8 MB) baixa durante o clipe na TV box: pesada ou sumida, fica fora das fotos."""
+    p = str(url).split('/')
+    if len(p) != 5 or p[:3] != ['', 'pubshow', 'slide'] or p[3] != code \
+       or not re.fullmatch(r'[A-Za-z0-9_.-]{1,80}', p[4]) or '..' in p[4]:
+        return False
+    try:
+        return os.path.getsize(os.path.join(_SLIDES_DIR, code, p[4])) <= _FOTO_TETO_BYTES
+    except OSError:
+        return False
+
+
+def _fotos_tv(b):
+    """(fotos_on, [urls]) do bar. Fora do vip, ou sem imagem do admin ligada: (False, [])."""
+    import json as _json
+    if _nivel_do_bar(b) != 'vip':
+        return False, []
+    try:
+        lista = _json.loads(b['anuncios_json'] or '[]')
+    except Exception:
+        lista = []
+    imgs = [s for s in (lista if isinstance(lista, list) else [])
+            if isinstance(s, dict) and s.get('tipo') == 'imagem' and s.get('url') and not s.get('off')
+            and _foto_tv_ok(b['code'], s['url'])]
+    if not any(s.get('admin') for s in imgs):
+        return False, []
+    return True, [str(s['url']) for s in imgs]
+
+
 @pubshow_bp.route('/tv/<code>')
 def tv(code):
     conn = get_pubshow_db()
@@ -4484,6 +4528,13 @@ def tv(code):
     # Slides do sistema: DESLIGADOS desde 11/09/26 (só propaganda que o gerente do bar lançar aparece na TV).
     # 16/10/26 (B7): saiu a consulta que a TV nunca usava.
     conn.close()
+    fotos_on, fotos = _fotos_tv(b)   # 📸 10/12/26: fotos ligadas = a roda antiga da propaganda sai da TV
+    if fotos_on:
+        anuncios = []
+    elif isinstance(anuncios, list):
+        # "Tirar fotos da TV" (admin) marca 'off': a imagem tirada também não volta pela roda antiga. Sem 'off' = igual
+        anuncios = [s for s in anuncios if not (isinstance(s, dict) and s.get('off'))]
+    foto_s, foto_c = _fotos_cfg()
 
     # Gera QR do Jukebox server-side — mais confiável que API externa
     _jk_token = b['jukebox_token'] or b['code']
@@ -4506,6 +4557,9 @@ def tv(code):
                            canal_key=canal_key, videos=videos, canais=canais_tv,
                            anuncios=anuncios, qr_preco_txt=_qr_preco_tv(b),
                            tv_musica_txt=_tv_musica_txt(b),   # 💎 23/11/26: 'R$ 2' no Zero, 'GRÁTIS' nos outros
+                           # 📸 10/12/26: o bloco das fotos só existe na página com fotos_on (bar não vip = página de antes)
+                           # (só o nome do arquivo: a pasta /pubshow/slide/<code>/ a TV monta; poupa ~33 B por foto)
+                           fotos_on=fotos_on, fotos=[u.rsplit('/', 1)[1] for u in fotos], foto_s=foto_s, foto_c=foto_c,
                            tv_qr_b64=tv_qr_b64, jukebox_url=_jk_url,
                            precos_canto=_precos_canto_tv(b),   # 24/10/26 (momentos no telão, visual): o canto das cenas
                            canais_estilo=canais_estilo,   # 29/10/26: a troca automática não sai do estilo do bar
@@ -10227,6 +10281,9 @@ def painel():
     except: temas_habilitados = None
     try:    anuncios_parsed = _json.loads(bd.get('anuncios_json') or '[]')
     except: anuncios_parsed = []
+    _fotos_on_painel, _fotos_painel = _fotos_tv(bd)   # 📸 10/12/26: o cartão Propaganda vira "N fotos na TV"
+    if isinstance(anuncios_parsed, list):   # 📸 arte nossa 'off' (fora da TV) não aparece nem conta no cartão do dono
+        anuncios_parsed = [s for s in anuncios_parsed if not (isinstance(s, dict) and s.get('off'))]
     try:    happy_hour = _json.loads(bd.get('happy_hour_json') or 'null')
     except: happy_hour = None
     try:    generos_jukebox = _json.loads(bd.get('generos_jukebox') or 'null')
@@ -10377,6 +10434,7 @@ def painel():
                            generos_jukebox=generos_jukebox,
                            canais_todos=CANAIS,
                            plano_max_anuncios=_plano_max_anuncios(bd),
+                           fotos_on=_fotos_on_painel, fotos_tv_n=len(_fotos_painel),
                            tutorial=tutorial,
                            tv_sinal=_tv_sinal(bd),
                            tipos_gratis=TIPOS_SEMPRE_GRATIS,
@@ -11398,7 +11456,8 @@ def painel_anuncios():
     # 17/10/26 (Lote D, críticos CD3): bar que JÁ tem mais textos que isso (Garage no Pro: 3 textos + 2 imagens) guarda
     # os que já tinha: corrigir 1 letra não apaga mais os outros do banco. Só não cresce (o painel bloqueia "Adicionar").
     _textos_atuais = len([s for s in _atuais if isinstance(s, dict) and s.get('tipo') != 'imagem'])
-    vagas_texto = max(0, _plano_max_anuncios(b) - len(imagens), _textos_atuais)
+    # 📸 10/12/26: arte nossa 'off' (fora da TV, o dono nem vê) não ocupa vaga
+    vagas_texto = max(0, _plano_max_anuncios(b) - len([s for s in imagens if not s.get('off')]), _textos_atuais)
     slides = []
     for i in range(1, max(_plano_max_anuncios(b), vagas_texto) + 1):
         titulo    = request.form.get(f'slide_{i}_titulo', '').strip()[:60]
@@ -11475,7 +11534,7 @@ def painel_upload_slide():
     except Exception:
         anuncios = []
     # Remove slides de imagem existentes para contar total
-    imgs_existentes = [s for s in anuncios if s.get('tipo') == 'imagem']
+    imgs_existentes = [s for s in anuncios if s.get('tipo') == 'imagem' and not s.get('off')]   # 📸 'off' não conta
     texto_existentes = [s for s in anuncios if s.get('tipo') != 'imagem']
     total = len(texto_existentes) + len(imgs_existentes)
     if total >= max_slides:
@@ -11823,6 +11882,8 @@ def painel_delete_slide():
     conn.execute('UPDATE pubshow_businesses SET anuncios_json=? WHERE id=?',
                  (_json.dumps(anuncios, ensure_ascii=False), b['id']))
     conn.commit(); conn.close()
+    if _nivel_do_bar(b) == 'vip':
+        _bump_tv_bar(b['id'])   # 📸 10/12/26: no Premium a imagem é foto da TV; a TV deste bar recarrega no fim da música
     return redirect('/pubshow/painel')
 
 
@@ -13376,6 +13437,7 @@ def admin_bar(bid):
                            canais=CANAIS, planos=PLANOS, tipos=TIPOS_PEDIDO,
                            asaas_ativo=bool(os.environ.get('ASAAS_API_KEY')),
                            anuncios_list=anuncios_list, garcom_n=garcom_n,
+                           fotos_tv=_fotos_tv(b),   # 📸 10/12/26: (ligadas?, [urls]) do cartão das fotos na TV
                            **_admin_nivel_ctx(dict(b)))   # 💎 23/11/26: o plano do bar e a mensalidade
 
 
@@ -14033,7 +14095,46 @@ def admin_bar_acao(bid):
                          "OR TRIM(COALESCE(efi_txid,''))<>'' THEN 'ADMIN' ELSE pix_conferido END "
                          "WHERE id=? AND business_id=? AND status='aguardando_pix'",
                          (_status_apos_pix(conn, int(_pid)), int(_pid), bid))
+    elif acao in ('fotos_tv_ligar', 'fotos_tv_tirar', 'foto_tv_apagar'):
+        # 📸 10/12/26 (leva34, fatia 1a): fotos na TV (só nós pomos). Ligar tira o 'off' de todas as imagens; Tirar põe
+        # 'off' só nas NOSSAS (admin): a propaganda do próprio bar volta pra roda de antes (a TV fica igual à do c8c928f);
+        # apagar tira 1 imagem do json e apaga o arquivo (a trava do painel_delete_slide: só a pasta DESTE bar)
+        import json as _json
+        _foto_arquivo = None
+        _r = conn.execute('SELECT code, anuncios_json FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()
+        try:
+            _an = _json.loads((_r['anuncios_json'] if _r else None) or '[]')
+        except Exception:
+            _an = []
+        _an = _an if isinstance(_an, list) else []
+        if acao == 'foto_tv_apagar':
+            _url = request.form.get('url', '')
+            _fica = [s for s in _an if not (isinstance(s, dict) and s.get('tipo') == 'imagem' and s.get('url') == _url)]
+            _p = _url.split('/')
+            if _r and len(_fica) < len(_an) and _url.startswith('/pubshow/slide/') and len(_p) == 5 \
+               and _p[3] == _r['code'] and re.fullmatch(r'[A-Za-z0-9_.-]{1,80}', _p[4]) and '..' not in _p[4]:
+                _foto_arquivo = os.path.join(_SLIDES_DIR, _p[3], _p[4])
+            _an = _fica
+        else:
+            for _s in _an:
+                if isinstance(_s, dict) and _s.get('tipo') == 'imagem':
+                    if acao == 'fotos_tv_ligar':
+                        _s.pop('off', None)
+                    elif _s.get('admin'):
+                        _s['off'] = True
+        if _r:
+            conn.execute('UPDATE pubshow_businesses SET anuncios_json=? WHERE id=?',
+                         (_json.dumps(_an, ensure_ascii=False), bid))
     conn.commit(); conn.close()
+    if acao in ('fotos_tv_ligar', 'fotos_tv_tirar', 'foto_tv_apagar'):
+        if _foto_arquivo:
+            try:
+                os.remove(_foto_arquivo)   # depois do banco: a linha sai antes do arquivo
+            except OSError:
+                pass
+        _bump_tv_bar(bid)   # só a TV deste bar recarrega (tocando pedido: no fim da música)
+        log.info('[PUBSHOW-ADMIN] 📸 %s no bar %s', acao, bid)
+        return redirect(f'/pubshow/admin/bar/{bid}?fotos_msg={acao}#fotos-tv')
     if acao == 'limpar_fila' and _recusados_efi:
         _cx = get_pubshow_db()
         _bar = _cx.execute('SELECT * FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()
@@ -14056,6 +14157,10 @@ def admin_bar_upload_slide(bid):
     b = conn.execute('SELECT * FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()
     if not b:
         conn.close(); return redirect('/pubshow/admin')
+    # 📸 10/12/26 (leva34): no Premium a imagem vira foto da TV; arte pesada trava o clipe na TV box. Recusa ANTES de ler
+    # o corpo e de gravar (o corpo inteiro é >= o arquivo; sem Content-Length também recusa)
+    if _nivel_do_bar(b) == 'vip' and (request.content_length is None or request.content_length > _FOTO_TETO_BYTES):
+        conn.close(); return redirect(f'/pubshow/admin/bar/{bid}?erro=peso#fotos-tv')
     f = request.files.get('imagem')
     if not f or not f.filename:
         conn.close(); return redirect(f'/pubshow/admin/bar/{bid}')
@@ -14072,12 +14177,15 @@ def admin_bar_upload_slide(bid):
         anuncios = _json.loads(b['anuncios_json'] or '[]')
     except Exception:
         anuncios = []
-    anuncios.append({'tipo': 'imagem', 'url': url, 'titulo': '', 'admin': True})
+    # 📸 10/12/26 (revisão da 1a): no Premium a arte entra FORA da TV ('off'); só o "Ligar fotos na TV" põe no ar
+    # (e recarrega a TV deste bar). Sem isso a 1ª recarga qualquer da noite ligava as fotos pela metade
+    _vip = _nivel_do_bar(b) == 'vip'
+    anuncios.append({'tipo': 'imagem', 'url': url, 'titulo': '', 'admin': True, **({'off': True} if _vip else {})})
     conn.execute('UPDATE pubshow_businesses SET anuncios_json=? WHERE id=?',
                  (_json.dumps(anuncios, ensure_ascii=False), bid))
     conn.commit(); conn.close()
     log.info('[PUBSHOW-ADMIN] Slide enviado para bar %s: %s', bid, url)
-    return redirect(f'/pubshow/admin/bar/{bid}')
+    return redirect(f'/pubshow/admin/bar/{bid}' + ('?fotos_msg=foto_tv_enviada#fotos-tv' if _vip else ''))
 
 
 # ── ADMIN — SLIDES DO SISTEMA (globais, aparecem em todas as TVs) ─────────────
