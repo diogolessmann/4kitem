@@ -849,8 +849,10 @@ def _veredito1(f, pares):
             v = 'so_gratis' if (pg, p) in pares else 'fora'
         else:
             p = pp or 'fora'
-            if p == 'br' and {g for g, x in pares if x == 'br'} <= {'rock'}:
-                return 'fora'          # brasileiro desconhecido: some do bar cujo único estilo do Brasil é Rock Nacional
+            if p == 'br' and {g for g, x in pares if x == 'br'} <= {'rock', 'pop', 'rap'}:
+                # brasileiro desconhecido: some do bar cujos estilos do Brasil são só os "Nacional" (📻 Rock, e desde a
+                # fatia 3 💿 Pop e 🗣️ Rap): o desconhecido do Brasil tem mais cara de sertanejo/pagode/funk que de pop
+                return 'fora'
             v = 'so_gratis' if p in paises_bar else 'fora'
     teto = f.get('teto') or 'ok'
     return v if _ORDEM[v] <= _ORDEM.get(teto, 2) else teto

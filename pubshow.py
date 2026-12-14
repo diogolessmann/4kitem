@@ -160,8 +160,13 @@ ESTILOS_BAR = {
     # 14/12/26 (leva36, fatia 3): 💿 Pop Nacional e 🗣️ Rap Nacional = os pares (pop, br) e (rap, br), no padrão do 📻 Rock
     # Nacional (nome, 1 canal = 1 tema; emoji único e que o Windows 10 desenha). Aparecem com 15+ clipes na categoria, como
     # todos; o 🎉 Do Brasil já abrange os dois (PACOTE_CATS vem do CAT_PAR)
-    'pop_br':     {'nome': 'Pop Nacional',  'emoji': '💿', 'canal': 'pop_br',     'temas': ['pop_br'],     'grupo': 'brasil'},
-    'rap_br':     {'nome': 'Rap Nacional',  'emoji': '🗣️', 'canal': 'rap_br',     'temas': ['rap_br'],     'grupo': 'brasil'},
+    # (revisão de telas, 14/12) o veto do funk vale neles como no 🎉: sem o 🔊, Anitta e Pabllo Vittar (pop + funk) e os MCs do
+    # trap não entram; a faixa do celular diz "(sem funk)" (rotulo_sem_funk) e a recusa "Aqui só toca Pop Nacional, menos funk!"
+    # (sem_funk → _botoes_do_estilo põe ", menos funk" 1 vez no fim da frase)
+    'pop_br':     {'nome': 'Pop Nacional',  'emoji': '💿', 'canal': 'pop_br',     'temas': ['pop_br'],     'grupo': 'brasil',
+                   'sem_funk': True, 'rotulo_sem_funk': 'Pop Nacional (sem funk)'},
+    'rap_br':     {'nome': 'Rap Nacional',  'emoji': '🗣️', 'canal': 'rap_br',     'temas': ['rap_br'],     'grupo': 'brasil',
+                   'sem_funk': True, 'rotulo_sem_funk': 'Rap Nacional (sem funk)'},
     # ── Mundo ──
     'pop':        {'nome': 'Pop',           'emoji': '🎤', 'canal': 'pop',        'temas': ['pop'],        'grupo': 'mundo'},
     'country':    {'nome': 'Country',       'emoji': '🐎', 'canal': 'country',    'temas': ['country'],    'grupo': 'mundo'},
@@ -332,8 +337,8 @@ def _rotulo_cliente(k, acesos):
     """14/12/26 (fatia 2, revisão de telas): o nome do botão como o CLIENTE lê na faixa "Aqui toca" e no selo do topo: o pacote
     diz "Música de fora" / "Música do Brasil (sem funk)" (o painel e a TV seguem com o nome curto "De fora" / "Do Brasil")."""
     e = ESTILOS_BAR[k]
-    if k == 'variado_br' and 'funk' not in (acesos or ()):
-        return e.get('rotulo_sem_funk') or e.get('rotulo') or e['nome']
+    if e.get('rotulo_sem_funk') and 'funk' not in (acesos or ()):   # 🎉 e, desde a fatia 3, 💿 e 🗣️
+        return e['rotulo_sem_funk']
     return e.get('rotulo') or e['nome']
 
 
@@ -8632,11 +8637,23 @@ def _botoes_do_estilo(b):
     # do botão. 🎉 Brasil + 🔊 Funk acesos = "música do Brasil" (o funk entrou; o botão Funk some da frase pra não se repetir)
     if 'variado_br' in acesos and 'funk' in acesos:
         acesos = [k for k in acesos if k != 'funk']
+    # 14/12/26 (fatia 3, revisão de telas): o botão simples que já está DENTRO de um pacote aceso sai da frase ("música do
+    # Brasil, menos funk e Pop Nacional" lia como "menos Pop Nacional"; 🎉 + 📻 idem). O rodízio da TV já trata assim (fatia 2)
+    dentro = set()
+    for k in acesos:
+        if ESTILOS_BAR[k].get('pacote'):
+            pares_p = pubshow_estilo.PACOTE_PARES.get((ESTILOS_BAR[k]['temas'] or [''])[0], frozenset())
+            dentro |= {x for x in acesos if not ESTILOS_BAR[x].get('pacote') and x not in _ESTILO_SEMPRE
+                       and all(pubshow_estilo.CAT_PAR.get(t) in pares_p for t in (ESTILOS_BAR[x]['temas'] or []))}
+    acesos = [k for k in acesos if k not in dentro]
     # (revisão 14/12) o pacote vem primeiro: "qualquer música de fora e Rock Nacional", não "de Rock Nacional e música de fora"
     acesos = [k for k in acesos if ESTILOS_BAR[k].get('pacote')] + [k for k in acesos if not ESTILOS_BAR[k].get('pacote')]
     nomes = [(ESTILOS_BAR[k].get('fala_com_funk') if k == 'variado_br' and 'funk' in gs else None)
              or ESTILOS_BAR[k].get('fala') or ESTILOS_BAR[k]['nome'] for k in acesos]
-    return (pubshow_estilo._junta(nomes), ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
+    txt = pubshow_estilo._junta(nomes)
+    if 'funk' not in gs and any(ESTILOS_BAR[k].get('sem_funk') for k in acesos):
+        txt += ', menos funk'              # (fatia 3) 💿 / 🗣️ sem o 🔊: o funk do artista pop/rap não toca; avisa 1 vez
+    return (txt, ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
 
 
 def _veredito_pedido(b, youtube_id, titulo):

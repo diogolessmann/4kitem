@@ -3249,10 +3249,10 @@
 {"artista": "Animal Alpha", "chave": "animal alpha", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
 {"artista": "DevilDriver", "chave": "devildriver", "aliases": ["Devil Driver"], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
 {"artista": "Black Tide", "chave": "black tide", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
-{"artista": "Triumph", "chave": "triumph", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Triumph", "chave": "triumph", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta", "obs": "nome ambiguo (palavra comum)"}
 {"artista": "Mac DeMarco", "chave": "mac demarco", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
 {"artista": "Lorna Shore", "chave": "lorna shore", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
-{"artista": "SiM", "chave": "sim", "aliases": [], "generos": ["metal", "rock"], "pais": "fora", "confianca": "media"}
+{"artista": "SiM", "chave": "sim", "aliases": [], "generos": ["metal", "rock"], "pais": "fora", "confianca": "media", "obs": "nome ambiguo (palavra comum: \"Jão - Sim\")"}
 {"artista": "Green Jelly", "chave": "green jelly", "aliases": ["Green Jellÿ", "Green Jello"], "generos": ["rock", "metal"], "pais": "fora", "confianca": "alta"}
 {"artista": "The Neighbourhood", "chave": "the neighbourhood", "aliases": ["The Neighborhood"], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
 {"artista": "Ram Jam", "chave": "ram jam", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
@@ -3264,7 +3264,7 @@
 {"artista": "Josey Scott", "chave": "josey scott", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
 {"artista": "Ronnie Radke", "chave": "ronnie radke", "aliases": [], "generos": ["rock", "metal"], "pais": "fora", "confianca": "alta"}
 {"artista": "Andy Biersack", "chave": "andy biersack", "aliases": ["Andy Black"], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
-{"artista": "FLOW", "chave": "flow", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "media"}
+{"artista": "FLOW", "chave": "flow", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "media", "obs": "nome ambiguo (palavra comum: \"Xamã - Flow\")"}
 {"artista": "The New Power Generation", "chave": "the new power generation", "aliases": ["New Power Generation", "NPG"], "generos": ["pop", "rock"], "pais": "fora", "confianca": "alta"}
 {"artista": "Ringo Starr", "chave": "ringo starr", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
 {"artista": "Live", "chave": "live", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta", "obs": "nome ambiguo (palavra comum)"}
@@ -3277,7 +3277,7 @@
 {"artista": "Peter Schilling", "chave": "peter schilling", "aliases": [], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
 {"artista": "Desireless", "chave": "desireless", "aliases": [], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
 {"artista": "Mareux", "chave": "mareux", "aliases": [], "generos": ["eletronica", "pop"], "pais": "fora", "confianca": "media"}
-{"artista": "t.A.T.u.", "chave": "tatu", "aliases": ["tATu", "t.a.t.u", "Tatu"], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "t.A.T.u.", "chave": "tatu", "aliases": ["tATu", "t.a.t.u"], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta", "obs": "nome ambiguo (tatu e bicho e Tatu Bola)"}
 {"artista": "Daniel Caesar", "chave": "daniel caesar", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
 {"artista": "Olivia Dean", "chave": "olivia dean", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
 {"artista": "Ravyn Lenae", "chave": "ravyn lenae", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
@@ -3302,7 +3302,7 @@
 {"artista": "Yailin La Más Viral", "chave": "yailin la mas viral", "aliases": ["Yailin la Mas Viral", "Yailin"], "generos": ["latino"], "pais": "fora", "confianca": "alta"}
 {"artista": "Rossy War", "chave": "rossy war", "aliases": [], "generos": ["latino"], "pais": "fora", "confianca": "alta"}
 {"artista": "Miyagi", "chave": "miyagi", "aliases": ["Miyagi & Andy Panda", "Miyagi & Эндшпиль"], "generos": ["rap"], "pais": "fora", "confianca": "media"}
-{"artista": "Luka", "chave": "luka", "aliases": [], "generos": ["pop", "rock"], "pais": "br", "confianca": "alta"}
+{"artista": "Luka", "chave": "luka", "aliases": [], "generos": ["pop", "rock"], "pais": "br", "confianca": "alta", "obs": "nome ambiguo (nome proprio)"}
 {"artista": "Elias Monkbel", "chave": "elias monkbel", "aliases": [], "generos": ["piseiro", "forro"], "pais": "br", "confianca": "alta"}
 {"artista": "Manim Vaqueiro", "chave": "manim vaqueiro", "aliases": [], "generos": ["forro"], "pais": "br", "confianca": "alta"}
 {"artista": "Evoney Fernandes", "chave": "evoney fernandes", "aliases": [], "generos": ["forro"], "pais": "br", "confianca": "alta"}
