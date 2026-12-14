@@ -553,8 +553,9 @@ def _eh_canal(x, canal):
 
 
 def _canal_limpo(c):
-    """'Legião Urbana - Topic' → 'Legião Urbana' · 'acdcVEVO' → 'acdc' · 'Sami Rico Oficial' → 'Sami Rico'."""
-    return re.sub(r'(?i)(\s*-\s*topic|\s*-?\s*oficial|\s*-?\s*official|vevo)$', '', (c or '').strip()).strip()
+    """'Legião Urbana - Topic' → 'Legião Urbana' · 'acdcVEVO' → 'acdc' · 'Sami Rico Oficial' → 'Sami Rico' ·
+    'Queen Brasil' → 'Queen' (14/12/26, revisão 4: canal de fã-clube é o canal da banda)."""
+    return re.sub(r'(?i)(\s*-\s*topic|\s*-?\s*oficial|\s*-?\s*official|vevo|\s+brasil|\s+br)$', '', (c or '').strip()).strip()
 
 
 def _linha(linha, banco, inteiro=True, canal='', recorte=False):
