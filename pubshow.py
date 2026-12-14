@@ -196,6 +196,12 @@ _BOTAO_DA_CAT = {t: k for k, e in ESTILOS_BAR.items() for t in (e['temas'] or []
 # rock + punk) e o country do botão Sertanejo sai (era a família do Sertanejo e não tinha clipe nenhum). Sem isso, no
 # deploy a TV de quem não tocou em nada passava a tocar country americano e o Punk dobrava. O 1º toque grava a marca.
 _GRUPO_LEGADO = {'punk': 'rock', 'country': 'sertanejo'}
+# 14/12/26 (leva36, fatia 3): o 🎶 Variado legado (canal 'variado' sem botão aceso) continua tocando o que o público pediu e
+# tocou nele e que a fatia 3 mandou pra 'metal' (até 14/12 entrava como 'rock', que está na lista do canal): nada some da TV
+# de quem não tocou em nada (no Garage eram 256 pedidos). O metal CURADO (pubshow_clipes_fase2) segue só no 🤘 e no 🌎, como
+# desde 29/10 ("Funk, Rap e Heavy Metal NÃO entram" no Variado). Só pedido_publico, só no legado (com botão aceso, o pedido
+# toca onde a categoria dele toca).
+_LEGADO_PEDIDOS = ('metal',)
 
 
 def _legado(b):
@@ -3814,9 +3820,14 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
     if isinstance(cat, list):
         # Multi-categoria (ex: sport_mix) — busca de todas e embaralha
         placeholders = ','.join('?' * len(cat))
+        params, extra = list(cat), ''
+        if canal_key == 'variado' and not temas and _LEGADO_PEDIDOS:
+            # 14/12/26 (fatia 3): o legado toca também os PEDIDOS das categorias de _LEGADO_PEDIDOS (ver o comentário dele)
+            extra = f" OR (categoria IN ({','.join('?' * len(_LEGADO_PEDIDOS))}) AND subcategoria='pedido_publico')"
+            params += list(_LEGADO_PEDIDOS)
         videos = conn.execute(
-            f'SELECT * FROM pubshow_videos WHERE categoria IN ({placeholders}) AND ativo=1',
-            cat
+            f'SELECT * FROM pubshow_videos WHERE (categoria IN ({placeholders}){extra}) AND ativo=1',
+            params
         ).fetchall()
         videos = [dict(v) for v in videos]
         random.shuffle(videos)
@@ -8976,20 +8987,31 @@ _ACERVO_PAIS_CHAVE = 'acervo_pais_v1'
 # Legião → rock_br, Gusttavo → sertanejo); sem artista confirmado FICA em 'variado' (continua na rotação do Variado legado e
 # nunca entra em canal filtrado). Rollback = o mesmo UPDATE, com o JSON de 'acervo_variado_v1_rollback'.
 _ACERVO_VARIADO_CHAVE = 'acervo_variado_v1'
+# 14/12/26 (leva36, fatia 3): 'acervo_cru_v1', a 3ª passada, só sobre os PEDIDOS ('pedido_publico') que entraram em 'rock':
+# o artista da BASE cujo gênero cru é metal ou punk (Iron Maiden, Ramones) vai pra 'metal' / 'punk', o só-blues (B.B. King)
+# pra 'blues' (pubshow_estilo.CRU_CAT / _cat_crua). O ROCK CURADO (Rock Clips, com Metallica e Black Sabbath de propósito)
+# não é tocado. Rollback = o mesmo UPDATE, com o JSON de 'acervo_cru_v1_rollback'. No Garage (14/12): 256 pedidos → metal,
+# 17 → punk, que o 🎶 Variado legado continua tocando (_LEGADO_PEDIDOS em _videos_do_canal).
+_ACERVO_CRU_CHAVE = 'acervo_cru_v1'
+_CRU_MOVE = frozenset(pubshow_estilo.CRU_CAT.values()) | {'blues'}   # pra onde a 'acervo_cru_v1' pode mover
 _ACERVO_PAIS_FEITO = {}   # {(caminho do banco, chave): True}: depois da 1ª vez, o before_request não abre o banco
 
 
-def _acervo_pais_plano(linhas, busca, banco=True, variado=False):
+def _acervo_pais_plano(linhas, busca, banco=True, variado=False, cru=False):
     """O que a 'acervo_pais_v1' faria (sem gravar; a migração em seco do JSON da TV usa a mesma função).
     linhas = [(youtube_id, titulo, artista, categoria, subcategoria)]; busca = {youtube_id: (titulo, canal, oficial,
     topic)} do acervo vivo (o pedido_publico guarda só o título). Devolve ({youtube_id: (categoria velha, nova)},
     Counter do que os 'variado' dariam).
     variado=True (14/12/26, fatia 2, 'acervo_variado_v1'): só as linhas 'variado'; move as de artista confirmado pra
-    categoria do par (categoria_de_entrada); 'sem_estilo' = fica em 'variado' (não entra em mud)."""
+    categoria do par (categoria_de_entrada); 'sem_estilo' = fica em 'variado' (não entra em mud).
+    cru=True (14/12/26, fatia 3, 'acervo_cru_v1'): só as linhas 'rock' de pedido_publico; a de artista da BASE cujo gênero
+    cru manda pra 'metal', 'punk' ou 'blues' (categoria_de_entrada com o par rock de fora aceso) move; o resto fica."""
     from collections import Counter
     itens, cat_de = [], {}
     for yid, tit, art, cat, sub in linhas:
         if variado and cat != 'variado':
+            continue
+        if cru and not (cat == 'rock' and (sub or '') == 'pedido_publico'):
             continue
         if cat != 'variado' and cat not in pubshow_estilo.CAT_PAR:
             continue
@@ -9010,6 +9032,11 @@ def _acervo_pais_plano(linhas, busca, banco=True, variado=False):
     mud, var = {}, Counter()
     for yid, cat in cat_de.items():
         f = fichas.get(yid)
+        if cru:
+            nova = pubshow_estilo.categoria_de_entrada(f, frozenset([('rock', 'fora')]))
+            if nova != cat and nova in _CRU_MOVE and (f or {}).get('fonte') == 'base':
+                mud[yid] = (cat, nova)
+            continue
         if cat == 'variado':
             nova = pubshow_estilo.categoria_de_entrada(f)
             var[nova] += 1
@@ -9026,10 +9053,11 @@ def _acervo_pais_plano(linhas, busca, banco=True, variado=False):
     return mud, var
 
 
-def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False):
+def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False, cru=False):
     """A 'acervo_pais_v1' (comentário acima) e, com chave=_ACERVO_VARIADO_CHAVE e variado=True, a 'acervo_variado_v1'
-    (14/12/26, fatia 2). Devolve {youtube_id: (velha, nova)} do que mudou ({} se nada ou já feito). Nunca levanta: erro
-    fica no log e o request segue (tenta de novo no próximo processo)."""
+    (14/12/26, fatia 2); com chave=_ACERVO_CRU_CHAVE e cru=True, a 'acervo_cru_v1' (14/12/26, fatia 3). Devolve
+    {youtube_id: (velha, nova)} do que mudou ({} se nada ou já feito). Nunca levanta: erro fica no log e o request segue
+    (tenta de novo no próximo processo)."""
     import json as _json
     from collections import Counter
     try:
@@ -9059,7 +9087,7 @@ def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False):
         linhas = [tuple(r) for r in conn.execute(
             'SELECT youtube_id, titulo, artista, categoria, subcategoria FROM pubshow_videos WHERE (ativo=1 OR youtube_id '
             'IN (SELECT youtube_id FROM pubshow_video_quarentena WHERE religar=1))'
-            + (" AND categoria='variado'" if variado else '')).fetchall()]
+            + (" AND categoria='variado'" if variado else " AND categoria='rock' AND subcategoria='pedido_publico'" if cru else '')).fetchall()]
         pp = [r[0] for r in linhas if (r[4] or '') == 'pedido_publico']
         busca = {}
         try:
@@ -9072,7 +9100,7 @@ def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False):
             pass                         # banco sem o acervo vivo: o pedido_publico vale pelo título
         conn.close()
         conn = None
-        mud, var = _acervo_pais_plano(linhas, busca, variado=True) if variado else _acervo_pais_plano(linhas, busca)
+        mud, var = _acervo_pais_plano(linhas, busca, variado=variado, cru=cru)
         conn = get_pubshow_db()
         conn.execute('BEGIN IMMEDIATE')
         if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (chave,)).fetchone():
@@ -9115,13 +9143,18 @@ def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False):
 @pubshow_bp.before_request
 def _acervo_pais_antes():
     """🎸 13/12/26 (leva36): roda a 'acervo_pais_v1' 1 vez (depois é um dicionário em memória). Nunca responde nada.
-    14/12/26 (fatia 2): depois dela, a 'acervo_variado_v1' (a categoria 'variado' arrumada pelo artista), também 1 vez."""
+    14/12/26 (fatia 2): depois dela, a 'acervo_variado_v1' (a categoria 'variado' arrumada pelo artista), também 1 vez.
+    14/12/26 (fatia 3): depois, a 'acervo_cru_v1' (os pedidos de metal, punk e blues que entraram em 'rock'), também 1 vez."""
     try:
         _acervo_pais_migrar()
     except Exception:
         pass
     try:
         _acervo_pais_migrar(_ACERVO_VARIADO_CHAVE, variado=True)
+    except Exception:
+        pass
+    try:
+        _acervo_pais_migrar(_ACERVO_CRU_CHAVE, cru=True)
     except Exception:
         pass
 

@@ -63,6 +63,12 @@ PAR_CAT = {('rock', 'fora'): 'rock', ('rock', 'br'): 'rock_br',
            **{(g, 'br'): g for g in ('sertanejo', 'pagode', 'mpb', 'forro', 'funk')}}
 SEM_ESTILO = 'sem_estilo'
 GEN_SO_BR = frozenset({'sertanejo', 'pagode', 'mpb', 'forro', 'funk'})
+# 14/12/26 (leva36, fatia 3): o gênero CRU da base manda na CATEGORIA do acervo quando o par é (rock, fora): o pedido de
+# Iron Maiden que tocou entra em 'metal' (toca no 🤘 Heavy Metal e no 🌎 De fora; não no 🎸 Rock sozinho), o de Ramones em
+# 'punk', o de B.B. King em 'blues' (o rock dele é só o _com_blues). Nada muda no VEREDITO (CAT_PAR: metal e punk seguem o par
+# rock de fora) nem no que a TV toca em cada canal. Só a base tem gênero cru; manual e IA respondem nos 13 estilos.
+CRU_CAT = {'metal': 'metal', 'punk': 'punk'}
+_CRU_ROCK = ('rock', 'metal', 'punk')       # a família rock na base; a ORDEM do artista no arquivo decide
 # 14/12/26 (leva36, fatia 2): botão-PACOTE do painel. 🌎 Variado Internacional = todo par (gênero, fora), 'outros' incluso (jazz,
 # latino); 🎉 Variado Brasil = todo par (gênero, br) MENOS o funk (Diogo: "funk só vai cair se liberar o funk"). O pacote entra em
 # temas_habilitados/generos_jukebox como um tema ('variado_fora' / 'variado_br'); quem lê a lista como pares usa PACOTE_PARES,
@@ -157,7 +163,9 @@ def _com_blues(gens, pais=''):
 
 
 def _carregar_base(arq=None):
-    """{chave: (artista, gêneros convertidos, país, ambíguo)}: o nome, os apelidos e a variante sem espaço de cada um.
+    """{chave: (artista, gêneros convertidos, país, ambíguo, gêneros crus)}: o nome, os apelidos e a variante sem espaço de
+    cada um. 14/12/26 (fatia 3): os gêneros CRUS do arquivo (na ordem do artista, só os que a casa conhece: 'metal', 'punk',
+    'samba'…) vão junto, pra categoria do acervo (categoria_de_entrada); o veredito segue usando os convertidos.
     Arquivo faltando ou quebrado: base vazia e o log grita (a IA e a pista seguram; pago só com artista confirmado)."""
     try:
         with open(arq or _BASE_ARQ, encoding='utf-8') as f:
@@ -172,8 +180,9 @@ def _carregar_base(arq=None):
             if not gens or not pais:
                 continue
             amb = 'ambiguo' in chave(d.get('obs') or '')
+            crus = tuple(dict.fromkeys(str(g) for g in d.get('generos') or [] if str(g) in _GEN_BASE))
             nomes = [x for x in (d.get('artista'), d.get('chave')) if x]
-            entradas.append(((str(d.get('artista') or ''), gens, pais, amb), nomes, [x for x in d.get('aliases') or [] if x]))
+            entradas.append(((str(d.get('artista') or ''), gens, pais, amb, crus), nomes, [x for x in d.get('aliases') or [] if x]))
         except Exception:
             continue
     base = {}
@@ -495,19 +504,26 @@ def _banco_gravar(linhas):
 # ── A ficha de um artista / vídeo (13/12/26, leva36) ────────────────────────
 # ficha = {'artista', 'gens' (tupla, blues de fora já com rock), 'pais' ('br'|'fora'|''), 'certeza' ('alta'|'baixa'|''),
 #          'paises' (países de todos os créditos conhecidos), 'teto' ('ok'|'so_gratis'), 'pista' ((gênero, país) ou None),
-#          'fonte' ('manual'|'base'|'banco'|'ia'|'canal'|'pista'|''), 'fatos' (fichas do vídeo que a busca/IA já viu)}
+#          'fonte' ('manual'|'base'|'banco'|'ia'|'canal'|'pista'|''), 'fatos' (fichas do vídeo que a busca/IA já viu),
+#          'crus' (14/12/26, fatia 3: os gêneros CRUS da base, na ordem do artista: ('metal',), ('rock', 'blues'); só a base
+#          tem; manual e IA respondem nos 13 estilos e ficam com ())}
 _ORDEM = {'fora': 0, 'so_gratis': 1, 'ok': 2}
 
 
-def _f(artista, gens, pais, certeza, fonte):
+def _f(artista, gens, pais, certeza, fonte, crus=()):
     return {'artista': artista or '', 'gens': _com_blues(gens, pais), 'pais': pais or '', 'certeza': certeza or '',
             'paises': frozenset([pais]) if pais else frozenset(), 'teto': 'ok', 'pista': None, 'fonte': fonte,
-            'fatos': ()}
+            'fatos': (), 'crus': tuple(crus or ())}
+
+
+def _f_base(e):
+    """14/12/26 (fatia 3): a ficha de uma entrada da BASE (artista, gêneros, país, ambíguo, gêneros crus): certeza alta."""
+    return _f(e[0], e[1], e[2], 'alta', 'base', e[4] if len(e) > 4 else ())
 
 
 def _vazia():
     return {'artista': '', 'gens': (), 'pais': '', 'certeza': '', 'paises': frozenset(), 'teto': 'ok', 'pista': None,
-            'fonte': '', 'fatos': ()}
+            'fonte': '', 'fatos': (), 'crus': ()}
 
 
 def _na_base(x, inteiro=True):
@@ -538,7 +554,7 @@ def _ficha_nome(x, banco, inteiro=True, recorte=False, canal=''):
                 return _f(r.get('nome') or x, gens, pais, 'alta' if pais else 'baixa', 'manual')
     e = _na_base(x, inteiro)
     if e:
-        return _f(e[0], e[1], e[2], 'alta', 'base')
+        return _f_base(e)
     for kk in (k, kn):
         r = banco.get(kk)
         if r and r.get('fonte') != 'manual' and r.get('gens') and r.get('fresco'):
@@ -635,7 +651,7 @@ def _prefixo(titulo):
         k = ' '.join(ws[:n])
         e = BASE.get(k) or BASE.get(k.replace(' ', ''))
         if e and not e[3] and len(k.replace(' ', '')) >= 4:
-            return _f(e[0], e[1], e[2], 'alta', 'base')
+            return _f_base(e)
     return None
 
 
@@ -860,8 +876,22 @@ def categoria_de_entrada(f, pares=None):
     pcs = [(g, f['pais']) for g in f.get('gens') or () if (g, f['pais']) in PAR_CAT]
     for x in pcs:
         if pares and x in pares:
-            return PAR_CAT[x]
-    return PAR_CAT[pcs[0]] if pcs else SEM_ESTILO
+            return _cat_crua(f, x)
+    return _cat_crua(f, pcs[0]) if pcs else SEM_ESTILO
+
+
+def _cat_crua(f, par):
+    """14/12/26 (fatia 3): a categoria do par pelo gênero CRU da base (f['crus']) quando o par é (rock, fora): o 1º da
+    família rock na ordem do artista ('metal' → 'metal', 'punk' → 'punk', 'rock' → 'rock'); sem nenhum da família, o rock
+    veio do blues (_com_blues) → 'blues'. Sem gênero cru (manual, IA) → a categoria do par, como antes."""
+    crus = f.get('crus') or ()
+    if par == ('rock', 'fora') and crus:
+        fam = [g for g in crus if g in _CRU_ROCK]
+        if fam:
+            return CRU_CAT.get(fam[0], PAR_CAT[par])
+        if 'blues' in crus:
+            return 'blues'
+    return PAR_CAT[par]
 
 
 # ── Gemini: 1 pergunta curta, num fio separado, com teto ─────────────────────
@@ -934,7 +964,7 @@ def _ficha_ia(d):
     if artista and norm(artista) not in _GENERICOS:
         e = _na_base(artista, True)
         if e:
-            return _f(e[0], e[1], e[2], 'alta', 'base')
+            return _f_base(e)
     crus = [str(y).strip().lower() for y in (d.get('estilos') if isinstance(d.get('estilos'), list) else [])[:3]]
     ests = [e for e in (_SINONIMOS.get(x, x) for x in crus) if e in ESTILOS]
     pais = str(d.get('pais') or '').strip().lower()
@@ -1058,7 +1088,7 @@ def _ficha_do_v(banco, yid):
     manual = r.get('fonte') == 'manual'
     e = _na_base(r.get('nome'), True) if r.get('nome') and not manual else None
     if e:
-        return _f(e[0], e[1], e[2], 'alta', 'base')
+        return _f_base(e)
     gens, pais = _coerente(r['gens'], r.get('pais'))
     if not gens:
         return None
