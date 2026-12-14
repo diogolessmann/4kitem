@@ -1248,6 +1248,8 @@ async function jaPaguei() {
       {%- endif %}
       {# 16/10/26 (crítico C2): quem já tem música grátis na fila descobre ANTES de tocar #}
       <div class="dica-nome" id="sh-aviso-gratis" style="display:none;color:#fbbf24;font-weight:700;margin:0 0 8px">{% if 'pular_espera' in tipos %}Tua música grátis ainda não tocou. Pra pedir outra agora, pula a espera ou fura a fila; ou espera a tua tocar.{% elif 'flash' in tipos and pix_direto %}Tua música grátis ainda não tocou. Pra pedir outra agora, fura a fila no PIX; ou espera a tua tocar.{% else %}Tua música grátis ainda não tocou. Espera ela tocar pra pedir outra.{% endif %} 🎶</div>
+      {#- 🎸 13/12/26 (leva36): música de artista não confirmado do estilo do bar: só grátis, sem os botões de pagar #}
+      <div class="dica-nome" id="sh-so-gratis" style="display:none;color:#fbbf24;font-weight:700;margin:0 0 8px"></div>
       <button type="button" class="btn-gratis" id="btn-gratis" onclick="enviarMusica('gratis')">
         🎵 Tocar grátis<small id="sh-gratis-sub">{% if n_fila %}~{{ n_fila * 4 + 2 }} min de fila{% else %}fila vazia, toca já já{% endif %}</small>
       </button>
@@ -1564,6 +1566,7 @@ let _ultimaQ     = '';
 let _maisPedidas = null;   // 🔥 mais pedidas no bar (carrega 1x por visita)
 let _filaInfo    = null;   // em que lugar entra (grátis / furando a fila) + espera da grátis deste celular
 let _gratisTravada = false;   // a 1ª grátis deste celular ainda está na fila (_conferirGratisNaFila)
+let _soGratis = false;   {# 🎸 13/12/26 (leva36): a música aberta na folha entra só grátis neste bar (artista não confirmado do estilo) #}
 
 // ── id do celular (anti-spam por aparelho, não por IP do Wi-Fi do bar) ────────
 (function(){
@@ -2155,6 +2158,7 @@ function _mmss(s) { s = Math.round(s || 0); return s > 0 ? `${Math.floor(s / 60)
 function _cardDoBar(v) {   // a música da lista do bar no mesmo card da busca (capa, duração, ▶️ Grátis / ⚡ Furar)
   const id = v.youtube_id || v.id || '';
   return {id, titulo: v.titulo || '', canal: v.artista || '', duracao: _mmss(v.duracao_seg), fonte: 'bar',
+          so_gratis: !!v.so_gratis,   {# 🎸 13/12/26 (leva36): o servidor marca o que entra só grátis neste bar #}
           sub: `${v.artista || ''}${v.duracao_seg ? ' · ' + Math.floor(v.duracao_seg/60) + 'min' : ''}`};
 }
 async function verListaDoBar() {   // botão "📚 Ver as músicas do bar" (a busca livre não respondeu): limpa o texto e mostra a lista
@@ -2242,7 +2246,7 @@ function _renderLista(lista) {
     id: v.youtube_id || v.id || '',
     titulo: v.titulo || '',
     sub: `${v.artista || ''}${v.duracao_seg ? ' · ' + Math.floor(v.duracao_seg/60) + 'min' : ''}`,
-    fonte: 'bar'
+    fonte: 'bar', so_gratis: !!v.so_gratis
   }));
   _desenharLista();
 }
@@ -2347,8 +2351,9 @@ function _subYt(v) {   // "✓ Oficial · 10 mi de views" (busca) · "🔥 4× e
 function _cardHtml(v, i, origem) {
   const clique = origem === 'mp' ? `escolherMaisPedida(${i})` : `selecionarVideoIdx(${i})`;
   // 20/10/26 (desenho aprovado): "▶️ Grátis" e "⚡ Furar R$ X" em cada música, sem abrir a folha pra ver o furar
-  const _g = PRECOS[_tipoGratis(v)];   // 26/10/26: o grátis de cada música (lista do bar ou busca livre)
-  const _f = PRECOS.flash;   // 22/10/26: lista do bar fura igual ao YouTube
+  const _sg = !!v.so_gratis;   {# 🎸 13/12/26 (leva36): só grátis neste bar (artista não confirmado do estilo): sem pagar #}
+  const _g = PRECOS[_tipoGratis(v)]{% if MP %} && !_sg{% endif %};   // 26/10/26: o grátis de cada música (lista do bar ou busca livre)
+  const _f = PRECOS.flash && !_sg;   // 22/10/26: lista do bar fura igual ao YouTube
   const btns = (_g || _f) ? `<div class="yt-btns">${_g ? `<button type="button" class="b-gratis" onclick="pedirDireto(event,${i},'${origem}','{{ 'pular' if MP else 'gratis' }}')">▶️ {{ MP_TXT if MP else 'Grátis' }}</button>` : ''}${_f ? `<button type="button" class="b-furar" onclick="pedirDireto(event,${i},'${origem}','flash')">⚡ Furar ${FURAR_TXT}</button>` : ''}</div>` : '';
   return `<div class="yt-card${v.na_fila ? ' na-fila' : ''}" id="${origem}-${i}" data-yid="${_esc(v.id || '')}" data-fonte="${v.fonte === 'bar' ? 'bar' : 'livre'}" onclick="${clique}">
       <div class="yt-capa"><img src="${_esc(_capa(v))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">${v.duracao ? `<span class="yt-dur">${_esc(v.duracao)}</span>` : ''}${_seloHtml(v)}</div>
@@ -2362,6 +2367,7 @@ function pedirDireto(ev, i, origem, modo) {
   if (!v) return;
   if (_mmTipo) { _mmPega(v); return; }   // 🎵 29/11/26
   abrirSheet(v);
+  if (_soGratis && modo !== 'gratis') return;   {# 🎸 13/12/26 (leva36): só grátis neste bar #}
   _modoDireto = modo;
   const bg = document.getElementById('btn-gratis'), bf = document.getElementById('btn-flash');
   const bp = document.getElementById('btn-pular');
@@ -2370,6 +2376,7 @@ function pedirDireto(ev, i, origem, modo) {
   _pintarCartaoFurar(_filaInfo, true);   // 24/10/26 (momentos no telão, D9): ⚡ = o cartão + "Pagar R$ X no PIX"
 }
 function _mostrarFurarSeGratisTravada() {   // a grátis está esperando: o ⏩ pular a espera (Efí) e, no "Grátis", o furar
+  if (_soGratis) { _avisoSoGratis(); return; }   {# 🎸 13/12/26 (leva36): só grátis neste bar: nada de pagar #}
   const bp = document.getElementById('btn-pular');
   if (bp && PRECOS.pular_espera && _modoDireto !== 'flash') bp.style.display = '';
   if (_modoDireto !== 'gratis') return;
@@ -2380,7 +2387,18 @@ function _mostrarFurarSeGratisTravada() {   // a grátis está esperando: o ⏩ 
 // 🚀 23/11/26: o Super fura fila aparece junto com o ⚡ (folha inteira, ⚡ da música, grátis travada) e some no "Grátis"
 function _superVer(on) {
   const bs = document.getElementById('btn-super');
-  if (bs) bs.style.display = on ? '' : 'none';
+  if (bs) bs.style.display = (on && !_soGratis) ? '' : 'none';
+}
+{# 🎸 13/12/26 (leva36): a música entra só grátis neste bar (artista não confirmado do estilo): sem ⚡, 🚀 e ⏩, com o aviso #}
+function _avisoSoGratis() {
+  ['btn-flash', 'btn-super', 'btn-pular'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+  const av = document.getElementById('sh-aviso-gratis');
+  if (av) av.style.display = 'none';
+  const el = document.getElementById('sh-so-gratis');
+  if (!el) return;
+  el.textContent = _gratisTravada ? 'Essa só entra grátis. Espera a tua grátis tocar pra pedir ela.'
+                                  : 'Essa entra só grátis aqui, sem furar a fila.';
+  el.style.display = '';
 }
 function _esqueleto(n) {
   return Array.from({length: n}, () =>
@@ -2595,6 +2613,7 @@ function abrirSheet(v) {
   videoSel = v;
   _modoDireto = '';
   _gratisTravada = false;
+  _soGratis = !!v.so_gratis;   {# 🎸 13/12/26 (leva36) #}
   _avisoNomeFurar(document.getElementById('sh-nome'), 'sh-nome-erro', false);   // 25/10/26: outra música, aviso velho sai
   const _rc = document.getElementById('sh-recado');
   if (_rc) _rc.value = '';   // 🎵 07/12/26 (leva32 C): outra música volta pro "Sem recado"
@@ -2631,6 +2650,9 @@ function abrirSheet(v) {
 {% if MP %}  if (bg) bg.style.display = 'none';   // 💎 23/11/26 (Plano Zero): sem grátis; a música é o 🎵 R$ 2 (o ⏩)
   if (bp) bp.style.display = '';
 {% endif %}  _pintarCartaoFurar(null, true);      // 24/10/26: o cartão do ⚡ só no modo ⚡ (pedirDireto liga); o botão volta ao normal
+  const _sgEl = document.getElementById('sh-so-gratis');
+  if (_sgEl) _sgEl.style.display = 'none';
+  if (_soGratis) _avisoSoGratis();   {# 🎸 13/12/26 (leva36): só grátis neste bar #}
   _pintarSheet(v, _filaInfo, false);   // na hora, com o que já sabe
   document.getElementById('sheet').classList.add('on');
   _conferirGratisNaFila();
@@ -2714,7 +2736,7 @@ async function _conferirGratisNaFila() {
       _gratisTravada = true;
       if (bg && document.getElementById('sheet').classList.contains('on')) { bg.disabled = true; bg.style.opacity = '.45'; }
       _mostrarFurarSeGratisTravada();
-      if (av) av.style.display = 'block';
+      if (av && !_soGratis) av.style.display = 'block';   {# 🎸 13/12/26: só grátis = o aviso do #sh-so-gratis #}
     } else {
       try { localStorage.removeItem('jk_gratis'); } catch(e) {}
       const bg = document.getElementById('btn-gratis');
@@ -2741,6 +2763,7 @@ function enviarMusica(prioridade) {
     nome.placeholder = 'Põe teu nome aqui 👆';
     return;
   }
+  if (_soGratis && prioridade !== 'gratis') return;   {# 🎸 13/12/26 (leva36): só grátis neste bar #}
   const tipo = prioridade === 'flash' ? 'flash' : prioridade === 'super' ? 'vip' : prioridade === 'pular' ? 'pular_espera'
              : _tipoGratis(videoSel);   // 26/10/26: lista do bar = musica_especifica; busca livre = musica_externa
   if (!PRECOS[tipo]) return;
@@ -2893,10 +2916,10 @@ function copiarPix() {
   if (YT_LIBERADO) _carregarMaisPedidas();
 })();
 {% set yt_post = request.form.get('youtube_id', '') if request.method == 'POST' else '' %}
-{% if erro and yt_post and tipo_post in ['musica_especifica','musica_externa','flash','vip'] and erro_tipo not in ('musica_na_fila', 'musica_longa', 'politica_musica', 'karaoke_so_cartao') %}
+{% if erro and yt_post and tipo_post in ['musica_especifica','musica_externa','flash','vip'] and erro_tipo not in ('musica_na_fila', 'musica_longa', 'politica_musica', 'karaoke_so_cartao', 'gratis_espera_so_gratis', 'fora_estilo') %}
 // 16/10/26 (crítico C2): erro na música (palavrão no nome, 2ª grátis…) — a música escolhida fica a 1 toque
 (function(){
-  const v = {id: {{ yt_post[:11]|tojson }}, titulo: {{ (request.form.get('titulo_pedido') or '')[:80]|tojson }}, sub: ''};
+  const v = {id: {{ yt_post[:11]|tojson }}, titulo: {{ (request.form.get('titulo_pedido') or '')[:80]|tojson }}, sub: ''{% if erro_tipo == 'so_gratis' %}, so_gratis: true{% endif %}};
   const nome = {{ (request.form.get('nome_cliente') or '')[:40]|tojson }};
   const rec = {{ (request.form.get('recado') or '')[:2]|tojson }}, recVolta = () => {   // 🎵 07/12/26: o recado escolhido volta
     const r = document.getElementById('sh-recado'); if (r && rec) r.value = rec; };

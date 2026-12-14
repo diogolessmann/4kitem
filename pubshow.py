@@ -4963,6 +4963,11 @@ def jukebox(token, pix_id=None):
             elif (not _kara and tipo in TIPOS_MUSICA_FILA and youtube_id   # 🎤 karaokê: estilo desligado (busca e pedido)
                   and (_fe := _fora_do_estilo(b, youtube_id, titulo_pedido))):
                 erro, erro_tipo = _fe, 'fora_estilo'   # 17/10/26: "aqui só toca rock" — antes de gerar o PIX
+            elif (not _kara and tipo in TIPOS_MUSICA_PAGA and youtube_id
+                  and (_ps := _pago_sem_certeza(b, youtube_id, titulo_pedido))):
+                # 🎸 13/12/26 (leva36): furar a fila só com artista CONFIRMADO do estilo do bar (o Sami Rico pago no Garage).
+                # Antes do PIX; erro nosso fecha
+                erro, erro_tipo = _ps, 'so_gratis'
             elif (not _kara and tipo in TIPOS_MUSICA_FILA and youtube_id   # 🎤 karaokê: 2 pessoas cantam a mesma
                   and _musica_na_fila(b, youtube_id, ip_cliente, tipo, nome_cliente)):
                 erro, erro_tipo = '🎵 Essa música já foi pedida e vai tocar. Escolhe outra pra ti.', 'musica_na_fila'
@@ -4970,14 +4975,19 @@ def jukebox(token, pix_id=None):
                 # 🎤 karaokê: sem os 11 min; a trava é só "1 na fila por celular" (_teto_pedidos)
                 _fl = precos_bar.get('flash') if 'flash' in tipos_bar else None
                 # 09/11/26 (V2b): saiu o ramo do ⏩ Pular a espera (fora da oferta desde hoje). Fica só o ⚡
-                if _fl and _fl.get('preco', 0) > 0:
+                erro_tipo = 'gratis_espera'   # leigo A4: a tela troca o "tentar de novo" pelo caminho do furar a fila
+                if youtube_id and _pago_sem_certeza(b, youtube_id, titulo_pedido):
+                    # 🎸 13/12/26 (leva36): a música não pode furar neste bar: nada de oferta de ⚡ e a tela não abre o
+                    # caminho do furar (o POST pago seria recusado)
+                    erro = f'⏳ Tua próxima música grátis libera em {_espera} min. {MSG_GRATIS_ESPERA_SO_GRATIS}'
+                    erro_tipo = 'gratis_espera_so_gratis'
+                elif _fl and _fl.get('preco', 0) > 0:
                     _tot = _fl['preco'] + _taxa_pix_bar(b, 'flash')
                     _tot_txt = ('%.0f' % _tot) if _tot == int(_tot) else ('%.2f' % _tot).replace('.', ',')
                     erro = (f'⏳ Tua próxima música grátis libera em {_espera} min. '
                             f'Quer tocar antes? ⚡ Fura a fila por R$ {_tot_txt}: passa na frente das músicas grátis.')
                 else:
                     erro = f'⏳ Tua próxima música grátis libera em {_espera} min.'
-                erro_tipo = 'gratis_espera'   # leigo A4: a tela troca o "tentar de novo" pelo caminho do furar a fila
             elif youtube_id and (_erro_yt := _validar_video_pedido(b, youtube_id, _info_yt := {}, karaoke=_kara)):
                 erro = _erro_yt
             elif youtube_id and _tem_politica(_info_yt.get('titulo') or titulo_pedido, _janela_eleitoral()):
@@ -5745,6 +5755,9 @@ def _momento_musica_erro(b, yt, tit, ip_cliente, nome):
     _fe = _fora_do_estilo(b, yt, tit)
     if _fe:
         return _fe, {}
+    _ps = _pago_sem_certeza(b, yt, tit)   # 🎸 13/12/26 (leva36): a música do momento PAGO fura a fila: só confirmada
+    if _ps:   # 14/12/26 (revisão 1a): momento não tem "Grátis": texto próprio
+        return MSG_MOMENTO_SO_GRATIS, {}
     if _musica_na_fila(b, yt, ip_cliente, 'flash', nome):
         return '🎵 Essa música já foi pedida e vai tocar. Escolhe outra.', {}
     info = {}
@@ -7234,8 +7247,9 @@ def api_pedido_exibido(pedido_id):
     if (ok and _yid_ok(_yid) and not _tem_politica(pedido['titulo_pedido'])   # 11 letras, igual ao POST (16/10/26, V4-01)
             and not pedido['karaoke'] and not _karaoke_video(pedido['titulo_pedido'], '', _yid)   # 🎤 18/11/26
             and not _em_quarentena(conn, _yid)):   # 🧹 06/11/26: em quarentena não volta pelo pedido
-        _cat = SHOWS_FORA.get(pedido['categoria'], pedido['categoria'])   # 17/10/26: pedido feito no show → o clipe
-        _cat = _cat if _cat in CANAIS else 'rock'
+        # 🎸 13/12/26 (leva36): a categoria é a do ARTISTA confirmado (o pagode pedido no bar de rock não vira "rock" pra
+        # todos os bares); sem artista confirmado, 'sem_estilo' (fora da rotação). Nada mais entra em 'variado'
+        _cat = _categoria_de_entrada(conn, b['id'], _yid, pedido['titulo_pedido'])
         _seg = _YT_DURACAO.get(_yid) or 180       # 17/10/26: a duração real que a busca viu (antes: 180 fixo)
         conn.execute(
             'INSERT OR IGNORE INTO pubshow_videos (youtube_id, titulo, artista, categoria, subcategoria, duracao_seg, views_milhoes, ativo) '
@@ -7386,7 +7400,7 @@ def api_buscar_biblioteca():
         else:
             rows = conn.execute(
                 f'''SELECT youtube_id, titulo, artista, categoria, duracao_seg
-                    FROM pubshow_videos WHERE ativo=1
+                    FROM pubshow_videos WHERE ativo=1 AND categoria <> 'sem_estilo'
                     ORDER BY views_milhoes DESC LIMIT {limite}'''
             ).fetchall()
     else:
@@ -7406,7 +7420,7 @@ def api_buscar_biblioteca():
             rows = conn.execute(
                 f'''SELECT youtube_id, titulo, artista, categoria, duracao_seg
                     FROM pubshow_videos
-                    WHERE ativo=1 AND (titulo LIKE ? OR artista LIKE ?)
+                    WHERE ativo=1 AND categoria <> 'sem_estilo' AND (titulo LIKE ? OR artista LIKE ?)
                     ORDER BY views_milhoes DESC LIMIT {limite}''',
                 (like, like)
             ).fetchall()
@@ -7439,28 +7453,40 @@ def api_buscar_biblioteca():
             continue
         _vistos.add(k); _uni.append(r)
     rows = _uni
-    # 17/10/26 ("aqui só toca rock"): o que entrou no acervo pelo YouTube foi pra categoria do canal no ar (sertanejo
-    # pedido no bar de rock virou "rock"). Esses valem pelo ARTISTA; só o que já se sabe (o Gemini roda no fundo).
-    _eb = pubshow_estilo.estilos_do_bar(_bar_por_token(bar_token)) if generos_permitidos else None
-    if rows and _eb:
+    # 17/10/26 ("aqui só toca rock") → 13/12/26 (leva36, gênero x país): o que entrou no acervo pela porta do cliente
+    # ('pedido_publico') vale pelo ARTISTA, com o título e o canal do servidor e sem IA: o 'fora' sai, o 'so_gratis' vai
+    # marcado (o celular tira o ⚡). O curado da categoria do bar fica. Erro: os pedido_publico saem (nunca "na dúvida, passa")
+    rows = [dict(r) for r in rows]
+    _pb = pubshow_estilo.pares_do_bar(_bar_por_token(bar_token)) if generos_permitidos else None
+    if rows and _pb:
+        _pp = set()
         try:
-            _ids, _pp = [r['youtube_id'] for r in rows], set()
+            _ids = [r['youtube_id'] for r in rows]
             for i in range(0, len(_ids), 400):
                 _parte = _ids[i:i + 400]
                 _pp |= {x[0] for x in conn.execute(
                     f"""SELECT youtube_id FROM pubshow_videos WHERE subcategoria='pedido_publico'
                         AND youtube_id IN ({','.join('?' * len(_parte))})""", tuple(_parte)).fetchall()}
             if _pp:
-                _est = pubshow_estilo.classificar(
-                    [{'id': r['youtube_id'], 'titulo': r['titulo'] or '',
-                      'palpites': [pubshow_estilo.artista_do_titulo(r['titulo']), r['artista']]}
+                _srv = _cards_do_servidor(list(_pp))
+                _fs = pubshow_estilo.classificar_ficha(
+                    [_srv.get(r['youtube_id']) or {'id': r['youtube_id'], 'titulo': r['titulo'] or ''}
                      for r in rows if r['youtube_id'] in _pp], espera=None)
-                rows = [r for r in rows if r['youtube_id'] not in _pp
-                        or pubshow_estilo.passa(_est.get(r['youtube_id']), _eb)]
+                _out = []
+                for r in rows:
+                    if r['youtube_id'] in _pp:
+                        _v = pubshow_estilo.veredito(_fs.get(r['youtube_id']), _pb)
+                        if _v == 'fora':
+                            continue
+                        if _v == 'so_gratis':
+                            r['so_gratis'] = True
+                    _out.append(r)
+                rows = _out
         except Exception as e:
-            log.warning('[PUBSHOW] estilo da lista do bar falhou: %s', e)
+            log.warning('[PUBSHOW] estilo da lista do bar falhou (os pedidos de cliente saem): %s', e)
+            rows = [r for r in rows if r['youtube_id'] not in _pp and not r.get('so_gratis')]
     conn.close()
-    return jsonify({'resultados': [dict(r) for r in rows], 'total': len(rows)})
+    return jsonify({'resultados': rows, 'total': len(rows)})
 
 
 # ── Busca do YouTube no celular (16/10/26, Diogo: "digito a música, ele puxa imagens maiores pro cliente ver
@@ -8358,52 +8384,222 @@ def _palpites_artista(card):
     return [p for p in ps if p]
 
 
-def _so_do_estilo(b, ests_bar, cards, espera=pubshow_estilo.ESPERA_BUSCA, so_sabido=False):
-    """Os cards que podem tocar no estilo do bar ("aqui só toca rock", 17/10/26). Acervo curado na categoria do
-    estilo passa direto; o resto vale pelo ARTISTA (pubshow_estilo): desconhecido passa, de vários estilos conta como
-    todos. Acervo curado de outra categoria só passa se o artista for (também) do estilo.
-    so_sabido (28/10/26, item 9): o desconhecido NÃO passa. É o "só da casa", que não pergunta ao Gemini: o card que
-    ele mostrasse podia ser pedido antes da busca dos 2 s (a única que pergunta), e o pedido não confere com o Gemini."""
-    if not ests_bar or not cards:
-        return list(cards)
-    ids = [c['id'] for c in cards if c.get('id')]
-    cat = {}
-    if ids:
-        conn = get_pubshow_db()
-        try:
-            cat = {r['youtube_id']: r['categoria'] for r in conn.execute(
+def _categorias_curadas(ids):
+    """{youtube_id: categoria} do acervo CURADO e ativo (o 'pedido_publico' fica fora: entrou pela porta do cliente)."""
+    ids = [i for i in dict.fromkeys(ids) if i]
+    out = {}
+    if not ids:
+        return out
+    conn = get_pubshow_db()
+    try:
+        for i in range(0, len(ids), 400):
+            parte = ids[i:i + 400]
+            out.update({r['youtube_id']: r['categoria'] for r in conn.execute(
                 f"""SELECT youtube_id, categoria FROM pubshow_videos
-                    WHERE youtube_id IN ({','.join('?' * len(ids))}) AND ativo=1
-                      AND COALESCE(subcategoria, '') <> 'pedido_publico'""", tuple(ids)).fetchall()}
-        finally:
-            conn.close()
-    est_cat = {i: pubshow_estilo.estilo_da_categoria(c) for i, c in cat.items()}
-    pelo_artista = [c for c in cards if est_cat.get(c.get('id')) not in ests_bar]
-    est = pubshow_estilo.classificar(
-        [{'id': c['id'], 'titulo': c.get('titulo_original') or c.get('titulo') or '', 'canal': c.get('canal') or '',
-          'palpites': _palpites_artista(c)} for c in pelo_artista], espera) if pelo_artista else {}
-    out = []
-    for c in cards:
-        e_cat, e_art = est_cat.get(c.get('id')), est.get(c.get('id'))
-        if e_cat in ests_bar or (pubshow_estilo.passa(e_art, ests_bar) and (not e_cat or e_art)
-                                 and (e_art or not so_sabido)):
-            out.append(c)
+                    WHERE youtube_id IN ({','.join('?' * len(parte))}) AND ativo=1
+                      AND COALESCE(subcategoria, '') <> 'pedido_publico'""", tuple(parte)).fetchall()})
+    finally:
+        conn.close()
     return out
 
 
-def _fora_do_estilo(b, youtube_id, titulo):
-    """'' se a música pode tocar no estilo do bar; senão a mensagem pro cliente (vale pro grátis e pro pago)."""
-    ests_bar = pubshow_estilo.estilos_do_bar(b)
-    if not ests_bar:
-        return ''
-    try:   # sem Gemini aqui: vale o que a busca já aprendeu (o título do pedido vem do celular)
-        if _so_do_estilo(b, ests_bar, [{'id': youtube_id, 'titulo': titulo or ''}], espera=None):
-            return ''
-    except Exception as e:      # nunca barra o pedido por erro nosso
-        log.warning('[PUBSHOW] estilo do pedido falhou (passou): %s', e)
-        return ''
-    return pubshow_estilo.msg_fora(b, ests_bar)
+def _cards_do_servidor(ids):
+    """🎸 13/12/26 (leva36): {youtube_id: item do pubshow_estilo.classificar_ficha} com o título e o canal que o SERVIDOR
+    viu: o acervo vivo da busca (pubshow_busca_videos, 25 dias) e, sem ele, o acervo (curado: o artista; pedido_publico:
+    o título gravado quando tocou). O título que o celular manda nunca entra aqui ("· AC/DC" forjado não paga)."""
+    ids = [i for i in dict.fromkeys(ids) if i]
+    out = {}
+    if not ids:
+        return out
+    conn = get_pubshow_db()
+    try:
+        for i in range(0, len(ids), 400):
+            parte = ids[i:i + 400]
+            try:
+                for r in conn.execute(
+                        f"""SELECT youtube_id, titulo, canal, oficial, topic FROM pubshow_busca_videos
+                            WHERE youtube_id IN ({','.join('?' * len(parte))})""", tuple(parte)).fetchall():
+                    dono = (r['canal'] or '') if (r['oficial'] or r['topic']) else ''
+                    out[r['youtube_id']] = {'id': r['youtube_id'], 'titulo': _yt_titulo_limpo(r['titulo'] or '', dono, {}),
+                                            'titulo_original': (r['titulo'] or '')[:100], 'canal': (r['canal'] or '')[:40],
+                                            'oficial': bool(r['oficial']), 'topic': bool(r['topic'])}
+            except sqlite3.OperationalError:
+                pass                     # banco sem o acervo vivo: vale o acervo
+            falta = [x for x in parte if x not in out]
+            if falta:
+                for r in conn.execute(
+                        f"""SELECT youtube_id, titulo, artista, subcategoria FROM pubshow_videos
+                            WHERE youtube_id IN ({','.join('?' * len(falta))})""", tuple(falta)).fetchall():
+                    cur = (r['subcategoria'] or '') != 'pedido_publico'
+                    out[r['youtube_id']] = {'id': r['youtube_id'], 'titulo': r['titulo'] or '',
+                                            'titulo_original': (r['titulo'] or '')[:100],
+                                            'canal': (r['artista'] or '')[:40] if cur else '',
+                                            'artista': (r['artista'] or '') if cur else ''}
+    finally:
+        conn.close()
+    return out
 
+
+def _so_do_estilo(b, ests_bar, cards, espera=pubshow_estilo.ESPERA_BUSCA, so_sabido=False):
+    """Os cards que podem aparecer no estilo do bar ("aqui só toca rock", 17/10/26; GÊNERO x PAÍS, 13/12/26, leva36):
+    o veredito 'fora' sai; o 'so_gratis' (artista não confirmado do estilo) fica com c['so_gratis']=True e o celular
+    tira o "⚡ Furar". Acervo curado: a categoria prova o par (CAT_PAR; a 'acervo_pais_v1' arrumou as categorias). O
+    resto vale pelo ARTISTA (pubshow_estilo.classificar_ficha). Card sem canal (mais pedidas): o título e o canal vêm do
+    servidor; o título do card só como 2ª opinião quando o do servidor não diz quem é (nunca paga: _fichas_pelo_titulo).
+    so_sabido (28/10/26, item 9): o "só da casa", que não pergunta à IA: o card sem artista conhecido nem aparece."""
+    if not ests_bar or not cards:
+        return list(cards)
+    pares = pubshow_estilo.pares_do_bar(b) or pubshow_estilo.pares_de_estilos(ests_bar)
+    if not pares:
+        return list(cards)
+    ids = [c['id'] for c in cards if c.get('id')]
+    cat = _categorias_curadas(ids) if ids else {}
+    sem_canal = [c['id'] for c in cards if c.get('id') and 'canal' not in c and c['id'] not in cat]
+    srv = _cards_do_servidor(sem_canal) if sem_canal else {}
+    pelo_artista = [c for c in cards if c.get('id') and pubshow_estilo.CAT_PAR.get(cat.get(c['id'])) not in pares]
+    itens = [srv.get(c['id']) or {'id': c['id'], 'titulo': c.get('titulo') or '',
+                                   'titulo_original': c.get('titulo_original') or '', 'canal': c.get('canal') or '',
+                                   'oficial': bool(c.get('oficial')), 'topic': bool(c.get('topic')),
+                                   'artista': (c.get('canal') or '') if c.get('acervo') else ''}
+             for c in pelo_artista]
+    fichas = pubshow_estilo.classificar_ficha(itens, espera) if itens else {}
+    fichas.update(_fichas_pelo_titulo([c for c in pelo_artista if c['id'] in srv], fichas))
+    out = []
+    for c in cards:
+        c.pop('so_gratis', None)
+        if pubshow_estilo.CAT_PAR.get(cat.get(c.get('id'))) in pares:
+            out.append(c)
+            continue
+        f = fichas.get(c.get('id'))
+        v = pubshow_estilo.veredito(f, pares)
+        if v == 'fora' or (so_sabido and not (f and f.get('gens'))):
+            continue
+        if v == 'so_gratis':
+            c['so_gratis'] = True
+        out.append(c)
+    return out
+
+
+def _fichas_pelo_titulo(cards, fichas):
+    """🎸 13/12/26 (leva36): o servidor tem o vídeo mas o título dele não diz quem é (pedido antigo gravado só com o id,
+    título sem artista): vale o título do card/celular como 2ª opinião, só com teto 'so_gratis' (nunca paga; o sertanejo
+    "Henrique e Juliano - ..." das mais pedidas some do bar de rock). {youtube_id: ficha} só dos que melhoraram."""
+    falta = [c for c in cards if c.get('id') and c.get('titulo') and not (fichas.get(c['id']) or {}).get('gens')]
+    if not falta:
+        return {}
+    fs = pubshow_estilo.classificar_ficha([{'id': c['id'], 'titulo': c['titulo'][:120]} for c in falta], espera=None)
+    return {i: dict(f, teto='so_gratis') for i, f in fs.items() if f.get('gens')}
+
+
+def _so_curado_ok(b, cards):
+    """🎸 13/12/26 (leva36): erro no filtro de estilo = só o acervo curado da categoria do bar (o que se prova sem
+    classificar). Nunca a busca inteira sem filtro."""
+    try:
+        pares = pubshow_estilo.pares_do_bar(b) or ()
+        cat = _categorias_curadas([c['id'] for c in cards if c.get('id')])
+        return [c for c in cards if pubshow_estilo.CAT_PAR.get(cat.get(c.get('id'))) in pares]
+    except Exception as e:
+        log.warning('[PUBSHOW] filtro de estilo de reserva falhou (busca vazia): %s', e)
+        return []
+
+
+def _botoes_do_estilo(b):
+    """🎸 13/12/26 (leva36): (nomes, emoji) dos BOTÕES de música que o dono ligou (generos_jukebox), na ordem do painel:
+    "Rock, Heavy Metal e Punk", não "Rock e Blues". O emoji é o do botão (🎶 com 2 ou mais). Salvo de antes do estilos 2:
+    o Punk ia junto do Rock (era 1 botão só). None = nenhum botão de música."""
+    gs = set(pubshow_estilo._generos_salvos(b) or [])
+    acesos = [k for k, e in ESTILOS_BAR.items() if k not in _ESTILO_SEMPRE and e['temas'] and gs & set(e['temas'])]
+    if 'rock' in acesos and 'punk' in acesos and _legado(b):
+        acesos.remove('punk')
+    if not acesos:
+        return None
+    return (pubshow_estilo._junta([ESTILOS_BAR[k]['nome'] for k in acesos]),
+            ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
+
+
+def _veredito_pedido(b, youtube_id, titulo):
+    """🎸 13/12/26 (leva36): o veredito ('ok' | 'so_gratis' | 'fora') do vídeo de um pedido (grátis, ⚡, 🚀, ⏩ e a música
+    do momento): o MESMO da busca, sem IA, com o título e o canal do servidor (acervo vivo ou acervo). Vídeo que o
+    servidor nunca viu: o título do celular, e aí nunca 'ok' (não paga). None = bar sem filtro. 1 conta por pedido."""
+    pares = pubshow_estilo.pares_do_bar(b)
+    if not pares:
+        return None
+    try:
+        from flask import g as _g, has_request_context as _hrc
+        memo = _g.setdefault('_veredito_pedido', {}) if _hrc() else None
+    except Exception:
+        memo = None
+    k = (pubshow_estilo._campo(b, 'id'), youtube_id, titulo or '', pares)
+    if memo is not None and k in memo:
+        return memo[k]
+    if pubshow_estilo.CAT_PAR.get(_categorias_curadas([youtube_id]).get(youtube_id)) in pares:
+        v = 'ok'
+    else:
+        it = _cards_do_servidor([youtube_id]).get(youtube_id)
+        celular = it is None
+        it = it or {'id': youtube_id, 'titulo': (titulo or '')[:120]}
+        f = pubshow_estilo.classificar_ficha([it], espera=None).get(youtube_id)
+        if celular:
+            f = dict(f or {}, teto='so_gratis')
+        elif titulo:   # 14/12/26 (revisão 1a): a 2ª opinião do celular só PIORA o veredito do servidor (vira um fato)
+            f2 = _fichas_pelo_titulo([{'id': youtube_id, 'titulo': titulo}], {youtube_id: f}).get(youtube_id)
+            f = dict(f or {}, fatos=tuple((f or {}).get('fatos') or ()) + (f2,)) if f2 else f
+        v = pubshow_estilo.veredito(f, pares)
+    if memo is not None:
+        memo[k] = v
+    return v
+
+
+def _fora_do_estilo(b, youtube_id, titulo):
+    """'' se a música pode tocar no estilo do bar; senão a mensagem pro cliente ("Aqui só toca Rock!"). Vale pro grátis
+    e pro pago; recusa só o veredito 'fora'. Erro nosso LIBERA o grátis (o pago tem a trava dele, _pago_sem_certeza)."""
+    if not pubshow_estilo.pares_do_bar(b):
+        return ''
+    try:
+        v = _veredito_pedido(b, youtube_id, titulo)
+    except Exception as e:      # nunca barra o pedido grátis por erro nosso
+        log.warning('[PUBSHOW] estilo do pedido falhou (o grátis passou): %s', e)
+        return ''
+    if v != 'fora':
+        return ''
+    return pubshow_estilo.msg_fora(b, pubshow_estilo.estilos_do_bar(b), _botoes_do_estilo(b))
+
+
+# 🎸 13/12/26 (leva36): furar a fila (⚡ 🚀 ⏩ e a música do momento) só com artista CONFIRMADO do estilo do bar
+MSG_SO_GRATIS = 'Essa não dá pra furar a fila aqui. Pede no Grátis.'
+MSG_GRATIS_ESPERA_SO_GRATIS = 'Essa só entra grátis. Pede ela quando a tua grátis liberar.'   # 14/12/26: é o relógio
+MSG_MOMENTO_SO_GRATIS = 'Essa não dá pra ir num momento aqui. Escolhe outra. 🎵'
+TIPOS_MUSICA_PAGA = ('flash', 'vip', 'pular_espera')
+
+
+def _pago_sem_certeza(b, youtube_id, titulo):
+    """🎸 13/12/26 (leva36): '' se a música pode ir no PAGO (veredito 'ok': artista confirmado do estilo do bar); senão a
+    mensagem, ANTES de gerar o PIX. Erro nosso FECHA (nunca "na dúvida, paga"). Bar sem estilo: sempre ''."""
+    if not pubshow_estilo.pares_do_bar(b):
+        return ''
+    try:
+        v = _veredito_pedido(b, youtube_id, titulo)
+    except Exception as e:
+        log.warning('[PUBSHOW] estilo do pedido pago falhou (recusado antes do PIX): %s', e)
+        return MSG_SO_GRATIS
+    return '' if v in (None, 'ok') else MSG_SO_GRATIS
+
+
+def _categoria_de_entrada(conn, bid, youtube_id, titulo):
+    """🎸 13/12/26 (leva36): a categoria do acervo em que um pedido que TOCOU entra, regra única pra todo bar
+    (pubshow_estilo.categoria_de_entrada): o par do artista confirmado (base, manual ou IA alta), com o título e o canal
+    do servidor; o 1º gênero aceso no bar, senão o 1º do artista; sem artista confirmado = 'sem_estilo' (fora dos canais,
+    da rotação e da lista do bar). Sem IA. Erro = 'sem_estilo' (nunca entra na rotação por engano)."""
+    try:
+        b = conn.execute('SELECT * FROM pubshow_businesses WHERE id=?', (bid,)).fetchone()
+        it = _cards_do_servidor([youtube_id]).get(youtube_id)
+        if not it:
+            return pubshow_estilo.SEM_ESTILO   # o servidor nunca viu o vídeo: o título é do celular (não prova nada)
+        f = pubshow_estilo.classificar_ficha([it], espera=None).get(youtube_id)
+        return pubshow_estilo.categoria_de_entrada(f, pubshow_estilo.pares_do_bar(b))
+    except Exception as e:
+        log.warning('[PUBSHOW] categoria do pedido que tocou falhou (sem_estilo): %s', e)
+        return pubshow_estilo.SEM_ESTILO
 
 def _bar_por_token(token):
     token = (token or '').strip()
@@ -8499,11 +8695,11 @@ def _busca_filtrar(b, cards, ests_bar, nt, top=YT_TOP, **estilo_kw):
     if ests_bar and cards:
         try:
             cards = _so_do_estilo(b, ests_bar, cards, **estilo_kw)[:top]   # item 9: o "só da casa" manda espera=None
-        except Exception as e:   # erro nosso no filtro: mostra a busca como sempre (nunca 500)
-            log.warning('[PUBSHOW] filtro de estilo falhou (busca sem filtro): %s', e)
-            cards = cards[:top]
-        if not cards:
-            return [], {'resultados': [], 'fora_estilo': True, **pubshow_estilo.aviso_fora(ests_bar)}
+        except Exception as e:   # erro nosso no filtro (nunca 500): 13/12/26 (leva36) só o acervo curado do estilo
+            log.warning('[PUBSHOW] filtro de estilo falhou (só o acervo curado do estilo): %s', e)
+            cards = _so_curado_ok(b, cards)[:top]
+        if not cards:   # 13/12/26 (leva36): "Aqui só toca X!" com os nomes dos BOTÕES que o dono ligou
+            return [], {'resultados': [], 'fora_estilo': True, **pubshow_estilo.aviso_fora(ests_bar, _botoes_do_estilo(b))}
     if nt and cards:   # 🚫 o que o bar não quer some da busca (título, canal e o nome que a busca achou)
         cards = [c for c in cards
                  if not _nao_toca(nt, c.get('titulo_original') or c.get('titulo'), c.get('titulo'), c.get('canal'))][:top]
@@ -8657,6 +8853,151 @@ def _karaoke_v2b_antes():
     """🎤 09/11/26 (V2b): roda a migração 1 vez (depois é um dicionário em memória). Nunca responde nada."""
     try:
         _karaoke_v2b_migrar()
+    except Exception:
+        pass
+
+
+# ── 🎸 13/12/26 (leva36): 'acervo_pais_v1', o acervo da TV arrumado por GÊNERO x PAÍS ─────────────────────────────────
+# Rock, Heavy Metal e Punk passaram a ser só de fora: Legião, Titãs, Skank e Sepultura iam pro canal Rock; o pagode e o
+# sertanejo que clientes pediram em bar de rock entraram na categoria 'rock' ('pedido_publico') e tocavam sozinhos na TV
+# do Garage. 1 vez por banco, no 1º request depois da subida (como a V2b do karaokê): toda linha ATIVA de categoria do CAT_PAR
+# ('variado' fica intocada; só conta quanto daria cada par, insumo da fatia 2) com veredito 'fora' no par da própria
+# categoria vai pro par do artista confirmado (Legião rock → rock_br) ou, sem artista confirmado, pra 'sem_estilo'. O
+# 'ok' e o 'so_gratis' ficam (a rotação não envolve dinheiro). Sem IA (BASE + correção manual). Rollback = 1 UPDATE com
+# o JSON guardado em pubshow_meta ('acervo_pais_v1_rollback'):
+#   UPDATE pubshow_videos SET categoria=(SELECT value FROM json_each(:j) WHERE key=youtube_id)
+#    WHERE youtube_id IN (SELECT key FROM json_each(:j))
+_ACERVO_PAIS_CHAVE = 'acervo_pais_v1'
+_ACERVO_PAIS_FEITO = {}   # {caminho do banco: True}: depois da 1ª vez, o before_request não abre o banco
+
+
+def _acervo_pais_plano(linhas, busca, banco=True):
+    """O que a 'acervo_pais_v1' faria (sem gravar; a migração em seco do JSON da TV usa a mesma função).
+    linhas = [(youtube_id, titulo, artista, categoria, subcategoria)]; busca = {youtube_id: (titulo, canal, oficial,
+    topic)} do acervo vivo (o pedido_publico guarda só o título). Devolve ({youtube_id: (categoria velha, nova)},
+    Counter do que os 'variado' dariam)."""
+    from collections import Counter
+    itens, cat_de = [], {}
+    for yid, tit, art, cat, sub in linhas:
+        if cat != 'variado' and cat not in pubshow_estilo.CAT_PAR:
+            continue
+        if (sub or '') == 'pedido_publico':
+            bv = busca.get(yid)
+            if bv:
+                t, c, of, tp = bv
+                it = {'id': yid, 'titulo': _yt_titulo_limpo(t or '', (c or '') if (of or tp) else '', {}),
+                      'titulo_original': (t or '')[:100], 'canal': (c or '')[:40], 'oficial': bool(of), 'topic': bool(tp)}
+            else:
+                it = {'id': yid, 'titulo': tit or '', 'titulo_original': (tit or '')[:100], 'canal': ''}
+        else:
+            it = {'id': yid, 'titulo': tit or '', 'titulo_original': (tit or '')[:100], 'canal': (art or '')[:40],
+                  'artista': art or '', 'acervo': True}
+        itens.append(it)
+        cat_de[yid] = cat
+    fichas = pubshow_estilo.classificar_ficha(itens, espera=None, banco=banco)
+    mud, var = {}, Counter()
+    for yid, cat in cat_de.items():
+        f = fichas.get(yid)
+        if cat == 'variado':
+            var[pubshow_estilo.categoria_de_entrada(f)] += 1
+            continue
+        if pubshow_estilo.veredito(f, frozenset([pubshow_estilo.CAT_PAR[cat]])) != 'fora':
+            continue
+        nova = pubshow_estilo.categoria_de_entrada(f)
+        if nova != cat:
+            mud[yid] = (cat, nova)
+    return mud, var
+
+
+def _acervo_pais_migrar():
+    """A 'acervo_pais_v1' (comentário acima). Devolve {youtube_id: (velha, nova)} do que mudou ({} se nada ou já
+    feito). Nunca levanta: erro fica no log e o request segue (tenta de novo no próximo processo)."""
+    import json as _json
+    from collections import Counter
+    try:
+        import pubshow_db as _psdb
+        chave_db = str(getattr(_psdb, 'DB_PATH', '') or '')
+    except Exception:
+        chave_db = ''
+    if (_v := _ACERVO_PAIS_FEITO.get(chave_db)) is True or (_v and _time.time() < _v):   # erro: tenta de novo em 10 min
+        return {}
+    conn = None
+    try:
+        conn = get_pubshow_db()
+        conn.execute('CREATE TABLE IF NOT EXISTS pubshow_meta (chave TEXT PRIMARY KEY, valor TEXT)')
+        conn.commit()
+        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_ACERVO_PAIS_CHAVE,)).fetchone():
+            _ACERVO_PAIS_FEITO[chave_db] = True
+            return {}
+        if len(pubshow_estilo.BASE) < 3000:
+            # 14/12/26 (revisão 1a): pubshow_artistas.jsonl fora do deploy = BASE vazia: a migração mandaria o curado
+            # inteiro pra 'sem_estilo' e gravaria a marca. Não roda e não marca: o próximo boot com a base tenta
+            _ACERVO_PAIS_FEITO[chave_db] = True
+            log.error('[PUBSHOW] acervo por país (acervo_pais_v1) NÃO rodou: a base de artistas tem só %d chave(s)',
+                      len(pubshow_estilo.BASE))
+            return {}
+        # só o que está ATIVO (o que toca) e o que a quarentena vai religar (14/12/26, revisão 1a: senão volta na
+        # categoria velha); o desligado de vez (os shows de SHOWS_FORA, o que o admin tirou) fica como está
+        linhas = [tuple(r) for r in conn.execute(
+            'SELECT youtube_id, titulo, artista, categoria, subcategoria FROM pubshow_videos WHERE ativo=1 OR youtube_id '
+            'IN (SELECT youtube_id FROM pubshow_video_quarentena WHERE religar=1)').fetchall()]
+        pp = [r[0] for r in linhas if (r[4] or '') == 'pedido_publico']
+        busca = {}
+        try:
+            for i in range(0, len(pp), 400):
+                parte = pp[i:i + 400]
+                busca.update({r[0]: (r[1], r[2], r[3], r[4]) for r in conn.execute(
+                    f"""SELECT youtube_id, titulo, canal, oficial, topic FROM pubshow_busca_videos
+                        WHERE youtube_id IN ({','.join('?' * len(parte))})""", tuple(parte)).fetchall()})
+        except sqlite3.OperationalError:
+            pass                         # banco sem o acervo vivo: o pedido_publico vale pelo título
+        conn.close()
+        conn = None
+        mud, var = _acervo_pais_plano(linhas, busca)
+        conn = get_pubshow_db()
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_ACERVO_PAIS_CHAVE,)).fetchone():
+            conn.rollback()              # outro processo fez enquanto este classificava
+            _ACERVO_PAIS_FEITO[chave_db] = True
+            return {}
+        for yid, (velha, nova) in mud.items():
+            conn.execute('UPDATE pubshow_videos SET categoria=? WHERE youtube_id=? AND categoria=?', (nova, yid, velha))
+        conn.execute('INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, ?)',
+                     (_ACERVO_PAIS_CHAVE + '_rollback', _json.dumps({y: v for y, (v, _n) in mud.items()})))
+        conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, datetime('now') || ' movidos=' || ?)",
+                     (_ACERVO_PAIS_CHAVE, str(len(mud))))
+        conn.commit()
+        _ACERVO_PAIS_FEITO[chave_db] = True
+        canais = {r[0]: r[1] for r in conn.execute(
+            'SELECT categoria, COUNT(*) FROM pubshow_videos WHERE ativo=1 GROUP BY categoria').fetchall()}
+        conn.close()
+        conn = None
+        if mud:
+            _bump_videos_version()       # as TVs abertas trocam a lista em memória
+        log.info('[PUBSHOW] acervo por país (acervo_pais_v1): %d clipe(s) mudaram de categoria; saíram %s; entraram %s; '
+                 'clipes por canal agora %s; os %d "variado" dariam %s; rollback em pubshow_meta %s_rollback',
+                 len(mud), dict(Counter(v for v, _n in mud.values())), dict(Counter(n for _v, n in mud.values())),
+                 {k: canais.get(k, 0) for k in pubshow_estilo.CAT_PAR}, sum(var.values()), dict(var), _ACERVO_PAIS_CHAVE)
+        return mud
+    except Exception as ex:
+        try:
+            if conn is not None:
+                conn.rollback()
+        except Exception:
+            pass
+        _ACERVO_PAIS_FEITO[chave_db] = _time.time() + 600   # 14/12/26 (revisão 1a): sem marca gravada, tenta de novo em 10 min
+        log.error('[PUBSHOW] acervo por país (acervo_pais_v1) falhou: %s', ex, exc_info=True)
+        return {}
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@pubshow_bp.before_request
+def _acervo_pais_antes():
+    """🎸 13/12/26 (leva36): roda a 'acervo_pais_v1' 1 vez (depois é um dicionário em memória). Nunca responde nada."""
+    try:
+        _acervo_pais_migrar()
     except Exception:
         pass
 
@@ -10031,7 +10372,8 @@ def api_mais_pedidas(token):
         try:
             out = _so_do_estilo(b, _ests_bar, out, espera=None)   # só o que já se sabe (título vem do celular)
         except Exception as e:
-            log.warning('[PUBSHOW] estilo das mais pedidas falhou: %s', e)
+            log.warning('[PUBSHOW] estilo das mais pedidas falhou (só o curado): %s', e)
+            out = _so_curado_ok(b, out)   # 14/12/26 (revisão 1a): erro fecha, igual à busca
         out = out[:6]
     if _nt:
         out = [o for o in out if not _nao_toca(_nt, o['titulo'])][:6]
@@ -12534,6 +12876,7 @@ def painel_desbloquear_video():
         conn = get_pubshow_db()
         conn.execute('UPDATE pubshow_businesses SET videos_bloqueados=? WHERE id=?',
                      (_json.dumps([y for y in lista if y != yid]), b['id']))
+        _bump_lista_bar(conn, b['id'])   # 🚫 13/12/26 (leva36, 1b): a TV volta a ter o vídeo sem recarregar a página
         conn.commit(); conn.close()
     if _xhr():
         return jsonify({'ok': True, 'youtube_id': yid})

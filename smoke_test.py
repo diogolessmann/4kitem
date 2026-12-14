@@ -133,6 +133,19 @@ for url in admin:
 if erros_admin == 0:
     ok(f'{len(admin)} rotas de admin renderizaram logado')
 
+# ── 5. PubShow: a base de artistas do filtro de estilo carregou ───────────────
+# 14/12/26 (leva36, revisão 1a): pubshow_artistas.jsonl é arquivo NOVO (o `git add -p` não pega); sem ele a base fica
+# vazia e o filtro de estilo do PubShow só deixa grátis
+print('\n[5] Base de artistas do PubShow...')
+try:
+    import pubshow_estilo as _pe
+    if len(_pe.BASE) > 3000:
+        ok(f'pubshow_artistas.jsonl carregou ({len(_pe.BASE)} chaves)')
+    else:
+        fail(f'pubshow_artistas.jsonl não carregou: a base tem {len(_pe.BASE)} chave(s)')
+except Exception as e:
+    fail(f'pubshow_estilo não importa: {e}')
+
 # ── Resultado ─────────────────────────────────────────────────────────────────
 print('\n' + '─' * 50)
 if failures:
