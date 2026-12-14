@@ -107,6 +107,9 @@ CANAIS = {
     'funk':           {'nome': 'Funk',              'emoji': '🔊',  'cor': '#db2777', 'cat': 'funk',      'grupo': 'musica'},
     'rap':            {'nome': 'Rap',               'emoji': '🎙️',  'cor': '#4f46e5', 'cat': 'rap',       'grupo': 'musica'},
     'eletronica':     {'nome': 'Eletrônica',        'emoji': '🎧',  'cor': '#06b6d4', 'cat': 'eletronica', 'grupo': 'musica'},
+    # 14/12/26 (leva36, fatia 3): pop e rap DO BRASIL com categoria própria (pares (pop, br) e (rap, br), como o rock_br)
+    'pop_br':         {'nome': 'Pop Nacional',      'emoji': '💿',  'cor': '#9333ea', 'cat': 'pop_br',    'grupo': 'musica'},
+    'rap_br':         {'nome': 'Rap Nacional',      'emoji': '🗣️',  'cor': '#3730a3', 'cat': 'rap_br',    'grupo': 'musica'},
     # ── ENTRETENIMENTO ───────────────────────────────────────────────────────
     'batidas':        {'nome': 'Batidas / Crashes', 'emoji': '💥',  'cor': '#b45309', 'cat': 'batidas',   'grupo': 'viral'},
     'standup':        {'nome': 'Stand-up Comedy',   'emoji': '🎭',  'cor': '#7c3aed', 'cat': 'standup',   'grupo': 'entretenimento'},
@@ -154,6 +157,11 @@ ESTILOS_BAR = {
     'mpb':        {'nome': 'MPB',           'emoji': '🎼', 'canal': 'mpb',        'temas': ['mpb'],        'grupo': 'brasil'},   # enquete do Garage, 22/10/26
     'forro':      {'nome': 'Forró',         'emoji': '💃', 'canal': 'forro',      'temas': ['forro'],      'grupo': 'brasil'},
     'funk':       {'nome': 'Funk',          'emoji': '🔊', 'canal': 'funk',       'temas': ['funk'],       'grupo': 'brasil'},
+    # 14/12/26 (leva36, fatia 3): 💿 Pop Nacional e 🗣️ Rap Nacional = os pares (pop, br) e (rap, br), no padrão do 📻 Rock
+    # Nacional (nome, 1 canal = 1 tema; emoji único e que o Windows 10 desenha). Aparecem com 15+ clipes na categoria, como
+    # todos; o 🎉 Do Brasil já abrange os dois (PACOTE_CATS vem do CAT_PAR)
+    'pop_br':     {'nome': 'Pop Nacional',  'emoji': '💿', 'canal': 'pop_br',     'temas': ['pop_br'],     'grupo': 'brasil'},
+    'rap_br':     {'nome': 'Rap Nacional',  'emoji': '🗣️', 'canal': 'rap_br',     'temas': ['rap_br'],     'grupo': 'brasil'},
     # ── Mundo ──
     'pop':        {'nome': 'Pop',           'emoji': '🎤', 'canal': 'pop',        'temas': ['pop'],        'grupo': 'mundo'},
     'country':    {'nome': 'Country',       'emoji': '🐎', 'canal': 'country',    'temas': ['country'],    'grupo': 'mundo'},
@@ -8993,6 +9001,9 @@ _ACERVO_VARIADO_CHAVE = 'acervo_variado_v1'
 # não é tocado. Rollback = o mesmo UPDATE, com o JSON de 'acervo_cru_v1_rollback'. No Garage (14/12): 256 pedidos → metal,
 # 17 → punk, que o 🎶 Variado legado continua tocando (_LEGADO_PEDIDOS em _videos_do_canal).
 _ACERVO_CRU_CHAVE = 'acervo_cru_v1'
+# 14/12/26 (leva36, fatia 3): 'acervo_variado_v2' = a passada da fatia 2 de novo, porque pop e rap do Brasil ganharam categoria
+# (pop_br, rap_br): o 'variado' que sobrou com artista da base desses pares vai pra categoria dele (no Garage: 13 + 4).
+_ACERVO_VARIADO2_CHAVE = 'acervo_variado_v2'
 _CRU_MOVE = frozenset(pubshow_estilo.CRU_CAT.values()) | {'blues'}   # pra onde a 'acervo_cru_v1' pode mover
 _ACERVO_PAIS_FEITO = {}   # {(caminho do banco, chave): True}: depois da 1ª vez, o before_request não abre o banco
 
@@ -9155,6 +9166,10 @@ def _acervo_pais_antes():
         pass
     try:
         _acervo_pais_migrar(_ACERVO_CRU_CHAVE, cru=True)
+    except Exception:
+        pass
+    try:
+        _acervo_pais_migrar(_ACERVO_VARIADO2_CHAVE, variado=True)   # fatia 3: pop_br e rap_br que ficaram em 'variado'
     except Exception:
         pass
 

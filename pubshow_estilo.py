@@ -55,10 +55,12 @@ CAT_PAR = {'rock': ('rock', 'fora'), 'metal': ('rock', 'fora'), 'punk': ('rock',
            'blues': ('blues', 'fora'), 'pop': ('pop', 'fora'), 'country': ('country', 'fora'),
            'reggae': ('reggae', 'fora'), 'rap': ('rap', 'fora'), 'eletronica': ('eletronica', 'fora'),
            'sertanejo': ('sertanejo', 'br'), 'show_sertanejo': ('sertanejo', 'br'), 'pagode': ('pagode', 'br'),
-           'show_pagode': ('pagode', 'br'), 'mpb': ('mpb', 'br'), 'forro': ('forro', 'br'), 'funk': ('funk', 'br')}
-# par → categoria em que o pedido que TOCOU entra no acervo. Par sem categoria (pop, rap, reggae, eletrônica e 'outros'
-# do Brasil) → 'sem_estilo' (fica fora dos canais, da rotação e da lista do bar até a fatia 2, Variado Brasil)
-PAR_CAT = {('rock', 'fora'): 'rock', ('rock', 'br'): 'rock_br',
+           'show_pagode': ('pagode', 'br'), 'mpb': ('mpb', 'br'), 'forro': ('forro', 'br'), 'funk': ('funk', 'br'),
+           # 14/12/26 (fatia 3): pop e rap DO BRASIL com categoria própria, como o rock_br (antes caíam em 'sem_estilo')
+           'pop_br': ('pop', 'br'), 'rap_br': ('rap', 'br')}
+# par → categoria em que o pedido que TOCOU entra no acervo. Par sem categoria (reggae, eletrônica, blues e 'outros' do
+# Brasil) → 'sem_estilo' (fica fora dos canais e da rotação; o 🎉 Do Brasil deixa pedir, o cliente só não vê na lista do bar)
+PAR_CAT = {('rock', 'fora'): 'rock', ('rock', 'br'): 'rock_br', ('pop', 'br'): 'pop_br', ('rap', 'br'): 'rap_br',
            **{(g, 'fora'): g for g in ('blues', 'pop', 'country', 'reggae', 'rap', 'eletronica')},
            **{(g, 'br'): g for g in ('sertanejo', 'pagode', 'mpb', 'forro', 'funk')}}
 SEM_ESTILO = 'sem_estilo'
@@ -873,11 +875,20 @@ def categoria_de_entrada(f, pares=None):
     o 1º do artista que tem categoria. Fora disso 'sem_estilo' (nada mais entra em 'variado' nem cai em 'rock')."""
     if not f or f.get('certeza') != 'alta' or (f.get('teto') or 'ok') != 'ok' or not f.get('pais'):
         return SEM_ESTILO
+    if _funk_no_acervo(f):
+        return 'funk'
     pcs = [(g, f['pais']) for g in f.get('gens') or () if (g, f['pais']) in PAR_CAT]
     for x in pcs:
         if pares and x in pares:
             return _cat_crua(f, x)
     return _cat_crua(f, pcs[0]) if pcs else SEM_ESTILO
+
+
+def _funk_no_acervo(f):
+    """14/12/26 (fatia 3): o veto do funk vale pro ACERVO: artista do Brasil com funk entre os gêneros (Anitta: pop, funk) ou
+    com convidado de funk ("Gusttavo Lima ft. MC Kevinho") entra em 'funk' (só o 🔊 toca), nunca em 'pop_br' ou 'sertanejo',
+    senão o rodízio do 🎉 Do Brasil tocava funk sem o botão."""
+    return f.get('pais') == 'br' and ('funk' in (f.get('gens') or ()) or 'funk' in (f.get('gens_creditos') or ()))
 
 
 def _cat_crua(f, par):
