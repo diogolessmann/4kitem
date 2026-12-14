@@ -3866,7 +3866,7 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
             fam = {}
             for v in videos:
                 _c = v.get('categoria')
-                _ped = legado and _c in _LEGADO_PEDIDOS and v.get('subcategoria') == 'pedido_publico'   # (fatia 3) o pedido roda com o Rock
+                _ped = legado and _c in _LEGADO_PEDIDOS and _c not in cat and v.get('subcategoria') == 'pedido_publico'   # (fatia 3) o pedido de categoria fora da mistura roda com o Rock; com o 🎷/🤘 na mistura fica no grupo dele
                 fam.setdefault(('rock' if _ped else None) or grupo_de.get(_c) or (legado and _GRUPO_LEGADO.get(_c))
                                or _BOTAO_DA_CAT.get(_c) or pubshow_estilo.CANAL_ESTILO.get(_c, _c), []).append(v)
             grupos = list(fam.items())

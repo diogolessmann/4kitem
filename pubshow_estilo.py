@@ -760,10 +760,14 @@ def _ficha_artista(it, banco):
             # 14/12/26 (fatia 3, verificação): o lado esquerdo também é artista conhecido e OUTRO ("Xamã · Flow", "Jão · Sim":
             # título do YouTube na ordem Artista · Música, canal de terceiro), ou a pista do título contraria o nome da direita
             # ("MC Fulano · Flow") = o nome ambíguo da direita é só palpite com teto (nunca paga; 'duvida' segura a IA que repetir o nome)
-            fl = _linha(it['titulo'].rsplit(' · ', 1)[0], banco, True, canal)
-            pg, pp = pista(it.get('titulo_original') or it.get('titulo') or '', canal)
+            esq = it['titulo'].rsplit(' · ', 1)[0]
+            fl = _linha(esq, banco, True, canal)
+            # (verificação 3) a pista só do lado ESQUERDO e sem ruído: o "(Ao Vivo)" que o card do servidor põe e o acento do nome
+            # do artista ("Maná", "Rosé") não são pista contra o artista da direita ("Love Of My Life (Ao Vivo) · Queen" paga)
+            pg, pp = pista(_RUIDO_TITULO.sub(' ', esq), canal)
             if ((fl and chave(fl['artista']) and chave(fl['artista']) != chave(f['artista']))
-                    or (pp and pp != f['pais']) or (pg and pg not in f['gens'] and (pg in GEN_SO_BR or pg == 'outros'))):
+                    or (pp and pp != f['pais'])
+                    or (pg and f['pais'] != 'br' and pg not in f['gens'] and (pg in GEN_SO_BR or pg == 'outros'))):
                 f = dict(f, certeza='baixa', teto='so_gratis', duvida=True)
             return f
     f = _recorte(it.get('titulo_original') or it.get('titulo') or '', banco, canal)
@@ -1163,7 +1167,7 @@ def _juntar(fa, fia, pista_):
         pg, pp = pista_
         if f.get('certeza') == 'alta' and f.get('fonte') == 'ia' and ((pp and pp != f['pais']) or (pg and pg not in f['gens'])):
             f['certeza'] = 'baixa'
-        if fa and fa.get('duvida') and chave(fa.get('artista')) and chave(fa.get('artista')) == chave(f.get('artista')):
+        if fa and fa.get('duvida') and chave(fa.get('artista')) and chave(fa.get('artista')) in (chave(f.get('artista')), chave(_credito_1(f.get('artista')))):
             f['teto'] = 'so_gratis'        # (verificação 2) a IA repetiu o nome que o título pôs em dúvida ("Xamã · Flow" → FLOW)
         if f.get('certeza') == 'alta' or not fa:
             return _com_pista(f)
