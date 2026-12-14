@@ -72,7 +72,7 @@
 {"artista": "Banda Uó", "chave": "banda uo", "aliases": ["Banda Uo"], "generos": ["brega", "pop"], "pais": "br", "confianca": "media", "obs": "tecnobrega"}
 {"artista": "Bartô Galeno", "chave": "barto galeno", "aliases": ["Barto Galeno"], "generos": ["brega"], "pais": "br", "confianca": "alta"}
 {"artista": "Carlos Alexandre", "chave": "carlos alexandre", "aliases": [], "generos": ["brega"], "pais": "br", "confianca": "media", "obs": "nome ambiguo: nome de pessoa comum"}
-{"artista": "Companhia do Calypso", "chave": "companhia do calypso", "aliases": ["Cia do Calypso"], "generos": ["brega"], "pais": "br", "confianca": "alta"}
+{"artista": "Companhia do Calypso", "chave": "companhia do calypso", "aliases": ["Cia do Calypso", "Mylla Karvalho e Companhia do Calypso", "Mylla Karvalho"], "generos": ["brega"], "pais": "br", "confianca": "alta"}
 {"artista": "Evaldo Braga", "chave": "evaldo braga", "aliases": [], "generos": ["brega"], "pais": "br", "confianca": "alta"}
 {"artista": "Falcão", "chave": "falcao", "aliases": ["Falcao"], "generos": ["brega"], "pais": "br", "confianca": "media", "obs": "nome ambiguo: tambem palavra comum (e Falcão do Rappa)"}
 {"artista": "Fernando Mendes", "chave": "fernando mendes", "aliases": [], "generos": ["brega"], "pais": "br", "confianca": "alta"}
@@ -732,7 +732,7 @@
 {"artista": "Lucas Morato", "chave": "lucas morato", "aliases": [], "generos": ["pagode"], "pais": "br", "confianca": "media"}
 {"artista": "Márcio Victor", "chave": "marcio victor", "aliases": [], "generos": ["pagode", "axe"], "pais": "br", "confianca": "media", "obs": "vocalista do Psirico"}
 {"artista": "Marvvila", "chave": "marvvila", "aliases": ["Marvila"], "generos": ["pagode"], "pais": "br", "confianca": "alta"}
-{"artista": "Menos é Mais", "chave": "menos e mais", "aliases": ["Grupo Menos é Mais", "Grupo Menos e Mais"], "generos": ["pagode"], "pais": "br", "confianca": "media", "obs": "grupo; nome ambiguo: tambem expressao comum"}
+{"artista": "Menos é Mais", "chave": "menos e mais", "aliases": ["Grupo Menos é Mais", "Grupo Menos e Mais", "Churrasquinho do Menos é Mais"], "generos": ["pagode"], "pais": "br", "confianca": "media", "obs": "grupo; nome ambiguo: tambem expressao comum"}
 {"artista": "Molejo", "chave": "molejo", "aliases": ["Grupo Molejo"], "generos": ["pagode"], "pais": "br", "confianca": "media", "obs": "grupo; nome ambiguo: tambem palavra comum"}
 {"artista": "Mosquito", "chave": "mosquito", "aliases": [], "generos": ["pagode", "samba"], "pais": "br", "confianca": "media", "obs": "nome ambiguo"}
 {"artista": "Mumuzinho", "chave": "mumuzinho", "aliases": [], "generos": ["pagode"], "pais": "br", "confianca": "alta"}
@@ -1219,7 +1219,7 @@
 {"artista": "Carmen Costa", "chave": "carmen costa", "aliases": [], "generos": ["samba"], "pais": "br", "confianca": "alta"}
 {"artista": "Carmen Miranda", "chave": "carmen miranda", "aliases": [], "generos": ["samba", "mpb"], "pais": "br", "confianca": "media"}
 {"artista": "Cartola", "chave": "cartola", "aliases": [], "generos": ["samba"], "pais": "br", "confianca": "media", "obs": "nome ambiguo: tambem palavra comum"}
-{"artista": "Casuarina", "chave": "casuarina", "aliases": [], "generos": ["samba"], "pais": "br", "confianca": "media", "obs": "grupo; nome ambiguo: tambem arvore"}
+{"artista": "Casuarina", "chave": "casuarina", "aliases": ["Casuarina Oficial", "casuarinaoficial"], "generos": ["samba"], "pais": "br", "confianca": "media", "obs": "grupo; nome ambiguo: tambem arvore"}
 {"artista": "Ciro Monteiro", "chave": "ciro monteiro", "aliases": ["Cyro Monteiro"], "generos": ["samba"], "pais": "br", "confianca": "alta"}
 {"artista": "Clara Nunes", "chave": "clara nunes", "aliases": [], "generos": ["samba"], "pais": "br", "confianca": "alta"}
 {"artista": "Clementina de Jesus", "chave": "clementina de jesus", "aliases": [], "generos": ["samba"], "pais": "br", "confianca": "alta"}
@@ -1488,7 +1488,7 @@
 {"artista": "Trio Parada Dura", "chave": "trio parada dura", "aliases": ["Trio Parada Dura Oficial"], "generos": ["sertanejo"], "pais": "br", "confianca": "alta", "obs": "trio"}
 {"artista": "Us Agroboy", "chave": "us agroboy", "aliases": ["Os Agroboy", "Agroboy"], "generos": ["sertanejo"], "pais": "br", "confianca": "alta", "obs": "agronejo"}
 {"artista": "Victor Chaves", "chave": "victor chaves", "aliases": [], "generos": ["sertanejo"], "pais": "br", "confianca": "media", "obs": "solo, ex Victor e Leo"}
-{"artista": "Victor e Leo", "chave": "victor e leo", "aliases": ["Victor & Leo"], "generos": ["sertanejo"], "pais": "br", "confianca": "alta", "obs": "dupla"}
+{"artista": "Victor e Leo", "chave": "victor e leo", "aliases": ["Victor & Leo", "Vitor e Leo", "Vitor & Leo"], "generos": ["sertanejo"], "pais": "br", "confianca": "alta", "obs": "dupla"}
 {"artista": "Vieira e Vieirinha", "chave": "vieira e vieirinha", "aliases": ["Vieira & Vieirinha"], "generos": ["sertanejo"], "pais": "br", "confianca": "alta", "obs": "dupla; raiz"}
 {"artista": "Vitor e Luan", "chave": "vitor e luan", "aliases": ["Vitor & Luan"], "generos": ["sertanejo"], "pais": "br", "confianca": "media", "obs": "nao confirmado sem rede: os 2 clipes do seed antigo tem titulo de outro artista (Camarote e do Wesley Safadao); fonte: acervo curado"}
 {"artista": "Yasmin Santos", "chave": "yasmin santos", "aliases": [], "generos": ["sertanejo"], "pais": "br", "confianca": "alta"}
@@ -3233,3 +3233,79 @@
 {"artista": "Dove Cameron", "chave": "dove cameron", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "media"}
 {"artista": "Global Deejays", "chave": "global deejays", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "media"}
 {"artista": "Los Palmeras", "chave": "los palmeras", "aliases": [], "generos": ["latino"], "pais": "fora", "confianca": "media"}
+{"artista": "The White Buffalo", "chave": "the white buffalo", "aliases": [], "generos": ["rock", "country"], "pais": "fora", "confianca": "alta"}
+{"artista": "Radio Company", "chave": "radio company", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Escape the Fate", "chave": "escape the fate", "aliases": [], "generos": ["rock", "metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Suicide Silence", "chave": "suicide silence", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Kittie", "chave": "kittie", "aliases": [], "generos": ["metal", "rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "From First to Last", "chave": "from first to last", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Meg & Dia", "chave": "meg e dia", "aliases": ["Meg and Dia"], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Mrs. Green Apple", "chave": "mrs green apple", "aliases": ["Mrs Green Apple"], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Wind Rose", "chave": "wind rose", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Imminence", "chave": "imminence", "aliases": [], "generos": ["metal", "rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Oingo Boingo", "chave": "oingo boingo", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Armored Saint", "chave": "armored saint", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Jorn", "chave": "jorn", "aliases": ["Jorn Lande", "Jørn Lande"], "generos": ["metal", "rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Animal Alpha", "chave": "animal alpha", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "DevilDriver", "chave": "devildriver", "aliases": ["Devil Driver"], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Black Tide", "chave": "black tide", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Triumph", "chave": "triumph", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Mac DeMarco", "chave": "mac demarco", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Lorna Shore", "chave": "lorna shore", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "SiM", "chave": "sim", "aliases": [], "generos": ["metal", "rock"], "pais": "fora", "confianca": "media"}
+{"artista": "Green Jelly", "chave": "green jelly", "aliases": ["Green Jellÿ", "Green Jello"], "generos": ["rock", "metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "The Neighbourhood", "chave": "the neighbourhood", "aliases": ["The Neighborhood"], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Ram Jam", "chave": "ram jam", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Alannah Myles", "chave": "alannah myles", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Johnny Van Zant", "chave": "johnny van zant", "aliases": ["Johnny Van Zandt"], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Stemm", "chave": "stemm", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Moonspell", "chave": "moonspell", "aliases": [], "generos": ["metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Chad Kroeger", "chave": "chad kroeger", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Josey Scott", "chave": "josey scott", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Ronnie Radke", "chave": "ronnie radke", "aliases": [], "generos": ["rock", "metal"], "pais": "fora", "confianca": "alta"}
+{"artista": "Andy Biersack", "chave": "andy biersack", "aliases": ["Andy Black"], "generos": ["rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "FLOW", "chave": "flow", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "media"}
+{"artista": "The New Power Generation", "chave": "the new power generation", "aliases": ["New Power Generation", "NPG"], "generos": ["pop", "rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Ringo Starr", "chave": "ringo starr", "aliases": [], "generos": ["rock", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Live", "chave": "live", "aliases": [], "generos": ["rock"], "pais": "fora", "confianca": "alta", "obs": "nome ambiguo (palavra comum)"}
+{"artista": "Fun Factory", "chave": "fun factory", "aliases": [], "generos": ["eletronica", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Lasgo", "chave": "lasgo", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Crazy Frog", "chave": "crazy frog", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "DJ Dero", "chave": "dj dero", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "VNV Nation", "chave": "vnv nation", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Gino Latino", "chave": "gino latino", "aliases": [], "generos": ["eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Peter Schilling", "chave": "peter schilling", "aliases": [], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Desireless", "chave": "desireless", "aliases": [], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Mareux", "chave": "mareux", "aliases": [], "generos": ["eletronica", "pop"], "pais": "fora", "confianca": "media"}
+{"artista": "t.A.T.u.", "chave": "tatu", "aliases": ["tATu", "t.a.t.u", "Tatu"], "generos": ["pop", "eletronica"], "pais": "fora", "confianca": "alta"}
+{"artista": "Daniel Caesar", "chave": "daniel caesar", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Olivia Dean", "chave": "olivia dean", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Ravyn Lenae", "chave": "ravyn lenae", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Henry Moodie", "chave": "henry moodie", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Blair Davie", "chave": "blair davie", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "media"}
+{"artista": "PinkPantheress", "chave": "pinkpantheress", "aliases": ["Pink Pantheress"], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Keyshia Cole", "chave": "keyshia cole", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Philip Bailey", "chave": "philip bailey", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Libianca", "chave": "libianca", "aliases": [], "generos": ["pop"], "pais": "fora", "confianca": "media"}
+{"artista": "Elijah Woods", "chave": "elijah woods", "aliases": ["elijahwoods"], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "sombr", "chave": "sombr", "aliases": [], "generos": ["pop", "rock"], "pais": "fora", "confianca": "alta"}
+{"artista": "Forrest Frank", "chave": "forrest frank", "aliases": [], "generos": ["pop", "gospel"], "pais": "fora", "confianca": "alta"}
+{"artista": "George Benson", "chave": "george benson", "aliases": [], "generos": ["jazz", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Andru Donalds", "chave": "andru donalds", "aliases": ["Andrus Donalds"], "generos": ["pop", "reggae"], "pais": "fora", "confianca": "alta"}
+{"artista": "DJ Khaled", "chave": "dj khaled", "aliases": [], "generos": ["rap", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "New Kids on the Block", "chave": "new kids on the block", "aliases": ["NKOTB"], "generos": ["pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Jisoo", "chave": "jisoo", "aliases": [], "generos": ["kpop"], "pais": "fora", "confianca": "alta"}
+{"artista": "BABYMONSTER", "chave": "babymonster", "aliases": ["Baby Monster"], "generos": ["kpop"], "pais": "fora", "confianca": "alta"}
+{"artista": "K/DA", "chave": "k da", "aliases": ["KDA"], "generos": ["kpop", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "HUNTR/X", "chave": "huntr x", "aliases": ["HUNTRX", "Huntrix"], "generos": ["kpop", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Saja Boys", "chave": "saja boys", "aliases": [], "generos": ["kpop", "pop"], "pais": "fora", "confianca": "alta"}
+{"artista": "Yailin La Más Viral", "chave": "yailin la mas viral", "aliases": ["Yailin la Mas Viral", "Yailin"], "generos": ["latino"], "pais": "fora", "confianca": "alta"}
+{"artista": "Rossy War", "chave": "rossy war", "aliases": [], "generos": ["latino"], "pais": "fora", "confianca": "alta"}
+{"artista": "Miyagi", "chave": "miyagi", "aliases": ["Miyagi & Andy Panda", "Miyagi & Эндшпиль"], "generos": ["rap"], "pais": "fora", "confianca": "media"}
+{"artista": "Luka", "chave": "luka", "aliases": [], "generos": ["pop", "rock"], "pais": "br", "confianca": "alta"}
+{"artista": "Elias Monkbel", "chave": "elias monkbel", "aliases": [], "generos": ["piseiro", "forro"], "pais": "br", "confianca": "alta"}
+{"artista": "Manim Vaqueiro", "chave": "manim vaqueiro", "aliases": [], "generos": ["forro"], "pais": "br", "confianca": "alta"}
+{"artista": "Evoney Fernandes", "chave": "evoney fernandes", "aliases": [], "generos": ["forro"], "pais": "br", "confianca": "alta"}
+{"artista": "Paulo Diniz", "chave": "paulo diniz", "aliases": [], "generos": ["mpb"], "pais": "br", "confianca": "alta"}
+{"artista": "Pepe Moreno", "chave": "pepe moreno", "aliases": ["Pépe Moreno"], "generos": ["forro"], "pais": "br", "confianca": "alta"}
+{"artista": "Raquel dos Teclados", "chave": "raquel dos teclados", "aliases": [], "generos": ["forro", "brega"], "pais": "br", "confianca": "alta"}
