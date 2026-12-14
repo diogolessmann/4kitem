@@ -187,8 +187,10 @@ ESTILOS_BAR = {
     'variado':    {'nome': 'Variado',       'emoji': '🎶', 'canal': 'variado',    'temas': None,           'grupo': 'variado', 'legado': True},
     'variado_fora': {'nome': 'De fora',   'emoji': '🌎', 'canal': 'variado', 'temas': ['variado_fora'], 'grupo': 'variado',
                      'pacote': True, 'fala': 'música de fora', 'rotulo': 'Música de fora', 'cor': '#0369a1'},
+    # 14/12/26 (fatia 3, verificação): o ", menos funk" sai da fala e vira o sufixo único da frase (sem_funk, _botoes_do_estilo):
+    # "música do Brasil e Rock, menos funk" em vez de "música do Brasil, menos funk e Rock" (lia como "menos Rock")
     'variado_br':   {'nome': 'Do Brasil', 'emoji': '🎉', 'canal': 'variado', 'temas': ['variado_br'],   'grupo': 'variado',
-                     'pacote': True, 'fala': 'música do Brasil, menos funk', 'fala_com_funk': 'música do Brasil',
+                     'pacote': True, 'fala': 'música do Brasil', 'sem_funk': True,
                      'rotulo': 'Música do Brasil', 'rotulo_sem_funk': 'Música do Brasil (sem funk)', 'cor': '#c026d3'},
     # ── Na TV ──
     # 20/10/26 (Diogo: "clicar no mais estilo os burro nao le"): o que importa vira botão grande. Esporte = Sport Mix;
@@ -208,13 +210,20 @@ _BOTAO_DA_CAT = {t: k for k, e in ESTILOS_BAR.items() for t in (e['temas'] or []
 # estilo_v2, que o painel grava no toque) é lido como era. Na mistura, o Punk roda junto com o Rock (o botão Rock era
 # rock + punk) e o country do botão Sertanejo sai (era a família do Sertanejo e não tinha clipe nenhum). Sem isso, no
 # deploy a TV de quem não tocou em nada passava a tocar country americano e o Punk dobrava. O 1º toque grava a marca.
-_GRUPO_LEGADO = {'punk': 'rock', 'country': 'sertanejo'}
+_GRUPO_LEGADO = {'punk': 'rock', 'country': 'sertanejo', 'metal': 'rock'}   # 14/12/26 (fatia 3): o metal PEDIDO roda com o Rock no salvo antigo
 # 14/12/26 (leva36, fatia 3): o 🎶 Variado legado (canal 'variado' sem botão aceso) continua tocando o que o público pediu e
 # tocou nele e que a fatia 3 mandou pra 'metal' (até 14/12 entrava como 'rock', que está na lista do canal): nada some da TV
 # de quem não tocou em nada (no Garage eram 256 pedidos). O metal CURADO (pubshow_clipes_fase2) segue só no 🤘 e no 🌎, como
 # desde 29/10 ("Funk, Rap e Heavy Metal NÃO entram" no Variado). Só pedido_publico, só no legado (com botão aceso, o pedido
-# toca onde a categoria dele toca).
+# toca onde a categoria dele toca). (verificação 14/12) "legado" aqui = o 🎶 Variado sem botão aceso E o salvo de antes do
+# estilos 2 (sem estilo_v2, _legado) que toca 'rock': canal 'rock' ou a mistura antiga ['rock', 'reggae'…]. Quem tocou no 🎸
+# depois de 29/10 escolheu "Rock = só rock" e não ganha o metal pedido.
 _LEGADO_PEDIDOS = ('metal',)
+
+
+def _toca_pedidos_legado(canal_key, cat, temas, legado):
+    return bool(_LEGADO_PEDIDOS) and ((canal_key == 'variado' and not temas)
+                                       or (legado and 'rock' in (cat if isinstance(cat, list) else [cat])))
 
 
 def _legado(b):
@@ -338,7 +347,9 @@ def _rotulo_cliente(k, acesos):
     diz "Música de fora" / "Música do Brasil (sem funk)" (o painel e a TV seguem com o nome curto "De fora" / "Do Brasil")."""
     e = ESTILOS_BAR[k]
     if e.get('rotulo_sem_funk') and 'funk' not in (acesos or ()):   # 🎉 e, desde a fatia 3, 💿 e 🗣️
-        return e['rotulo_sem_funk']
+        # (verificação 14/12) "(sem funk)" 1 vez só: no 1º botão aceso que tem o aviso ("💿 Pop Nacional (sem funk) · 🎉 Música do Brasil")
+        if k == next((x for x in acesos if ESTILOS_BAR.get(x, {}).get('rotulo_sem_funk')), k):
+            return e['rotulo_sem_funk']
     return e.get('rotulo') or e['nome']
 
 
@@ -3834,8 +3845,9 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
         # Multi-categoria (ex: sport_mix) — busca de todas e embaralha
         placeholders = ','.join('?' * len(cat))
         params, extra = list(cat), ''
-        if canal_key == 'variado' and not temas and _LEGADO_PEDIDOS:
-            # 14/12/26 (fatia 3): o legado toca também os PEDIDOS das categorias de _LEGADO_PEDIDOS (ver o comentário dele)
+        if _toca_pedidos_legado(canal_key, cat, temas, legado):
+            # 14/12/26 (fatia 3): o legado toca também os PEDIDOS das categorias de _LEGADO_PEDIDOS (ver o comentário dele);
+            # no rodízio da mistura antiga eles rodam com o Rock (_GRUPO_LEGADO)
             extra = f" OR (categoria IN ({','.join('?' * len(_LEGADO_PEDIDOS))}) AND subcategoria='pedido_publico')"
             params += list(_LEGADO_PEDIDOS)
         videos = conn.execute(
@@ -3878,10 +3890,18 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
     else:
         # Pega um pool dos mais populares e embaralha — a TV nunca começa
         # sempre pelas mesmas músicas (pedido do dono: aleatório dentro do canal).
-        videos = conn.execute(
-            'SELECT * FROM pubshow_videos WHERE categoria=? AND ativo=1 ORDER BY ordem, views_milhoes DESC LIMIT ?',
-            (cat, limit)
-        ).fetchall()
+        if _toca_pedidos_legado(canal_key, cat, temas, legado):
+            # 14/12/26 (fatia 3): canal 'rock' do salvo antigo (sem estilo_v2): os pedidos de metal continuam (eram 'rock')
+            videos = conn.execute(
+                f"SELECT * FROM pubshow_videos WHERE (categoria=? OR (categoria IN ({','.join('?' * len(_LEGADO_PEDIDOS))}) "
+                "AND subcategoria='pedido_publico')) AND ativo=1 ORDER BY ordem, views_milhoes DESC LIMIT ?",
+                (cat, *_LEGADO_PEDIDOS, limit)
+            ).fetchall()
+        else:
+            videos = conn.execute(
+                'SELECT * FROM pubshow_videos WHERE categoria=? AND ativo=1 ORDER BY ordem, views_milhoes DESC LIMIT ?',
+                (cat, limit)
+            ).fetchall()
         videos = [dict(v) for v in videos]
         random.shuffle(videos)
 
@@ -8648,11 +8668,10 @@ def _botoes_do_estilo(b):
     acesos = [k for k in acesos if k not in dentro]
     # (revisão 14/12) o pacote vem primeiro: "qualquer música de fora e Rock Nacional", não "de Rock Nacional e música de fora"
     acesos = [k for k in acesos if ESTILOS_BAR[k].get('pacote')] + [k for k in acesos if not ESTILOS_BAR[k].get('pacote')]
-    nomes = [(ESTILOS_BAR[k].get('fala_com_funk') if k == 'variado_br' and 'funk' in gs else None)
-             or ESTILOS_BAR[k].get('fala') or ESTILOS_BAR[k]['nome'] for k in acesos]
+    nomes = [ESTILOS_BAR[k].get('fala') or ESTILOS_BAR[k]['nome'] for k in acesos]
     txt = pubshow_estilo._junta(nomes)
     if 'funk' not in gs and any(ESTILOS_BAR[k].get('sem_funk') for k in acesos):
-        txt += ', menos funk'              # (fatia 3) 💿 / 🗣️ sem o 🔊: o funk do artista pop/rap não toca; avisa 1 vez
+        txt += ', menos funk'              # 🎉 / 💿 / 🗣️ sem o 🔊: o funk não toca; avisa 1 vez, no FIM ("…e Rock, menos funk")
     return (txt, ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
 
 

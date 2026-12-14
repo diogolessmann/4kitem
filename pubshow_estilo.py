@@ -748,6 +748,11 @@ def _ficha_artista(it, banco):
             return f
         f = None if cru else _linha(a, banco, True, canal)   # título que o servidor montou: 'Música · Artista' vale
         if f:
+            # 14/12/26 (fatia 3, verificação): o lado esquerdo também é artista conhecido e OUTRO ("Xamã · Flow", "Jão · Sim":
+            # título do YouTube na ordem Artista · Música, canal de terceiro) = o nome ambíguo da direita é só palpite (nunca paga)
+            fl = _linha(it['titulo'].rsplit(' · ', 1)[0], banco, True, canal)
+            if fl and chave(fl['artista']) and chave(fl['artista']) != chave(f['artista']):
+                f = dict(f, certeza='baixa')
             return f
     f = _recorte(it.get('titulo_original') or it.get('titulo') or '', banco, canal)
     if f:
@@ -810,6 +815,9 @@ def pista(titulo, canal=''):
 
 
 # ── O veredito (13/12/26, leva36): 'ok' (pode pagar) | 'so_gratis' (aparece sem furar) | 'fora' (some) ─────────
+_NACIONAL_SO = frozenset({'rock', 'pop', 'rap'})   # os gêneros dos botões "Nacional" (📻, 💿, 🗣️): ver _veredito1
+
+
 def _veto_funk(gens, pais, pares, gens_creditos=()):
     """14/12/26 (leva36, fatia 2; Diogo: "FUNK só vai cair se liberar o funk"): artista do Brasil marcado funk (mesmo que
     também seja pop: Anitta, Ludmilla, Pedro Sampaio) só entra com o par (funk, br) aceso. Sem o 🔊 Funk, o 🎉 Variado
@@ -849,7 +857,7 @@ def _veredito1(f, pares):
             v = 'so_gratis' if (pg, p) in pares else 'fora'
         else:
             p = pp or 'fora'
-            if p == 'br' and {g for g, x in pares if x == 'br'} <= {'rock', 'pop', 'rap'}:
+            if p == 'br' and {g for g, x in pares if x == 'br'} <= _NACIONAL_SO:
                 # brasileiro desconhecido: some do bar cujos estilos do Brasil são só os "Nacional" (📻 Rock, e desde a
                 # fatia 3 💿 Pop e 🗣️ Rap): o desconhecido do Brasil tem mais cara de sertanejo/pagode/funk que de pop
                 return 'fora'
