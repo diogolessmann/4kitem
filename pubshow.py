@@ -210,15 +210,17 @@ _BOTAO_DA_CAT = {t: k for k, e in ESTILOS_BAR.items() for t in (e['temas'] or []
 # estilo_v2, que o painel grava no toque) é lido como era. Na mistura, o Punk roda junto com o Rock (o botão Rock era
 # rock + punk) e o country do botão Sertanejo sai (era a família do Sertanejo e não tinha clipe nenhum). Sem isso, no
 # deploy a TV de quem não tocou em nada passava a tocar country americano e o Punk dobrava. O 1º toque grava a marca.
-_GRUPO_LEGADO = {'punk': 'rock', 'country': 'sertanejo', 'metal': 'rock'}   # 14/12/26 (fatia 3): o metal PEDIDO roda com o Rock no salvo antigo
+_GRUPO_LEGADO = {'punk': 'rock', 'country': 'sertanejo'}
 # 14/12/26 (leva36, fatia 3): o 🎶 Variado legado (canal 'variado' sem botão aceso) continua tocando o que o público pediu e
 # tocou nele e que a fatia 3 mandou pra 'metal' (até 14/12 entrava como 'rock', que está na lista do canal): nada some da TV
 # de quem não tocou em nada (no Garage eram 256 pedidos). O metal CURADO (pubshow_clipes_fase2) segue só no 🤘 e no 🌎, como
 # desde 29/10 ("Funk, Rap e Heavy Metal NÃO entram" no Variado). Só pedido_publico, só no legado (com botão aceso, o pedido
 # toca onde a categoria dele toca). (verificação 14/12) "legado" aqui = o 🎶 Variado sem botão aceso E o salvo de antes do
 # estilos 2 (sem estilo_v2, _legado) que toca 'rock': canal 'rock' ou a mistura antiga ['rock', 'reggae'…]. Quem tocou no 🎸
-# depois de 29/10 escolheu "Rock = só rock" e não ganha o metal pedido.
-_LEGADO_PEDIDOS = ('metal',)
+# depois de 29/10 escolheu "Rock = só rock" e não ganha o metal pedido. (verificação 2) punk e blues também: a acervo_cru_v1 tira
+# de 'rock' os pedidos de punk e de blues puro, que o canal 'rock' legado e a mistura antiga sem 🎷 tocavam. No rodízio da mistura
+# antiga esses PEDIDOS rodam com o Rock (só eles; o metal/punk/blues curado fica no grupo dele).
+_LEGADO_PEDIDOS = ('metal', 'punk', 'blues')
 
 
 def _toca_pedidos_legado(canal_key, cat, temas, legado):
@@ -347,8 +349,10 @@ def _rotulo_cliente(k, acesos):
     diz "Música de fora" / "Música do Brasil (sem funk)" (o painel e a TV seguem com o nome curto "De fora" / "Do Brasil")."""
     e = ESTILOS_BAR[k]
     if e.get('rotulo_sem_funk') and 'funk' not in (acesos or ()):   # 🎉 e, desde a fatia 3, 💿 e 🗣️
-        # (verificação 14/12) "(sem funk)" 1 vez só: no 1º botão aceso que tem o aviso ("💿 Pop Nacional (sem funk) · 🎉 Música do Brasil")
-        if k == next((x for x in acesos if ESTILOS_BAR.get(x, {}).get('rotulo_sem_funk')), k):
+        # (verificação 14/12) "(sem funk)" 1 vez só: no 🎉 quando ele está aceso ("💿 Pop Nacional · 🎉 Música do Brasil (sem funk)"),
+        # senão no 1º botão aceso que tem o aviso ("💿 Pop Nacional (sem funk) · 🗣️ Rap Nacional")
+        alvo = 'variado_br' if 'variado_br' in acesos else next((x for x in acesos if ESTILOS_BAR.get(x, {}).get('rotulo_sem_funk')), k)
+        if k == alvo:
             return e['rotulo_sem_funk']
     return e.get('rotulo') or e['nome']
 
@@ -3862,8 +3866,9 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
             fam = {}
             for v in videos:
                 _c = v.get('categoria')
-                fam.setdefault(grupo_de.get(_c) or (legado and _GRUPO_LEGADO.get(_c)) or _BOTAO_DA_CAT.get(_c)
-                               or pubshow_estilo.CANAL_ESTILO.get(_c, _c), []).append(v)
+                _ped = legado and _c in _LEGADO_PEDIDOS and v.get('subcategoria') == 'pedido_publico'   # (fatia 3) o pedido roda com o Rock
+                fam.setdefault(('rock' if _ped else None) or grupo_de.get(_c) or (legado and _GRUPO_LEGADO.get(_c))
+                               or _BOTAO_DA_CAT.get(_c) or pubshow_estilo.CANAL_ESTILO.get(_c, _c), []).append(v)
             grupos = list(fam.items())
             random.shuffle(grupos)
             if len(grupos) == 1:

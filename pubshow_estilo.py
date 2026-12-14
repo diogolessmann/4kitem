@@ -645,6 +645,15 @@ def _linhas_do_item(it):
     return [x for x in dict.fromkeys(x.strip() for x in out if x and x.strip()) if norm(x) not in _GENERICOS]
 
 
+def _credito_1(x):
+    """14/12/26 (fatia 3, verificação 2): o 1º crédito LIMPO de um texto ('Sim (Ao Vivo)' → 'sim', 'Flow feat. Fulano' → 'flow'),
+    pra medir se o nome é ambíguo mesmo com ruído em volta (o _linha tira o ruído, então o nome ambíguo valia inteiro)."""
+    txt = ' '.join(_RUIDO_TITULO.sub(' ', str(x or '')).split()).strip(' -–—|·~:')
+    p = _SEP_VIRGULA.split(txt)[0] if txt else ''
+    ps = [q.strip() for q in _SEP_CREDITO.split(f' {chave(p)} ') if q.strip()]
+    return ps[0] if ps else ''
+
+
 def _prefixo(titulo):
     """O título sem separador que COMEÇA com o nome de um artista da base ('Bruno e Marrone Bom Perdedor', 'Pearl
     Jam-Last Kiss', 'Janis Joplin "Summertime"'): o nome mais comprido (até 6 palavras, 4+ letras, nunca ambíguo)."""
@@ -732,7 +741,7 @@ def _ficha_artista(it, banco):
     # 14/12/26 (revisão 1a): o ' · ' do card pode vir da busca ('Elton John · Daniel': o canal 'Daniel - Topic' da mesma
     # busca) ou do próprio YouTube na ordem 'Artista · Música' ('U2 · Gloria'): nome AMBÍGUO ali que não é o canal só
     # vale por último; antes, o outro lado com nome não ambíguo e o recorte do título original
-    e = _na_base(a) if a else None
+    e = (_na_base(a) or _na_base(_credito_1(a))) if a else None   # (verificação 2) 'Sim (Ao Vivo)' também é o ambíguo 'sim'
     a_amb = bool(e and e[3]) and not _eh_canal(a, canal)
     for ln in _linhas_do_item(it):
         if a_amb and ln == a:
@@ -749,10 +758,13 @@ def _ficha_artista(it, banco):
         f = None if cru else _linha(a, banco, True, canal)   # título que o servidor montou: 'Música · Artista' vale
         if f:
             # 14/12/26 (fatia 3, verificação): o lado esquerdo também é artista conhecido e OUTRO ("Xamã · Flow", "Jão · Sim":
-            # título do YouTube na ordem Artista · Música, canal de terceiro) = o nome ambíguo da direita é só palpite (nunca paga)
+            # título do YouTube na ordem Artista · Música, canal de terceiro), ou a pista do título contraria o nome da direita
+            # ("MC Fulano · Flow") = o nome ambíguo da direita é só palpite com teto (nunca paga; 'duvida' segura a IA que repetir o nome)
             fl = _linha(it['titulo'].rsplit(' · ', 1)[0], banco, True, canal)
-            if fl and chave(fl['artista']) and chave(fl['artista']) != chave(f['artista']):
-                f = dict(f, certeza='baixa')
+            pg, pp = pista(it.get('titulo_original') or it.get('titulo') or '', canal)
+            if ((fl and chave(fl['artista']) and chave(fl['artista']) != chave(f['artista']))
+                    or (pp and pp != f['pais']) or (pg and pg not in f['gens'] and (pg in GEN_SO_BR or pg == 'outros'))):
+                f = dict(f, certeza='baixa', teto='so_gratis', duvida=True)
             return f
     f = _recorte(it.get('titulo_original') or it.get('titulo') or '', banco, canal)
     if f:
@@ -1151,6 +1163,8 @@ def _juntar(fa, fia, pista_):
         pg, pp = pista_
         if f.get('certeza') == 'alta' and f.get('fonte') == 'ia' and ((pp and pp != f['pais']) or (pg and pg not in f['gens'])):
             f['certeza'] = 'baixa'
+        if fa and fa.get('duvida') and chave(fa.get('artista')) and chave(fa.get('artista')) == chave(f.get('artista')):
+            f['teto'] = 'so_gratis'        # (verificação 2) a IA repetiu o nome que o título pôs em dúvida ("Xamã · Flow" → FLOW)
         if f.get('certeza') == 'alta' or not fa:
             return _com_pista(f)
     if fa:
