@@ -1002,7 +1002,9 @@ async function jaPaguei() {
                        'cantada': 'Cantada', 'salve': 'Salve pro pessoal', 'garcom': 'Ei, garçom!',
                        'donate_bar': 'Donate para o bar'} %}
 <div class="aba on" id="aba-cardapio">
-  {%- if karaoke_card %}
+  {%- if karaoke_volta %}
+  {#- 🎤 14/12/26: karaoke_volta (bar do piloto) em vez de karaoke_card: o cartão some com o interruptor desligado, mas quem já
+      tem PIX aberto continua achando a tela dele por aqui #}
   {#- 🎤 09/11/26 (V2b): quem voltou ao cardápio (pra pedir um Parabéns, um ⚡) acha a vez dele no palco. O pedido vem do
       jk_kara que a tela de cantar grava (vale 12 h); 1 pergunta só, na abertura, e a faixa só aparece se a vez ainda
       está viva (PIX aberto, na fila ou cantando agora) #}

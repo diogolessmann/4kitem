@@ -5474,7 +5474,13 @@ def jukebox(token, pix_id=None):
     _tela_k = (bool((pix_pendente or {}).get('kara_vid')) or (_K.ligado(b) and (
         _kara_pedido or (request.method == 'GET' and pix_id is None and request.args.get('k') == '1'))))
     # o cartão 🎤 do jukebox.html: None = fora do piloto (nada aparece); 'on' = modo ligado E cobrando; 'off' = cinza
-    _kcard = (None if not (_K.permitido(b) and 'modo_karaoke' in b) else ('on' if _kara_bar_rota else 'off'))
+    # 🎤 14/12/26 (Diogo: "o botão do karaokê só aparece se o bar libera no sistema; se não libera, não aparece na tela do
+    # cliente"): o cartão só existe com o interruptor do bar LIGADO (modo_karaoke); ligado sem cobrar (freio, Efí fora, env PIX
+    # vazia) continua cinza. Desligado = nada (antes: cinza em todo bar do piloto). karaoke_volta = a faixa "Tua vez no palco"
+    # continua sendo decidida pelo piloto: quem tem PIX aberto acha a tela dele mesmo se o bar desligou no meio da noite
+    # (revisão 14/12): o freio "🎤 Karaokê aberto hoje" desligado também some com o cartão (é o bar fechando o karaokê)
+    _kvolta = bool(_K.permitido(b) and 'modo_karaoke' in b)
+    _kcard = (None if not (_kvolta and _K.ligado(b) and _K.cobrar_aceso(b)) else ('on' if _kara_bar_rota else 'off'))
     return render_template(_karaoke_tpl(b, _tela_k),
                            b=b, canal=canal,
                            volta_as=volta_as,
@@ -5546,7 +5552,7 @@ def jukebox(token, pix_id=None):
                            karaoke_preco=_K.reais(_karaoke_cent_tela(pix_pendente)),
                            karaoke_txt=_karaoke_txt_tela(_karaoke_cent_tela(pix_pendente)),
                            # 🎤 09/11/26 (V2b): o cartão "🎤 Cante sua música" do jukebox.html ('on' | 'off' | None)
-                           karaoke_card=_kcard, karaoke_preco_txt=_K.PRECO_TXT), status_http
+                           karaoke_card=_kcard, karaoke_volta=_kvolta, karaoke_preco_txt=_K.PRECO_TXT), status_http
 
 
 @pubshow_bp.route('/jukebox/<token>/ja-paguei/<int:pedido_id>', methods=['POST'])
