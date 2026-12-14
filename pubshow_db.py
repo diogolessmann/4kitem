@@ -308,6 +308,10 @@ def init_pubshow_db():
         # 🎵 29/11/26: só as linhas com música escolhida (poucas): o /api/status acha o momento que ganha o ⚡ dele sem ler
         # o histórico do bar (t_momentos m14)
         'CREATE INDEX IF NOT EXISTS idx_pedidos_musica_yt ON pubshow_pedidos(business_id, created_at) WHERE musica_yt IS NOT NULL',
+        # 🚫 13/12/26 (leva36, 1b; Garage: "vou ter que bloquear essa, aí vai atrapalhar, porque a parada para"): conta quantas
+        # vezes a lista DESTE bar mudou ("Não tocar aqui" e "🚫 Tirar e nunca mais tocar"). Vai no videos_version do /api/status:
+        # a TV troca a lista em memória, sem recarregar a página. 0 = nunca mudou (o status fica igual ao de antes)
+        'ALTER TABLE pubshow_businesses ADD COLUMN lista_version INTEGER DEFAULT 0',
     ]:
         try:
             conn.execute(m); conn.commit()

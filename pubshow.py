@@ -6739,7 +6739,7 @@ def api_status(code):
         'musica_pausada': _pausa_resta_s(b) > 0,
         'pausa_resta_s':  _pausa_resta_s(b),
         'tv_volume':      b['tv_volume'] if b['tv_volume'] is not None else 100,
-        'videos_version': _videos_version(),
+        'videos_version': _videos_version_tv(b),   # 🚫 13/12/26 (leva36, 1b): + a lista deste bar
         'tv_version':     _tv_version(b),
         'qr_preco':       _qr_preco_tv(b),   # V-S5-06: preço do QR da TV ao vivo (happy hour)
         # 🎶 22/10/26 (fila no canto da TV, pedido do Garage): as 10 próximas SEM nome de cliente, quantas músicas (teto 30),
@@ -12503,10 +12503,13 @@ def painel_bloquear_video():
     if not re.fullmatch(r'[A-Za-z0-9_-]{6,20}', yid):
         return redirect('/pubshow/painel')
     lista = _videos_bloqueados(b)
-    if yid not in lista:
+    _novo = yid not in lista
+    if _novo:
         lista.append(yid)
     conn = get_pubshow_db()
     conn.execute('UPDATE pubshow_businesses SET videos_bloqueados=? WHERE id=?', (_json.dumps(lista[-300:]), b['id']))
+    if _novo:
+        _bump_lista_bar(conn, b['id'])   # 🚫 13/12/26 (leva36, 1b): a TV larga o vídeo sem recarregar a página
     pid = request.form.get('pedido_id', '')
     if pid.isdigit():
         # só da fila (15/10/26): aguardando_pix dispensado entrava no caixa sem ter sido pago
@@ -12569,7 +12572,8 @@ def painel_volume():
 def painel_nao_tocar():
     """🚫 22/10/26 (Garage): "Não tocar aqui" — os artistas/bandas que o bar não quer (aba 🎵 Estilo). Só JSON
     {"nomes": "Anitta, Pabllo Vittar"}: o app não tem CSRF (SameSite=None) e um form de outro site não manda JSON.
-    Mudou a lista: a TV deste bar recarrega (espera a música pedida acabar) pra largar o que saiu."""
+    Mudou a lista: a TV deste bar troca a lista de clipes em memória (lista_version no videos_version do /api/status),
+    sem recarregar a página. 13/12/26 (leva36, 1b): antes recarregava (_bump_tv_bar) e a TV podia ficar muda."""
     import json as _json
     b = _get_business()
     if not b:
@@ -12583,9 +12587,9 @@ def painel_nao_tocar():
     conn = get_pubshow_db()
     conn.execute('UPDATE pubshow_businesses SET artistas_bloqueados=? WHERE id=?',
                  (_json.dumps(nomes, ensure_ascii=False) if nomes else None, b['id']))
-    conn.commit(); conn.close()
     if nomes != antes:
-        _bump_tv_bar(b['id'])
+        _bump_lista_bar(conn, b['id'])
+    conn.commit(); conn.close()
     return jsonify({'ok': True, 'nomes': nomes})
 
 
@@ -14564,6 +14568,27 @@ def _bump_tv_bar(bid):
         conn.commit(); conn.close()
     except Exception as ex:
         log.error('[PUBSHOW] bump tv_version bar %s: %s', bid, ex)
+
+
+def _bump_lista_bar(conn, bid):
+    """🚫 13/12/26 (leva36, 1b): a lista de UM bar mudou ("Não tocar aqui" ou "🚫 Tirar e nunca mais tocar"). Na transação
+    de quem chama (sem commit). A TV vê pelo videos_version e troca a lista em memória (/api/videos já tira as duas
+    listas), sem recarregar a página: a música que está tocando vai até o fim. Coluna faltando não derruba o ban."""
+    try:
+        conn.execute('UPDATE pubshow_businesses SET lista_version=COALESCE(lista_version,0)+1 WHERE id=?', (bid,))
+    except sqlite3.Error as ex:
+        log.error('[PUBSHOW] bump lista_version bar %s: %s', bid, ex)
+
+
+def _videos_version_tv(b) -> str:
+    """O videos_version do /api/status: acervo global + lista deste bar ("<global>:<n>"). Bar que nunca mexeu na lista
+    (0, NULL ou sem a coluna) = só o global, igual ao de antes (a TV aberta não vê mudança no deploy)."""
+    v = _videos_version()
+    try:
+        n = int((b['lista_version'] if 'lista_version' in b.keys() else 0) or 0)
+    except Exception:
+        n = 0
+    return f'{v}:{n}' if n else v
 
 
 def _tv_version(b) -> str:
