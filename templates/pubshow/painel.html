@@ -654,14 +654,15 @@
     {% if g_nome %}<div class="estilo-grupo">{{ g_nome }}</div>{% endif %}
     <div class="estilos">
       {% for k in _bts %}{% set e = estilos_bar[k] %}
-      <button type="button" class="estilo-btn{% if k in _acesos %} ativo{% endif %}" style="--c:{{ canais_todos.get(e.canal, {}).get('cor', '#f97316') }};--t:{{ canais_todos.get(e.canal, {}).get('txt', '#fff') }}" data-estilo="{{ k }}" data-familia="{{ ((e.temas or []) + [e.canal])|join(' ') }}" aria-pressed="{{ 'true' if k in _acesos else 'false' }}" onclick="escolherEstilo(this)"><span class="ic">{{ e.emoji }}</span>{{ e.nome }}</button>
+      <button type="button" class="estilo-btn{% if k in _acesos %} ativo{% endif %}" style="--c:{{ e.cor or canais_todos.get(e.canal, {}).get('cor', '#f97316') }};--t:{{ e.txt or canais_todos.get(e.canal, {}).get('txt', '#fff') }}" data-estilo="{{ k }}" data-familia="{{ ((e.temas or []) + [e.canal])|join(' ') }}" aria-pressed="{{ 'true' if k in _acesos else 'false' }}" onclick="escolherEstilo(this)"><span class="ic">{{ e.emoji }}</span>{{ e.nome }}</button>
       {% endfor %}
     </div>
     {% endif %}
     {% endfor %}
     {#- 29/10/26 (consertador, crítico leigo 1): tocar no ÚNICO aceso não apaga nada; esta dica aparece 3 s embaixo do
         grupo tocado (o JS põe ela lá) #}
-    <div id="estilo-dica" class="estilo-dica" role="status" hidden>Pra trocar, toca em outro estilo. Pra tocar de tudo, toca em 🎶 Variado.</div>
+    {#- 14/12/26 (fatia 2): saiu o "toca em 🎶 Variado" (o Variado de tudo virou legado; a mistura é acender mais de um) #}
+    <div id="estilo-dica" class="estilo-dica" role="status" hidden>Pra trocar, toca em outro estilo. Pra misturar, acende mais de um.</div>
     {% if _est.nota %}
     {#- 24/10/26 (print do Diogo: "os 4 estilos" em cima de "busca só Rock e Sertanejo"): os NOMES dos botões de música
         cujos temas estão no salvo, os mesmos do Pedir do YouTube; Esporte e Comédia não entram na busca.

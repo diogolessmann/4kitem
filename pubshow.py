@@ -160,15 +160,34 @@ ESTILOS_BAR = {
     'reggae':     {'nome': 'Reggae',        'emoji': '🌴', 'canal': 'reggae',     'temas': ['reggae'],     'grupo': 'mundo'},   # pedido do Garage, 20/10/26
     'rap':        {'nome': 'Rap',           'emoji': '🎙️', 'canal': 'rap',        'temas': ['rap'],        'grupo': 'mundo'},
     'eletronica': {'nome': 'Eletrônica',    'emoji': '🎧', 'canal': 'eletronica', 'temas': ['eletronica'], 'grupo': 'mundo'},
+    # ── Variado ──
+    # 14/12/26 (leva36, fatia 2): o 🎶 Variado (= sem filtro nenhum) é LEGADO: só aparece no painel do bar que já está salvo nele
+    # (legado=True: nunca entra nos visíveis). No lugar dele, 2 botões-PACOTE (pubshow_estilo.PACOTE_PARES/PACOTE_CATS): o tema
+    # 'variado_fora'/'variado_br' entra em temas_habilitados e generos_jukebox como qualquer tema. pacote=True: acende só pelos
+    # temas, nunca pelo canal (o canal 'variado' sem temas é o legado). fala = como o cliente lê no aviso "Aqui só toca…".
+    # Grupo "Variado" próprio (crítica de telas, 14/12: "Na TV" é Esporte e Comédia, que só mexem no telão; o pacote mexe na
+    # busca e no PIX). Nome curto no botão ("Internacional" não cabe nas 3 colunas de 390 px): o título do grupo já diz Variado.
+    # A ordem do dicionário é a ordem do painel (grupo a grupo): o Variado vem antes de "Na TV".
+    # (revisão de telas, 14/12): "Mundo"/"Brasil" colidiam com os títulos dos grupos Mundo e Brasil da mesma tela → "De fora" /
+    # "Do Brasil". rotulo = a faixa e o selo do CELULAR do cliente ("Aqui toca: 🌎 Música de fora"); rotulo_sem_funk = o 🎉 com o
+    # 🔊 Funk apagado (a faixa já avisa o que a recusa vai dizer).
+    'variado':    {'nome': 'Variado',       'emoji': '🎶', 'canal': 'variado',    'temas': None,           'grupo': 'variado', 'legado': True},
+    'variado_fora': {'nome': 'De fora',   'emoji': '🌎', 'canal': 'variado', 'temas': ['variado_fora'], 'grupo': 'variado',
+                     'pacote': True, 'fala': 'música de fora', 'rotulo': 'Música de fora', 'cor': '#0369a1'},
+    'variado_br':   {'nome': 'Do Brasil', 'emoji': '🎉', 'canal': 'variado', 'temas': ['variado_br'],   'grupo': 'variado',
+                     'pacote': True, 'fala': 'música do Brasil, menos funk', 'fala_com_funk': 'música do Brasil',
+                     'rotulo': 'Música do Brasil', 'rotulo_sem_funk': 'Música do Brasil (sem funk)', 'cor': '#c026d3'},
     # ── Na TV ──
     # 20/10/26 (Diogo: "clicar no mais estilo os burro nao le"): o que importa vira botão grande. Esporte = Sport Mix;
     # Comédia = batidas + stand-up. Os temas deles entram só na mistura da TV: o cliente continua pedindo música
     # (o filtro do celular e do YouTube usa só os temas de música, _so_musica).
     'esporte':    {'nome': 'Esporte',       'emoji': '⚽', 'canal': 'sport_mix',  'temas': list(CANAIS['sport_mix']['cat']), 'grupo': 'tv'},
     'comedia':    {'nome': 'Comédia',       'emoji': '😂', 'canal': 'comedia',    'temas': ['batidas', 'standup'], 'grupo': 'tv'},
-    'variado':    {'nome': 'Variado',       'emoji': '🎶', 'canal': 'variado',    'temas': None,           'grupo': 'tv'},
 }
-GRUPOS_ESTILO = (('rock', 'Rock e pesado'), ('brasil', 'Brasil'), ('mundo', 'Mundo'), ('tv', 'Na TV'))
+for _e in ESTILOS_BAR.values():
+    if _e.get('cor'):
+        _e['txt'] = _txt_sobre(_e['cor'])   # 14/12/26: botão com cor própria (os outros usam a do canal)
+GRUPOS_ESTILO = (('rock', 'Rock e pesado'), ('brasil', 'Brasil'), ('mundo', 'Mundo'), ('variado', 'Variado'), ('tv', 'Na TV'))
 # categoria → botão (Rock, Esporte…): o rodízio da mistura vai de botão em botão, não de categoria em categoria
 # (senão Rock + Esporte = 1 rock a cada 11 esportes)
 _BOTAO_DA_CAT = {t: k for k, e in ESTILOS_BAR.items() for t in (e['temas'] or [])}
@@ -192,19 +211,37 @@ def _sem_country_legado(lista, b):
 
 
 def _so_musica(temas):
-    """Só os temas que são estilo de MÚSICA (o filtro do celular e do YouTube); Esporte e Comédia ficam só na TV."""
-    return [t for t in (temas or []) if t in pubshow_estilo.CANAL_ESTILO] or None
+    """Só os temas que são estilo de MÚSICA (o filtro do celular e do YouTube); Esporte e Comédia ficam só na TV.
+    14/12/26 (fatia 2): o pacote (🌎 / 🎉) é música."""
+    return [t for t in (temas or []) if t in pubshow_estilo.CANAL_ESTILO or t in pubshow_estilo.PACOTE_PARES] or None
 
 
-# 29/10/26 (estilos 2): botão de música só aparece no painel com acervo (Country vazio nunca mais vira botão). Esporte,
-# Comédia e Variado sempre (não são estilo de música; o banco de teste nem tem comédia). Aceso aparece sempre.
+def _cats_dos_temas(temas):
+    """14/12/26 (leva36, fatia 2): a lista de temas salva (temas_habilitados / generos_jukebox) vira a lista de CATEGORIAS do
+    acervo: o pacote ('variado_fora' / 'variado_br') abre nas categorias dele (pubshow_estilo.PACOTE_CATS); o resto fica como
+    está. Ordem preservada, sem repetir. TODO SQL `categoria IN (...)` que lê a lista do bar passa por aqui (senão a lista do bar
+    e a busca local de quem acendeu um pacote ficam vazias). None/[] → None."""
+    if not temas:
+        return None
+    out = []
+    for t in temas:
+        for c in (pubshow_estilo.PACOTE_CATS.get(t) or [t]):
+            if c not in out:
+                out.append(c)
+    return out or None
+
+
+# 29/10/26 (estilos 2): botão de música só aparece no painel com acervo (Country vazio nunca mais vira botão). Esporte e
+# Comédia sempre (não são estilo de música; o banco de teste nem tem comédia). Aceso aparece sempre.
+# 14/12/26 (fatia 2): o 🎶 Variado saiu do "sempre": só aceso (legado). Os pacotes contam o acervo das categorias deles.
 _ESTILO_MIN_CLIPES = 15
-_ESTILO_SEMPRE = ('esporte', 'comedia', 'variado')
+_ESTILO_SEMPRE = ('esporte', 'comedia')
 
 
 def _estilos_com_acervo():
-    """Os botões que aparecem no painel: os de música com >= 15 clipes ativos no canal + Esporte, Comédia e Variado.
-    1 consulta só (contagem por categoria). Falhou = todos (botão nunca some por erro de banco)."""
+    """Os botões que aparecem no painel: os de música com >= 15 clipes ativos no canal (o pacote conta as categorias dele) +
+    Esporte e Comédia; o 🎶 Variado legado nunca (só aceso). 1 consulta só (contagem por categoria). Falhou = todos menos o
+    legado (botão nunca some por erro de banco)."""
     try:
         conn = get_pubshow_db()
         try:
@@ -214,10 +251,12 @@ def _estilos_com_acervo():
             conn.close()
     except Exception as e:
         log.warning('[PUBSHOW] contagem do acervo por estilo falhou: %s', e)
-        return set(ESTILOS_BAR)
+        return {k for k, e in ESTILOS_BAR.items() if not e.get('legado')}   # 14/12/26: nem no erro o 🎶 Variado volta
     out = set(_ESTILO_SEMPRE)
     for k, e in ESTILOS_BAR.items():
-        cat = CANAIS.get(e['canal'], {}).get('cat', e['canal'])
+        if e.get('legado'):
+            continue                     # 14/12/26: o 🎶 Variado só aparece aceso
+        cat = _cats_dos_temas(e['temas']) if e.get('pacote') else CANAIS.get(e['canal'], {}).get('cat', e['canal'])
         if sum(n.get(c, 0) for c in (cat if isinstance(cat, (list, tuple)) else [cat])) >= _ESTILO_MIN_CLIPES:
             out.add(k)
     return out
@@ -235,7 +274,8 @@ def _estilo_estado(b):
     ck = pubshow_estilo._campo(b, 'canal_atual') or 'rock'
     ck = ck if ck in CANAIS else 'rock'          # VDC-06: vazio ou inexistente = Rock, o fallback da TV
     tm = set(_temas_do_bar(b) or [])
-    familia = [k for k, e in ESTILOS_BAR.items() if ck == e['canal'] or (e['temas'] and ck in e['temas'])]
+    # 14/12/26 (fatia 2): o pacote (🌎/🎉) nunca acende pelo canal: canal 'variado' sem temas = o 🎶 Variado legado
+    familia = [k for k, e in ESTILOS_BAR.items() if not e.get('pacote') and (ck == e['canal'] or (e['temas'] and ck in e['temas']))]
     do_canal = familia[0] if familia else ''
     por_temas = [k for k, e in ESTILOS_BAR.items() if tm and e['temas'] and set(e['temas']) <= tm]
     cobre = {t for k in por_temas for t in ESTILOS_BAR[k]['temas']}
@@ -268,10 +308,19 @@ def _aqui_toca(b):
             return []
     except Exception:
         return []
-    return [{'k': k, 'emoji': ESTILOS_BAR[k]['emoji'], 'nome': ESTILOS_BAR[k]['nome'],
-             'cor': CANAIS.get(ESTILOS_BAR[k]['canal'], {}).get('cor', '#f97316'),
-             'txt': CANAIS.get(ESTILOS_BAR[k]['canal'], {}).get('txt', '#fff')}
+    return [{'k': k, 'emoji': ESTILOS_BAR[k]['emoji'], 'nome': _rotulo_cliente(k, est['acesos']),
+             'cor': ESTILOS_BAR[k].get('cor') or CANAIS.get(ESTILOS_BAR[k]['canal'], {}).get('cor', '#f97316'),
+             'txt': ESTILOS_BAR[k].get('txt') or CANAIS.get(ESTILOS_BAR[k]['canal'], {}).get('txt', '#fff')}
             for k in est['acesos'] if k not in _ESTILO_SEMPRE and ESTILOS_BAR[k]['temas']]
+
+
+def _rotulo_cliente(k, acesos):
+    """14/12/26 (fatia 2, revisão de telas): o nome do botão como o CLIENTE lê na faixa "Aqui toca" e no selo do topo: o pacote
+    diz "Música de fora" / "Música do Brasil (sem funk)" (o painel e a TV seguem com o nome curto "De fora" / "Do Brasil")."""
+    e = ESTILOS_BAR[k]
+    if k == 'variado_br' and 'funk' not in (acesos or ()):
+        return e.get('rotulo_sem_funk') or e.get('rotulo') or e['nome']
+    return e.get('rotulo') or e['nome']
 
 
 # 20/10/26 (Diogo: "vídeos legais de esporte... mas pôr música sobre eles"): ⚽ Esporte + um estilo de MÚSICA acesos →
@@ -3721,9 +3770,9 @@ def _selo_estilos(b):
     try:
         if _temas_do_bar(b):
             _est = _estilo_estado(b)
-            _ac = [ESTILOS_BAR[k] for k in _est['acesos'] if ESTILOS_BAR[k]['temas']]
-            if _ac and not _est['nota']:
-                return ' · '.join(f"{e['emoji']} {e['nome']}" for e in _ac)
+            _ac = [k for k in _est['acesos'] if ESTILOS_BAR[k]['temas']]
+            if _ac and not _est['nota']:   # 14/12/26 (fatia 2): o pacote com o rótulo do cliente ("🌎 Música de fora")
+                return ' · '.join(f"{ESTILOS_BAR[k]['emoji']} {_rotulo_cliente(k, _est['acesos'])}" for k in _ac)
     except Exception:
         pass
     try:
@@ -3748,7 +3797,16 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
     legado = o salvo é de antes do estilos 2 (_legado): no rodízio o Punk roda junto com o Rock, como antes."""
     import random
     cat = CANAIS.get(canal_key, {}).get('cat', canal_key)
+    grupo_de = {}   # 14/12/26 (fatia 2): categoria → grupo do rodízio quando há pacote aceso (o pacote inteiro é UM grupo)
     if canal_key == 'variado' and temas and isinstance(cat, list):
+        # 14/12/26 (fatia 2): o pacote (🌎 Mundo / 🎉 Brasil) abre nas categorias dele e roda como UM grupo, embaralhado por
+        # dentro (sozinho é a mistura natural, não 1 reggae a cada 9) e com PESO = quantas categorias dele têm clipe (🌎 + 📻 Rock
+        # Nacional = ~9 de fora pra 1 nacional, como a clientela pede; não metade da noite). Botão simples cuja categoria já está
+        # no pacote (🌎 + 🎸 Rock) fica dentro do pacote: acender os dois não muda a TV (o rock já está lá), só a busca.
+        for t in temas:
+            for c in pubshow_estilo.PACOTE_CATS.get(t) or ():
+                grupo_de.setdefault(c, t)
+        temas = _cats_dos_temas(temas)
         # 20/10/26: + Esporte e Comédia na mistura (as categorias deles não estão na lista do Variado)
         cat = [c for c in cat if c in temas] + [c for c in temas if c not in cat and c in _BOTAO_DA_CAT] or cat
     conn = get_pubshow_db()
@@ -3768,12 +3826,30 @@ def _videos_do_canal(canal_key, limit=500, bloqueados=None, temas=None, legado=F
             fam = {}
             for v in videos:
                 _c = v.get('categoria')
-                fam.setdefault((legado and _GRUPO_LEGADO.get(_c)) or _BOTAO_DA_CAT.get(_c)
+                fam.setdefault(grupo_de.get(_c) or (legado and _GRUPO_LEGADO.get(_c)) or _BOTAO_DA_CAT.get(_c)
                                or pubshow_estilo.CANAL_ESTILO.get(_c, _c), []).append(v)
-            grupos = list(fam.values())
+            grupos = list(fam.items())
             random.shuffle(grupos)
-            n = max((len(g) for g in grupos), default=0)
-            videos = [g[i % len(g)] for i in range(n) for g in grupos]
+            if len(grupos) == 1:
+                videos = grupos[0][1]    # 14/12/26 (fatia 2): 1 grupo só (🌎 sozinho, ou 🌎 + 🎸 Rock) = a mistura embaralhada, sem repetir
+            else:
+                # 14/12/26 (fatia 2): peso do grupo = 1 (botão simples, como antes) ou o nº de categorias com clipe (pacote).
+                # Como antes, o grupo pequeno se repete até o maior acabar (n rodadas)
+                peso = {k: (len({x.get('categoria') for x in g}) if k in pubshow_estilo.PACOTE_CATS else 1) for k, g in grupos}
+                # (revisão 14/12) ⚽ Esporte e 😂 Comédia não são música: pesam a média dos grupos de música (Rock + Comédia segue
+                # 1 pra 1; 🌎 + Comédia = metade, não 1 comédia a cada 10)
+                _mus = [p for k, p in peso.items() if k not in _ESTILO_SEMPRE]
+                for k in peso:
+                    if k in _ESTILO_SEMPRE and _mus:
+                        peso[k] = max(1, round(sum(_mus) / len(_mus)))
+                n = max((-(-len(g) // peso[k]) for k, g in grupos), default=0)
+                pos = {k: 0 for k, _g in grupos}
+                videos = []
+                for _i in range(n):
+                    for k, g in grupos:
+                        for _j in range(peso[k]):
+                            videos.append(g[pos[k] % len(g)])
+                            pos[k] += 1
         videos = videos[:limit]
     else:
         # Pega um pool dos mais populares e embaralha — a TV nunca começa
@@ -4511,6 +4587,12 @@ def tv(code):
                      if ESTILOS_BAR[k]['canal'] in canais_plano}
         if len(_ac_tv) >= 2 and 'variado' in canais_plano:
             canais_tv['variado'] = dict(CANAIS['variado'], nome='Mistura')
+            if canal_key == 'variado':
+                canal = canais_tv['variado']
+        elif len(_ac_tv) == 1 and ESTILOS_BAR[_ac_tv[0]].get('pacote') and 'variado' in canais_plano:
+            # 14/12/26 (fatia 2): 1 pacote aceso = o menu e o selo dizem o botão ("🌎 De fora"), não "Variado"
+            _pe = ESTILOS_BAR[_ac_tv[0]]
+            canais_tv['variado'] = dict(CANAIS['variado'], nome=_pe['nome'], emoji=_pe['emoji'])
             if canal_key == 'variado':
                 canal = canais_tv['variado']
         canais_estilo = list(canais_tv)
@@ -5440,6 +5522,7 @@ def jukebox(token, pix_id=None):
     try:
         import json as _jsn
         _gj = _sem_country_legado(_jsn.loads(b.get('generos_jukebox') or 'null'), b)   # 29/10/26: o Sertanejo antigo
+        _gj = _cats_dos_temas(_gj)   # 14/12/26 (fatia 2): o pacote conta as categorias dele
     except Exception:
         _gj = None
     _curta = f'AND COALESCE(duracao_seg, 0) <= {int(YT_DUR_MAX_SEG)}'   # 17/10/26: show longo não conta (não dá pra pedir)
@@ -7379,6 +7462,7 @@ def api_buscar_biblioteca():
         if brow and brow['generos_jukebox']:
             try:
                 generos_permitidos = _sem_country_legado(_json.loads(brow['generos_jukebox']), brow)
+                generos_permitidos = _cats_dos_temas(generos_permitidos)   # 14/12/26 (fatia 2): 🌎/🎉 → as categorias
             except Exception:
                 generos_permitidos = None
     banidos = set()
@@ -7445,10 +7529,15 @@ def api_buscar_biblioteca():
     # 16/10/26 (crítico C1): num moto pub de Rock a lista começava com Despacito e Gangnam Style — a lista
     # inicial começa pelo tema que está no ar no bar (o resto segue por popularidade)…
     if lista_full and bar_token:
-        _cb = conn.execute('SELECT canal_atual FROM pubshow_businesses WHERE jukebox_token=? OR code=? LIMIT 1',
+        _cb = conn.execute('SELECT canal_atual, temas_habilitados FROM pubshow_businesses WHERE jukebox_token=? OR code=? LIMIT 1',
                            (bar_token, bar_token)).fetchone()
         _cat = (CANAIS.get((_cb['canal_atual'] if _cb else '') or '') or {}).get('cat')
         _cats = set(_cat) if isinstance(_cat, (list, tuple)) else ({_cat} if _cat else set())
+        # 14/12/26 (fatia 2): com estilos acesos (pacote ou mistura), a lista começa pelas categorias DELES, não pelas do
+        # Variado legado (no 🎉 Brasil o sertanejo vinha depois do MPB e do forró)
+        _tm = _cats_dos_temas(_temas_do_bar(_cb)) if _cb else None
+        if _tm:
+            _cats = set(_tm)
         if _cats:
             rows.sort(key=lambda r: 0 if r['categoria'] in _cats else 1)   # sort estável: mantém a popularidade
     # …e a mesma música (título + artista) aparece 1 vez só ("Happy · Pharrell Williams" saía 2x)
@@ -8297,6 +8386,7 @@ def _acervo_bate(b, q):
     try:
         gen = _json.loads(b.get('generos_jukebox') or 'null')
         gen = _sem_country_legado([g for g in gen if isinstance(g, str)], b) if isinstance(gen, list) else None
+        gen = _cats_dos_temas(gen)   # 14/12/26 (fatia 2): 🌎/🎉 → as categorias do pacote
     except Exception:
         gen = None
     sql = ("SELECT youtube_id, titulo, artista, duracao_seg, views_milhoes FROM pubshow_videos "
@@ -8519,8 +8609,15 @@ def _botoes_do_estilo(b):
         acesos.remove('punk')
     if not acesos:
         return None
-    return (pubshow_estilo._junta([ESTILOS_BAR[k]['nome'] for k in acesos]),
-            ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
+    # 14/12/26 (fatia 2): o pacote fala como o cliente entende ("música de fora", "música do Brasil, menos funk"), não o nome
+    # do botão. 🎉 Brasil + 🔊 Funk acesos = "música do Brasil" (o funk entrou; o botão Funk some da frase pra não se repetir)
+    if 'variado_br' in acesos and 'funk' in acesos:
+        acesos = [k for k in acesos if k != 'funk']
+    # (revisão 14/12) o pacote vem primeiro: "qualquer música de fora e Rock Nacional", não "de Rock Nacional e música de fora"
+    acesos = [k for k in acesos if ESTILOS_BAR[k].get('pacote')] + [k for k in acesos if not ESTILOS_BAR[k].get('pacote')]
+    nomes = [(ESTILOS_BAR[k].get('fala_com_funk') if k == 'variado_br' and 'funk' in gs else None)
+             or ESTILOS_BAR[k].get('fala') or ESTILOS_BAR[k]['nome'] for k in acesos]
+    return (pubshow_estilo._junta(nomes), ESTILOS_BAR[acesos[0]]['emoji'] if len(acesos) == 1 else '🎶')
 
 
 def _veredito_pedido(b, youtube_id, titulo):
@@ -8874,17 +8971,26 @@ def _karaoke_v2b_antes():
 #   UPDATE pubshow_videos SET categoria=(SELECT value FROM json_each(:j) WHERE key=youtube_id)
 #    WHERE youtube_id IN (SELECT key FROM json_each(:j))
 _ACERVO_PAIS_CHAVE = 'acervo_pais_v1'
-_ACERVO_PAIS_FEITO = {}   # {caminho do banco: True}: depois da 1ª vez, o before_request não abre o banco
+# 14/12/26 (leva36, fatia 2): 'acervo_variado_v1', a 2ª passada, só sobre a categoria 'variado' (o que os bares no Variado
+# pediram e tocou, país desconhecido): cada clipe com ARTISTA confirmado vai pra categoria do par dele (Iron Maiden → rock,
+# Legião → rock_br, Gusttavo → sertanejo); sem artista confirmado FICA em 'variado' (continua na rotação do Variado legado e
+# nunca entra em canal filtrado). Rollback = o mesmo UPDATE, com o JSON de 'acervo_variado_v1_rollback'.
+_ACERVO_VARIADO_CHAVE = 'acervo_variado_v1'
+_ACERVO_PAIS_FEITO = {}   # {(caminho do banco, chave): True}: depois da 1ª vez, o before_request não abre o banco
 
 
-def _acervo_pais_plano(linhas, busca, banco=True):
+def _acervo_pais_plano(linhas, busca, banco=True, variado=False):
     """O que a 'acervo_pais_v1' faria (sem gravar; a migração em seco do JSON da TV usa a mesma função).
     linhas = [(youtube_id, titulo, artista, categoria, subcategoria)]; busca = {youtube_id: (titulo, canal, oficial,
     topic)} do acervo vivo (o pedido_publico guarda só o título). Devolve ({youtube_id: (categoria velha, nova)},
-    Counter do que os 'variado' dariam)."""
+    Counter do que os 'variado' dariam).
+    variado=True (14/12/26, fatia 2, 'acervo_variado_v1'): só as linhas 'variado'; move as de artista confirmado pra
+    categoria do par (categoria_de_entrada); 'sem_estilo' = fica em 'variado' (não entra em mud)."""
     from collections import Counter
     itens, cat_de = [], {}
     for yid, tit, art, cat, sub in linhas:
+        if variado and cat != 'variado':
+            continue
         if cat != 'variado' and cat not in pubshow_estilo.CAT_PAR:
             continue
         if (sub or '') == 'pedido_publico':
@@ -8905,7 +9011,12 @@ def _acervo_pais_plano(linhas, busca, banco=True):
     for yid, cat in cat_de.items():
         f = fichas.get(yid)
         if cat == 'variado':
-            var[pubshow_estilo.categoria_de_entrada(f)] += 1
+            nova = pubshow_estilo.categoria_de_entrada(f)
+            var[nova] += 1
+            # (revisão 14/12) só a base revisada e a correção manual movem o 'variado'; a IA (certeza alta com país) não,
+            # porque o ensaio em seco só mediu a base
+            if variado and nova != pubshow_estilo.SEM_ESTILO and (f or {}).get('fonte') in ('base', 'manual'):
+                mud[yid] = (cat, nova)
             continue
         if pubshow_estilo.veredito(f, frozenset([pubshow_estilo.CAT_PAR[cat]])) != 'fora':
             continue
@@ -8915,16 +9026,17 @@ def _acervo_pais_plano(linhas, busca, banco=True):
     return mud, var
 
 
-def _acervo_pais_migrar():
-    """A 'acervo_pais_v1' (comentário acima). Devolve {youtube_id: (velha, nova)} do que mudou ({} se nada ou já
-    feito). Nunca levanta: erro fica no log e o request segue (tenta de novo no próximo processo)."""
+def _acervo_pais_migrar(chave=_ACERVO_PAIS_CHAVE, variado=False):
+    """A 'acervo_pais_v1' (comentário acima) e, com chave=_ACERVO_VARIADO_CHAVE e variado=True, a 'acervo_variado_v1'
+    (14/12/26, fatia 2). Devolve {youtube_id: (velha, nova)} do que mudou ({} se nada ou já feito). Nunca levanta: erro
+    fica no log e o request segue (tenta de novo no próximo processo)."""
     import json as _json
     from collections import Counter
     try:
         import pubshow_db as _psdb
-        chave_db = str(getattr(_psdb, 'DB_PATH', '') or '')
+        chave_db = (str(getattr(_psdb, 'DB_PATH', '') or ''), chave)
     except Exception:
-        chave_db = ''
+        chave_db = ('', chave)
     if (_v := _ACERVO_PAIS_FEITO.get(chave_db)) is True or (_v and _time.time() < _v):   # erro: tenta de novo em 10 min
         return {}
     conn = None
@@ -8932,21 +9044,22 @@ def _acervo_pais_migrar():
         conn = get_pubshow_db()
         conn.execute('CREATE TABLE IF NOT EXISTS pubshow_meta (chave TEXT PRIMARY KEY, valor TEXT)')
         conn.commit()
-        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_ACERVO_PAIS_CHAVE,)).fetchone():
+        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (chave,)).fetchone():
             _ACERVO_PAIS_FEITO[chave_db] = True
             return {}
         if len(pubshow_estilo.BASE) < 3000:
             # 14/12/26 (revisão 1a): pubshow_artistas.jsonl fora do deploy = BASE vazia: a migração mandaria o curado
             # inteiro pra 'sem_estilo' e gravaria a marca. Não roda e não marca: o próximo boot com a base tenta
             _ACERVO_PAIS_FEITO[chave_db] = True
-            log.error('[PUBSHOW] acervo por país (acervo_pais_v1) NÃO rodou: a base de artistas tem só %d chave(s)',
-                      len(pubshow_estilo.BASE))
+            log.error('[PUBSHOW] acervo por país (%s) NÃO rodou: a base de artistas tem só %d chave(s)',
+                      chave, len(pubshow_estilo.BASE))
             return {}
         # só o que está ATIVO (o que toca) e o que a quarentena vai religar (14/12/26, revisão 1a: senão volta na
         # categoria velha); o desligado de vez (os shows de SHOWS_FORA, o que o admin tirou) fica como está
         linhas = [tuple(r) for r in conn.execute(
-            'SELECT youtube_id, titulo, artista, categoria, subcategoria FROM pubshow_videos WHERE ativo=1 OR youtube_id '
-            'IN (SELECT youtube_id FROM pubshow_video_quarentena WHERE religar=1)').fetchall()]
+            'SELECT youtube_id, titulo, artista, categoria, subcategoria FROM pubshow_videos WHERE (ativo=1 OR youtube_id '
+            'IN (SELECT youtube_id FROM pubshow_video_quarentena WHERE religar=1))'
+            + (" AND categoria='variado'" if variado else '')).fetchall()]
         pp = [r[0] for r in linhas if (r[4] or '') == 'pedido_publico']
         busca = {}
         try:
@@ -8959,19 +9072,19 @@ def _acervo_pais_migrar():
             pass                         # banco sem o acervo vivo: o pedido_publico vale pelo título
         conn.close()
         conn = None
-        mud, var = _acervo_pais_plano(linhas, busca)
+        mud, var = _acervo_pais_plano(linhas, busca, variado=True) if variado else _acervo_pais_plano(linhas, busca)
         conn = get_pubshow_db()
         conn.execute('BEGIN IMMEDIATE')
-        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_ACERVO_PAIS_CHAVE,)).fetchone():
+        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (chave,)).fetchone():
             conn.rollback()              # outro processo fez enquanto este classificava
             _ACERVO_PAIS_FEITO[chave_db] = True
             return {}
         for yid, (velha, nova) in mud.items():
             conn.execute('UPDATE pubshow_videos SET categoria=? WHERE youtube_id=? AND categoria=?', (nova, yid, velha))
         conn.execute('INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, ?)',
-                     (_ACERVO_PAIS_CHAVE + '_rollback', _json.dumps({y: v for y, (v, _n) in mud.items()})))
+                     (chave + '_rollback', _json.dumps({y: v for y, (v, _n) in mud.items()})))
         conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, datetime('now') || ' movidos=' || ?)",
-                     (_ACERVO_PAIS_CHAVE, str(len(mud))))
+                     (chave, str(len(mud))))
         conn.commit()
         _ACERVO_PAIS_FEITO[chave_db] = True
         canais = {r[0]: r[1] for r in conn.execute(
@@ -8980,10 +9093,10 @@ def _acervo_pais_migrar():
         conn = None
         if mud:
             _bump_videos_version()       # as TVs abertas trocam a lista em memória
-        log.info('[PUBSHOW] acervo por país (acervo_pais_v1): %d clipe(s) mudaram de categoria; saíram %s; entraram %s; '
+        log.info('[PUBSHOW] acervo por país (%s): %d clipe(s) mudaram de categoria; saíram %s; entraram %s; '
                  'clipes por canal agora %s; os %d "variado" dariam %s; rollback em pubshow_meta %s_rollback',
-                 len(mud), dict(Counter(v for v, _n in mud.values())), dict(Counter(n for _v, n in mud.values())),
-                 {k: canais.get(k, 0) for k in pubshow_estilo.CAT_PAR}, sum(var.values()), dict(var), _ACERVO_PAIS_CHAVE)
+                 chave, len(mud), dict(Counter(v for v, _n in mud.values())), dict(Counter(n for _v, n in mud.values())),
+                 {k: canais.get(k, 0) for k in pubshow_estilo.CAT_PAR}, sum(var.values()), dict(var), chave)
         return mud
     except Exception as ex:
         try:
@@ -8992,7 +9105,7 @@ def _acervo_pais_migrar():
         except Exception:
             pass
         _ACERVO_PAIS_FEITO[chave_db] = _time.time() + 600   # 14/12/26 (revisão 1a): sem marca gravada, tenta de novo em 10 min
-        log.error('[PUBSHOW] acervo por país (acervo_pais_v1) falhou: %s', ex, exc_info=True)
+        log.error('[PUBSHOW] acervo por país (%s) falhou: %s', chave, ex, exc_info=True)
         return {}
     finally:
         if conn is not None:
@@ -9001,9 +9114,14 @@ def _acervo_pais_migrar():
 
 @pubshow_bp.before_request
 def _acervo_pais_antes():
-    """🎸 13/12/26 (leva36): roda a 'acervo_pais_v1' 1 vez (depois é um dicionário em memória). Nunca responde nada."""
+    """🎸 13/12/26 (leva36): roda a 'acervo_pais_v1' 1 vez (depois é um dicionário em memória). Nunca responde nada.
+    14/12/26 (fatia 2): depois dela, a 'acervo_variado_v1' (a categoria 'variado' arrumada pelo artista), também 1 vez."""
     try:
         _acervo_pais_migrar()
+    except Exception:
+        pass
+    try:
+        _acervo_pais_migrar(_ACERVO_VARIADO_CHAVE, variado=True)
     except Exception:
         pass
 
@@ -10240,7 +10358,9 @@ def api_buscar():
     # 17/10/26: "aqui só toca rock" (None = tudo liberado). 🎤 karaokê: estilo desligado (busca e pedido)
     ests_bar = None if _kara else pubshow_estilo.estilos_do_bar(b)
     _nt = _artistas_bloqueados(b)                  # 🚫 22/10/26: "Não tocar aqui"
-    _top = YT_TOP_ESTILO if ests_bar else (YT_TOP * 2 if _nt else YT_TOP)   # B9: com estilo, 10 (Google e local)
+    # 14/12/26 (fatia 2, revisão): bar só com pacote (🌎/🎉, filtro largo: quase tudo passa) fica com os 15 de sempre
+    _so_pacote = bool(ests_bar) and all(x in pubshow_estilo.PACOTE_PARES for x in (pubshow_estilo._generos_salvos(b) or []))
+    _top = (YT_TOP if _so_pacote else YT_TOP_ESTILO) if ests_bar else (YT_TOP * 2 if _nt else YT_TOP)   # B9: com estilo, 10 (Google e local)
     try:
         basta = int(os.environ.get('PUBSHOW_BUSCA_LOCAL') or YT_LOCAL_BASTA)
     except ValueError:
@@ -12268,7 +12388,8 @@ def _acesos_do_bar(b):
         ac = [k for k, e in ESTILOS_BAR.items() if e['temas'] and set(e['temas']) <= tm]
         if ac:
             return ac
-    return [k for k, e in ESTILOS_BAR.items() if ck == e['canal'] or (e['temas'] and ck in e['temas'])][:1]
+    # 14/12/26 (fatia 2): o pacote nunca acende pelo canal (canal 'variado' sem temas = 🎶 Variado legado)
+    return [k for k, e in ESTILOS_BAR.items() if not e.get('pacote') and (ck == e['canal'] or (e['temas'] and ck in e['temas']))][:1]
 
 
 def _no_ar_txt(b):
@@ -12285,7 +12406,12 @@ def _yt_txt(b):
     """O "Pedir do YouTube": ligado, o cliente busca só nos estilos acesos (antes dizia "qualquer música" sempre)."""
     ests = pubshow_estilo.estilos_do_bar(b)
     if ests:
-        return f'Ligado: o cliente acha qualquer música de {pubshow_estilo.nomes_txt(ests)}. Desligado: só a lista do bar.'
+        # 14/12/26 (fatia 2): os NOMES DOS BOTÕES acesos (com um pacote, os gêneros seriam "Rock, Sertanejo, Pagode, Pop, …").
+        # O pacote fala "música de fora"/"música do Brasil": a frase vira "qualquer música de fora", não "música de música de fora"
+        bt = _botoes_do_estilo(b)
+        nomes = bt[0] if bt else pubshow_estilo.nomes_txt(ests)
+        de = 'qualquer ' if nomes.startswith('música ') else 'qualquer música de '
+        return f'Ligado: o cliente acha {de}{nomes}. Desligado: só a lista do bar.'
     return 'Ligado: o cliente acha qualquer música. Desligado: só a lista do bar.'   # 26/10/26: "Pedir qualquer música"
 
 

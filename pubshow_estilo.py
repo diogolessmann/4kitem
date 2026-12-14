@@ -63,6 +63,16 @@ PAR_CAT = {('rock', 'fora'): 'rock', ('rock', 'br'): 'rock_br',
            **{(g, 'br'): g for g in ('sertanejo', 'pagode', 'mpb', 'forro', 'funk')}}
 SEM_ESTILO = 'sem_estilo'
 GEN_SO_BR = frozenset({'sertanejo', 'pagode', 'mpb', 'forro', 'funk'})
+# 14/12/26 (leva36, fatia 2): botão-PACOTE do painel. 🌎 Variado Internacional = todo par (gênero, fora), 'outros' incluso (jazz,
+# latino); 🎉 Variado Brasil = todo par (gênero, br) MENOS o funk (Diogo: "funk só vai cair se liberar o funk"). O pacote entra em
+# temas_habilitados/generos_jukebox como um tema ('variado_fora' / 'variado_br'); quem lê a lista como pares usa PACOTE_PARES,
+# quem lê como categorias do acervo usa PACOTE_CATS (nunca 'variado', que é país desconhecido, nem 'sem_estilo').
+PACOTE_BR_SEM = frozenset({'funk'})     # o que o 🎉 Variado Brasil NÃO traz (o Diogo decide se a MPB entra aqui também)
+PACOTE_PARES = {'variado_fora': frozenset((g, 'fora') for g in ESTILOS if g not in GEN_SO_BR),
+                'variado_br': frozenset((g, 'br') for g in ESTILOS if g not in PACOTE_BR_SEM)}
+PACOTE_CATS = {'variado_fora': [c for c, (_g, p) in CAT_PAR.items() if p == 'fora'],
+               'variado_br': [c for c, (g, p) in CAT_PAR.items() if p == 'br' and g not in PACOTE_BR_SEM]}
+PACOTE_GENEROS = {k: frozenset(g for g, _p in v) for k, v in PACOTE_PARES.items()}
 # canal/gênero do acervo → só o GÊNERO (o país está no CAT_PAR). Esporte, stand-up e batidas não são estilo de música:
 # marcar só eles não trava o YouTube. Quem precisa do país usa CAT_PAR/pares_do_bar.
 CANAL_ESTILO = {k: g for k, (g, _p) in CAT_PAR.items()}
@@ -244,6 +254,7 @@ def _marcados(b):
     if g is None:
         return None
     s = {CANAL_ESTILO[x] for x in g if x in CANAL_ESTILO}
+    s |= {gg for x in g if x in PACOTE_GENEROS for gg in PACOTE_GENEROS[x]}   # 14/12/26 (fatia 2): o pacote traz os dele
     return s or None
 
 
@@ -264,6 +275,7 @@ def pares_do_bar(b):
     if g is None:
         return None
     s = frozenset(CAT_PAR[x] for x in g if x in CAT_PAR)
+    s |= frozenset(p for x in g if x in PACOTE_PARES for p in PACOTE_PARES[x])   # 14/12/26 (fatia 2): 🌎 / 🎉
     return s or None
 
 
@@ -595,6 +607,8 @@ def _linha(linha, banco, inteiro=True, canal='', recorte=False):
     if not creditos[0][1]:
         f['certeza'] = 'baixa'          # o 1º crédito não é conhecido: no máximo só grátis
     f['paises'] = frozenset(x['pais'] for x in conhecidos if x['pais'])
+    # 14/12/26 (fatia 2, revisão): os gêneros dos convidados do Brasil ("Gusttavo Lima ft. MC Kevinho") valem pro veto do funk
+    f['gens_creditos'] = frozenset(g for x in conhecidos if x.get('pais') == 'br' for g in (x.get('gens') or ()))
     return f
 
 
@@ -778,13 +792,26 @@ def pista(titulo, canal=''):
 
 
 # ── O veredito (13/12/26, leva36): 'ok' (pode pagar) | 'so_gratis' (aparece sem furar) | 'fora' (some) ─────────
+def _veto_funk(gens, pais, pares, gens_creditos=()):
+    """14/12/26 (leva36, fatia 2; Diogo: "FUNK só vai cair se liberar o funk"): artista do Brasil marcado funk (mesmo que
+    também seja pop: Anitta, Ludmilla, Pedro Sampaio) só entra com o par (funk, br) aceso. Sem o 🔊 Funk, o 🎉 Variado
+    Brasil (que tem o pop do Brasil) não deixa ele passar nem grátis. gens_creditos = os gêneros dos convidados do Brasil
+    ("Gusttavo Lima ft. MC Kevinho" também é funk)."""
+    if ('funk', 'br') in pares or pais != 'br':
+        return False                    # artista principal de fora com convidada de funk ("Metallica ft. Anitta") não é funk
+    return 'funk' in gens or 'funk' in (gens_creditos or ())
+
+
 def _veredito1(f, pares):
     f = f or {}
     paises_bar = {p for _g, p in pares}
     gens, pais = tuple(f.get('gens') or ()), f.get('pais') or ''
+    gc = f.get('gens_creditos') or ()
     if gens and pais:
         # cerca de país dura: algum crédito com país sem par aceso = fora ("Metallica ft. Anitta" no bar Rock)
         if any(p not in paises_bar for p in (set(f.get('paises') or ()) | {pais})):
+            return 'fora'
+        if _veto_funk(gens, pais, pares, gc):
             return 'fora'
         if not any((g, pais) in pares for g in gens):
             return 'fora'
@@ -794,7 +821,10 @@ def _veredito1(f, pares):
         if gens:                       # gênero sem país (IA sem país): o gênero fora de tudo some
             if not any(g == g2 for g in gens for g2, _p in pares):
                 return 'fora'
-            p = pp or 'fora'
+            # 14/12/26 (revisão da fatia 2): gênero só do Brasil sem país é do Brasil (antes caía em 'fora' e sumia até no grátis)
+            p = pp or ('br' if set(gens) <= GEN_SO_BR else 'fora')
+            if _veto_funk(gens, p, pares, gc):
+                return 'fora'
             v = 'so_gratis' if any((g, p) in pares for g in gens) else 'fora'
         elif pg:
             p = 'br' if (pg in GEN_SO_BR or pg == 'outros') else (pp or 'fora')
