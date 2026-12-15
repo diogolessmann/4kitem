@@ -154,7 +154,6 @@ def init_pubshow_db():
 
     ''')
     conn.commit()
-    conn.executescript(ESTILO_RECUSAS_SQL)   # 🚫 15/12/26 (leva38): as recusas do filtro de estilo
 
     # Migrações seguras
     for m in [
@@ -693,6 +692,17 @@ def init_pubshow_db():
         conn.commit()
     except Exception as e:
         log.error('[PUBSHOW] tabelas do acervo vivo falharam: %s', e)
+        try: conn.rollback()
+        except: pass
+
+    # 🚫 15/12/26 (leva38): as recusas do filtro de estilo (por último: se falhar, nada acima deixa de rodar; o INSERT
+    # cria a tabela sozinho) + limpeza das linhas com mais de 180 dias
+    try:
+        conn.executescript(ESTILO_RECUSAS_SQL)
+        conn.execute("DELETE FROM pubshow_estilo_recusas WHERE created_at < datetime('now', '-180 days')")
+        conn.commit()
+    except Exception as e:
+        log.error('[PUBSHOW] tabela das recusas do filtro falhou: %s', e)
         try: conn.rollback()
         except: pass
 
