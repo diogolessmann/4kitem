@@ -451,13 +451,6 @@ def _rede_ligada() -> bool:
     return os.environ.get('PUBSHOW_REDE', '') == '1'
 
 
-def _plano_permite(b, feature: str) -> bool:
-    """Plano único: tudo liberado. 'multi' (Rede) só com PUBSHOW_REDE=1."""
-    if feature == 'multi':
-        return _rede_ligada()
-    return bool(PLANO.get(feature, False))
-
-
 def _plano_canais_permitidos(b) -> dict:
     """Plano único: todos os canais."""
     return CANAIS
@@ -465,11 +458,6 @@ def _plano_canais_permitidos(b) -> dict:
 
 def _plano_max_anuncios(b) -> int:
     return int(PLANO['max_anuncios'])
-
-
-def _plano_tipos_permitidos(b) -> list | None:
-    """Plano único: None (= todos os tipos)."""
-    return None
 
 
 def _cartao_tv_ligado():
@@ -484,11 +472,7 @@ def _ctx_pubshow():
     return {'SUPORTE_WA': SUPORTE_WA, 'SUPORTE_WA_FMT': SUPORTE_WA_FMT, 'PLANO': PLANO,
             'rede_ligada': _rede_ligada(),
             'cartao_tv_ligado': _cartao_tv_ligado(),   # 09/11/26: faixa "Tu apareceu na TV" desligada por padrão
-            # 27/10/26 (D4): a regra dos 20% em palavras e a linha "R$ 4,80 pro bar · 20% do app" (env lida na hora)
-            'divisao_txt': divisao_txt, 'APP_REGRA_TXT': app_regra_txt(), 'DONATE_BAR_FAIXA': _donate_faixa_txt(),
-            'GARCOM_APP_TXT': garcom_app_txt(),   # 🙋 16/11/26: a exceção da regra ("no 🙋, R$ 0,70")
-            # taxa de serviço que o CLIENTE paga a mais no PIX automático (Ajustes mostra o preço final, 16/10/26)
-            'TAXA_SERVICO': (PIX_TAXA_CONVENIENCIA if os.environ.get('ASAAS_API_KEY') else 0.0)}
+            }
 
 
 # ── Diretório de uploads de slides ───────────────────────────────────────────
@@ -498,7 +482,6 @@ _SLIDES_DIR = os.path.join(
 )
 
 
-GORJETA_VALORES = (5.0, 10.0, 20.0, 50.0)   # opções de gorjeta no celular do cliente
 TIPOS_SEMPRE_GRATIS = ('musica', 'musica_especifica', 'musica_externa')   # nunca cobrados, mesmo com precos_custom (YouTube incluído — 12/09/26, Garage tinha 0,50)
 # 💰 29/11/26 (Diogo: "menos é mais"): o 🙏 Donate para o bar saiu do celular, do painel, da TV e do site, igual à gorjeta.
 # O pedido de donate já criado/pago segue conciliando, no repasse, no admin e no histórico (o tipo continua no TIPOS_PEDIDO)
@@ -559,7 +542,7 @@ TIPOS_PEDIDO = {
     'musica':           {'nome': 'Música aleatória',       'emoji': '🎵', 'preco': 0.00,  'cor': '#3b82f6'},   # GRÁTIS (decisão 11/09/26)
     'musica_especifica':{'nome': 'Escolher a música',      'emoji': '🎯', 'preco': 0.00,  'cor': '#06b6d4'},   # GRÁTIS (decisão 11/09/26)
     'musica_externa':   {'nome': 'Pedir qualquer música',  'emoji': '🌐', 'preco': 0.00,  'cor': '#dc2626'},   # GRÁTIS por padrão (11/09/26); o bar pode cobrar em precos_custom
-    'flash':            {'nome': 'Furar a fila',           'emoji': '⚡', 'preco': 4.00,  'cor': '#f59e0b'},   # R$4 + R$1 = R$5 no PIX: abaixo de R$5 o Asaas recusou e o PIX caiu na chave do bar (16/10/26)
+    'flash':            {'nome': 'Furar a fila',           'emoji': '⚡', 'preco': 4.00,  'cor': '#f59e0b'},   # só o catálogo: o cliente paga o total fixo de R$ 4,90 em toda rota (PRECO_TOTAL_FIXO). Era R$4 + R$1 = R$5 (16/10/26)
     # ⏩ Pular a espera (20/10/26, Diogo: "pedir sem delay 2 reais"): pede a música AGORA, sem esperar os
     # GRATIS_INTERVALO_MIN da grátis; entra na fila NORMAL (na frente é o furar). R$ 2 no TOTAL e só em bar que cobra
     # pela Efí (_pular_espera_para): no Asaas o mínimo é R$ 5 e empataria com o furar. Preço fixo, como o furar:
@@ -584,7 +567,7 @@ TIPOS_PEDIDO = {
     # A mesma mesa chama de novo só depois de GARCOM_INTERVALO_MIN (trote)
     # 16/11/26 (Diogo): R$ 1,40 no total (era R$ 2: o Garage achou caro), R$ 0,70 pro bar e R$ 0,70 pro app (GARCOM_BAR_CENT)
     'garcom':           {'nome': 'Ei, garçom! 🙋',         'emoji': '🙋', 'preco': 1.40,  'cor': '#f59e0b'},
-    # Gorjeta pra EQUIPE (11/09/26): valor escolhido pelo cliente entre GORJETA_VALORES; 5 é só o mínimo exibido.
+    # Gorjeta pra EQUIPE (11/09/26): valor escolhido pelo cliente; 5 é só o mínimo exibido.
     # É dinheiro dos funcionários, não do caixa — contado à parte no painel (TIPOS_EQUIPE).
     'gorjeta':          {'nome': 'Gorjeta pra equipe 🙏', 'emoji': '🙏', 'preco': 5.00,  'cor': '#22c55e'},
     # 27/10/26 (D5): Donate para o bar = dinheiro DA CASA (fora de TIPOS_EQUIPE), valor de DONATE_VALORES, com os 20%
@@ -602,11 +585,6 @@ PIX_TAXA_ASAAS = float(os.environ.get('PUBSHOW_TAXA_ASAAS', '1.00'))
 # (a taxa do gateway sai do bolso de quem pede). No PIX manual (chave do próprio
 # bar) não há taxa. Ajustável via env PUBSHOW_TAXA_CONVENIENCIA.
 PIX_TAXA_CONVENIENCIA = float(os.environ.get('PUBSHOW_TAXA_CONVENIENCIA', str(PIX_TAXA_ASAAS)))
-
-# Comissão do PubShow sobre o jukebox (take-rate). Só entra em ação na Fase 2,
-# quando há split entre o pub (recebe a maior parte) e o PubShow (sua comissão).
-# Modelo: mensalidade reduzida + 15% do jukebox. Ajustável via env.
-PIX_TAKE_RATE = float(os.environ.get('PUBSHOW_TAKE_RATE', '0.15'))
 
 # Piso de preço por pedido quando há taxa de transação (Asaas): abaixo disso a
 # taxa fixa come o valor. Protege a economia do bar. Ajustável via env.
@@ -626,7 +604,7 @@ PIX_PISO_PRECO = float(os.environ.get('PUBSHOW_PISO_PRECO', '4.00'))   # 16/10/2
 # PUBSHOW_GATEWAY virou só o botão de emergência: =asaas desliga a Efí inteira (os bares da lista voltam pro Asaas).
 # O "modo Efí" do bar (sem teste grátis, mensalidade saindo de 30% dos momentos, pausa de 60 dias, Meu dinheiro) é
 # o do SPLIT (_efi_para). O bar da ponte segue o modelo de hoje da ponte: assinatura no Asaas + repasse semanal.
-PRECO_FLASH_EFI    = 4.00   # 27/10/26 (D1): R$ 4 + R$ 1 = R$ 5 no total, como no Asaas
+PRECO_FLASH_EFI    = 4.00   # 27/10/26 (D1): o item ⚡ da ponte e o piso do ⚡ salvo; o cliente paga o total fixo de R$ 4,90 (PRECO_TOTAL_FIXO)
 PIX_PISO_PRECO_EFI = 1.00   # a Efí não tem mínimo; o piso do preço customizado cai pra R$1 nos bares da Efí
 PRECO_PULAR_EFI    = 1.00   # ⏩ Pular a espera na ponte: R$1 + R$1 de taxa = R$2 no PIX (20/10/26)
 # 🙋 16/11/26 (Diogo: "Dividir 0,70 cada"): do R$ 1,40 do Ei, garçom!, R$ 0,70 é do bar e o resto do app (divisao_do_tipo).
@@ -652,7 +630,7 @@ def _piso_do_bar(b):
 
 def _taxa_pix_bar(b, tipo='flash'):
     """O R$ 1 do app que o CLIENTE paga a mais no PIX deste bar (junção 17/10/26): split = a do pubshow_pay
-    (PUBSHOW_CONV_CENT; a produção usa 0 = o cliente paga só o item); Asaas ou ponte Efí = PIX_TAXA_CONVENIENCIA;
+    (pubshow_pay.conv_cent_para: sem PUBSHOW_CONV_CENT, como na produção, R$ 1); Asaas ou ponte Efí = PIX_TAXA_CONVENIENCIA;
     PIX manual / sem gateway = 0. Caminho único (21/10/26): o mesmo desenho do master; só a ROTA mudou.
     💰 29/11/26: no bar COM plano não existe o R$ 1 por cima: o cliente paga o preço da tabela (o total) e o plano divide
     (sem isso a música de R$ 1 do FREE daria item R$ 0 na ponte). O bar sem plano segue igual."""
@@ -708,7 +686,6 @@ NIVEIS = {
 NIVEIS_ORDEM = ('zero', 'basico', 'vip')
 # Só no bar SEM plano (a regra de antes): o 🙋 (GARCOM_BAR_CENT), o karaokê (as constantes do _K) e a gorjeta/donate na env
 TIPOS_METADE = ('pular_espera',)
-TIPOS_FORA_DO_PLANO = TIPOS_EQUIPE + ('donate_bar',)
 
 
 def _nivel_do_bar(b):
@@ -818,27 +795,11 @@ def _pubshow_planos_no_site_global():
     return planos_no_site()
 
 
-def _nivel_cadastro():
-    """💰 30/11/26 (pente fino, decisões do Diogo de 29/11: "o pagamento sempre será pelo Efí" e "o plano é escolha
-    do dono"): o bar novo do site nasce SEM plano (NULL), na Efí ou fora dela. Fora da Efí ele nascia no Inicial, e plano
-    no Asaas é o que o admin já recusa. O plano entra pelo admin (definir_nivel) até o site ter a escolha (próxima leva).
-    Antes: 💎 23/11/26 (conserto da revisão): o bar que se cadastra pelo site nasce no plano que o site vendeu. Com os 3 planos
-    no site (planos_no_site) = o Básico (app 35%, mensalidade = o plano_cent do dia, 7 dias grátis). Sem eles (sem PIX
-    automático, chave de emergência, site do modelo novo) ou com todo bar novo nascendo na Efí (PUBSHOW_EFI_BARES='*': a
-    mensalidade sai dos momentos) = NULL, a regra única que o site mostrou. Os bares de antes continuam NULL. Erro = NULL
-    (nunca trava o cadastro)."""
-    try:
-        return None   # 💰 30/11/26 (pente fino): plano só com Efí; a escolha do plano no cadastro é da próxima leva
-    except Exception as ex:
-        log.warning('[PUBSHOW] 💎 plano do cadastro: %s', ex)
-        return None
-
-
 def calc_val_basico(momentos):
     """💎 23/11/26 (conserto da revisão): o valor padrão da calculadora "Faça a conta" quando o site mostra os 3 planos = a
     média do que FICA pro bar no Básico (o plano do botão Assinar e da mensalidade da conta) nos momentos que o site
     mostra (sem o 🙋, que tem divisão fixa), em reais inteiros, arredondado pra baixo: um número que o Básico entrega de
-    verdade (hoje 4: os momentos deixam de R$ 3,25 a R$ 5,78 pro bar). None = sem momentos (fica o 7 de antes)."""
+    verdade (a conta usa o app_pct do Básico no NIVEIS; os R$ 3,25 a R$ 5,78 de 23/11 eram com 35%). None = sem momentos (fica o 7 de antes)."""
     try:
         vs = [divisao_do_tipo(m['tipo'], m['valor'], {'nivel': 'basico'})[0] for m in momentos if m['tipo'] != 'garcom']
         return max(1, int(sum(vs) / len(vs))) if vs else None
@@ -905,8 +866,6 @@ def divisao_do_tipo(tipo, total, b=None):
         # a regra de antes, igualzinha (divisao_app: app no mínimo R$ 1, bar no mínimo R$ 1), com qualquer env
         app = t // 2
         return (t - app) / 100, app / 100
-    if tipo in TIPOS_FORA_DO_PLANO:
-        return divisao_app(total)
     return divisao_app(total, b)
 
 
@@ -925,7 +884,7 @@ def divisao_txt(total, tipo=None, b=None):
     _nv = _nivel_do_bar(b)
     if tipo == 'garcom' and not _nv:
         return f'{_reais_curto(bar)} pro bar · {_reais_curto(app)} do app'
-    pct, minimo = _regra_app(b if (_nv or tipo not in TIPOS_FORA_DO_PLANO) else None)   # 💰 29/11/26: plano = todo tipo
+    pct, minimo = _regra_app(b)   # 💰 29/11/26: plano = todo tipo
     # 💎 23/11/26 (conserto da revisão): o % só quando ele é o que se cobra. Quando vale o mínimo do app OU o teto (o bar
     # fica com no mínimo R$ 1) cortou a parte do app (Zero, R$ 4: o app fica com R$ 3 = 75%, não 80%), diz em reais
     _a, _t = int(round(app * 100)), max(0, int(round(float(total or 0) * 100)))
@@ -4518,7 +4477,7 @@ def cadastro():
                            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                         (nome, tipo, email, telefone, cpf_cnpj,
                          generate_password_hash(senha), code, plano_sel, 0 if _sem_teste else 1, 'rock', trial,
-                         jtoken, ip_cliente, _plano_cent(), _nivel_cadastro())   # 💎 23/11/26: o plano que o site vendeu
+                         jtoken, ip_cliente, _plano_cent(), None)   # 💰 30/11/26: o bar novo do site nasce SEM plano (NULL); o plano entra pelo admin
                     )
                     conn.commit()
                     b = conn.execute('SELECT * FROM pubshow_businesses WHERE email=?', (email,)).fetchone()
@@ -12911,7 +12870,7 @@ def painel_qrcode():
         log.error('QR error: %s', ex)
         qr_b64 = None
 
-    # dict(b): sqlite3.Row não tem .get() → _plano_permite estourava 500 no QR (bug 11/09/26)
+    # dict(b): sqlite3.Row não tem .get() → o antigo teste do plano estourava 500 no QR (bug 11/09/26)
     # 16/10/26 (integração): o cartão impresso diz o MESMO preço do celular e da TV (_qr_preco_tv:
     # item + taxa de serviço, centavos com vírgula). Antes: "R$ 7" no papel e "R$ 8 no PIX" no celular.
     _qp = _qr_preco_tv(dict(b))
