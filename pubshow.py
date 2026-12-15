@@ -3545,6 +3545,8 @@ def _efi_conferir_pedido(pedido_id, txid, espera_seg=None):
 
 _CONTAS_PENDENTES_SEG = 600     # a cada 10 min (o robô da ponte roda a cada 20 s)
 _contas_pendentes_ultima = [float('-inf')]
+_EFI_VARREDURA_LONGA_SEG = 600   # leva39 15/12/26 (P2-01/DIN-02): a volta do robô que olha 6 h, a cada 10 min
+_efi_varredura_longa_ultima = [float('-inf')]
 
 
 def _efi_conferir_contas_pendentes(forcar=False):
@@ -3589,14 +3591,21 @@ def _efi_robo_passada():
         _efi_conferir_contas_pendentes()
     except Exception as ex:
         log.warning('[PUBSHOW] robô Efí: conferir as contas pendentes falhou: %s', ex)
+    # leva39 15/12/26 (P2-01/DIN-02): a cada 10 min (e na 1ª volta depois de subir) a janela vai a 6 h: o PIX pago com o
+    # servidor parado ou a Efí sem responder confirma igual (a mesma transição: só com a Efí dizendo pago, 1 vez)
+    _janela = '-30 minutes'
+    _agora_longa = _time.monotonic()
+    if _agora_longa - _efi_varredura_longa_ultima[0] >= _EFI_VARREDURA_LONGA_SEG:
+        _efi_varredura_longa_ultima[0] = _agora_longa
+        _janela = '-6 hours'
     conn = get_pubshow_db()
     try:
         rows = conn.execute(
             """SELECT id, efi_txid FROM pubshow_pedidos
                WHERE (status='aguardando_pix' OR (status='recusado' AND pago_em IS NULL))   -- crítico dinheiro A2
                AND efi_txid IS NOT NULL AND efi_txid<>''
-               AND created_at >= datetime('now','-30 minutes')
-               ORDER BY id"""
+               AND created_at >= datetime('now', ?)
+               ORDER BY id""", (_janela,)
         ).fetchall()
     finally:
         conn.close()
@@ -10035,16 +10044,18 @@ def painel_karaoke_nao_cantou(pid):
 @pubshow_bp.route('/admin/pix-devolvido/<int:pid>', methods=['POST'])
 @_admin_required
 def admin_pix_devolvido(pid):
-    """🎤 "Já devolvi" (só linha paga do karaokê, na ponte): uma pessoa devolveu pelo app da Efí e marca aqui. Grava
-    estornado_em, que tira a linha das 3 listas de "a devolver". Não chama API nenhuma. O split sai pelo botão "↩️ Devolver"
-    do saas-admin, que chama a Efí com o clique."""
+    """🎤 "Já devolvi" (linha paga da ponte; leva39 15/12/26 (DIN-01): não só a do karaokê): uma pessoa devolveu pelo app
+    da Efí e marca aqui. Grava estornado_em, que tira a linha das 3 listas de "a devolver". Não chama API nenhuma. O split
+    sai pelo botão "↩️ Devolver" do saas-admin, que chama a Efí com o clique."""
     if not _admin_csrf_ok():
         return redirect('/pubshow/admin')
     conn = get_pubshow_db()
     try:
-        conn.execute("UPDATE pubshow_pedidos SET estornado_em=datetime('now') WHERE id=? AND karaoke_pago=1 "
+        # leva39 15/12/26 (DIN-01): a linha da ponte do card (efi_txid, sem Asaas); o 🙋/😏 do balcão não está no card
+        conn.execute("UPDATE pubshow_pedidos SET estornado_em=datetime('now') WHERE id=? "
                      "AND status='recusado' AND pago_em IS NOT NULL AND estornado_em IS NULL "
-                     "AND TRIM(COALESCE(efi_txid,''))<>''", (pid,))
+                     "AND TRIM(COALESCE(efi_txid,''))<>'' AND TRIM(COALESCE(asaas_payment_id,''))='' "
+                     f"AND NOT {_SQL_GARCOM_BALCAO}", (pid,))
         conn.commit()
     finally:
         conn.close()
@@ -13687,8 +13698,9 @@ def admin_dashboard():
         _b['_pausa'] = _pz if (_pz and (_pz['pausado'] or _pz['aviso'])) else None
     return render_template('pubshow/admin.html',
                            pix_a_devolver=pix_a_devolver,
-                           # 🎤 03/11/26 (V2a): o "Já devolvi" (só existe em linha paga do karaokê)
-                           admin_csrf=(_admin_csrf_token() if any(p.get('karaoke_pago') for p in pix_a_devolver) else ''),
+                           # 🎤 03/11/26 (V2a): o "Já devolvi"; leva39 15/12/26 (DIN-01): em toda linha da ponte do card
+                           admin_csrf=(_admin_csrf_token() if any(p.get('efi_txid') and not p.get('efi') and not p.get('asaas_payment_id')
+                                                                  for p in pix_a_devolver) else ''),
                            efi_robo=_efi_ligado(),   # VCa-05: o robô Efí só roda com PUBSHOW_GATEWAY=efi
                            bars=[dict(b) for b in bars],
                            total_videos=total_videos,
@@ -14120,6 +14132,10 @@ def _asaas_saldo():
     return None
 
 
+# leva39 15/12/26 (P6-10): o que a conferência leu como "ainda não pago" e que pode virar pago (é perguntado de novo)
+_REPASSE_CONF_ESPERA = ('PENDING', 'AWAITING_RISK_ANALYSIS', 'EFI:ATIVA')
+
+
 def _repasse_conferir(bid=None, limite=15):
     """Pedido com status "de pago" + cobrança no gateway mas SEM prova (pago_em vazio, ou o histórico preenchido no boot:
     pix_conferido='HISTORICO') → pergunta ao gateway: Asaas GET /payments/{id} (RECEIVED/CONFIRMED = pago); ponte
@@ -14128,18 +14144,24 @@ def _repasse_conferir(bid=None, limite=15):
     Retorna quantos conferiu. Só leitura nos gateways."""
     st = ','.join('?' * len(_REPASSE_STATUS_PAGO))
     filtro_bar = 'AND business_id=?' if bid is not None else ''
+    _esp = ','.join(f"'{s}'" for s in _REPASSE_CONF_ESPERA)
     # 🙋😏 17/11/26 (revisão A, M1): também o 'recusado' que o bar devolveu em dinheiro (🙋/😏 vencido): sem a
     # conferência, o liberado pelo "PIX caiu" do admin (ADMIN) nunca entrava no devido e o bar pagava do bolso
+    # leva39 15/12/26 (P6-10): o "ainda não pago" (o "PIX caiu" apertado antes do PIX) é perguntado de novo por 7 dias,
+    # depois de todo o resto; o dispensado (não tocou) não entra no repasse por aqui
     conn = get_pubshow_db()
     try:
         rows = conn.execute(
-            f'''SELECT id, asaas_payment_id, efi_txid FROM pubshow_pedidos
+            f'''SELECT id, asaas_payment_id, efi_txid, pix_conferido FROM pubshow_pedidos
                 WHERE ({_TEM_ASAAS} OR {_TEM_EFI})
                   AND ((TRIM(COALESCE(pago_em,''))='' AND pix_conferido IS NULL)
-                       OR pix_conferido IN ('HISTORICO','ADMIN') OR pix_conferido LIKE 'ERRO%')
+                       OR pix_conferido IN ('HISTORICO','ADMIN') OR pix_conferido LIKE 'ERRO%'
+                       OR (pix_conferido IN ({_esp}) AND status<>'dispensado'
+                           AND datetime(created_at) >= datetime('now','-7 days')))
                   AND repasse_manual_id IS NULL
                   AND (status IN ({st}) OR (status='recusado' AND {_SQL_DEV_DINHEIRO})) AND COALESCE(valor,0) > 0 {filtro_bar}
-                ORDER BY (CASE WHEN pix_conferido LIKE 'ERRO%' THEN 1 ELSE 0 END), pix_conferido, id
+                ORDER BY (CASE WHEN pix_conferido LIKE 'ERRO%' THEN 1 WHEN pix_conferido IN ({_esp}) THEN 2 ELSE 0 END),
+                         pix_conferido, id
                 LIMIT ?''',
             list(_REPASSE_STATUS_PAGO) + ([bid] if bid is not None else []) + [int(limite)]
         ).fetchall()
@@ -14187,8 +14209,9 @@ def _repasse_conferir(bid=None, limite=15):
                 feitos += 1
             else:
                 erros_seguidos += 1
-                conn.execute('UPDATE pubshow_pedidos SET pix_conferido=? WHERE id=?',
-                             ('ERRO|' + _utc_txt(_utc_agora()), r['id']))
+                if r['pix_conferido'] not in _REPASSE_CONF_ESPERA:   # leva39 (P6-10): "ainda não pago" não vira ERRO
+                    conn.execute('UPDATE pubshow_pedidos SET pix_conferido=? WHERE id=?',
+                                 ('ERRO|' + _utc_txt(_utc_agora()), r['id']))
             conn.commit()
             if erros_seguidos >= 3:   # gateway fora / chave errada: não trava a tela
                 log.warning('[PUBSHOW] Repasses: conferência no gateway parou (3 erros seguidos)')
