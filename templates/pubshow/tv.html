@@ -1985,6 +1985,8 @@ function _karaokeTv(data) {
     // um pedido (espera a música acabar, a regra do tv_version). Só com um status de verdade (tem tv_version) e
     // no máximo 1 vez por minuto (sessionStorage): sem laço de recarga
     if (data && data.tv_version !== undefined && !_kRecarregou) {
+      {# 15/12/26 (leva39, TV-01): nem com o ⚡/🚀 pago guardado na pausa ou no palco #}
+      if (_palcoAtivo || _pausaPend) { window._recarregarPendente = true; return; }
       if (_pedidoTocandoAgora() || overlayAtivo || _garcomAtivo) { window._recarregarPendente = true; return; }
       _kRecarregou = true;
       let ult = 0;
@@ -3503,6 +3505,10 @@ async function pollStatus() {
     if (data.tv_version !== undefined) {
       if (window._tvVersion === undefined) {
         window._tvVersion = data.tv_version;{# 1ª leitura: sincroniza #}
+      } else if (data.tv_version !== window._tvVersion && (_palcoAtivo || _pausaPend)) {
+{# 15/12/26 (leva39, TV-01): o ⚡/🚀 pago já marcado exibido guardado no _pausaPend (pausa na vinheta) ou na janela do
+ _pausarEDepois: recarregar agora o perdia. Espera: a recarga sai no fim dele (ENDED) #}
+        window._recarregarPendente = true;
       } else if (data.tv_version !== window._tvVersion && (_pedidoTocandoAgora() || overlayAtivo || _garcomAtivo)) {
 {# pedido tocando ou momento na tela (TVP-1): recarrega no fim DESTA música (onPlayerStateChange), antes
  do próximo pedido — senão, com a fila cheia, a TV ficava a noite com o QR velho depois do "Novo QR" #}

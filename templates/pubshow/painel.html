@@ -2306,9 +2306,12 @@ function pollFila() {
       const okAtual = document.querySelectorAll('.ok-pedido-row').length;
       {#- 🙋 16/11/26 (L1): o card "A TV não chamou" aparece e some sozinho #}
       const gdvAtual = document.querySelectorAll('.gdv-row').length, gdvOk = document.querySelectorAll('.gdv-row[data-visto]').length;
-      if (temPix !== pixAtual || (d.aguardando_ok || 0) !== okAtual || +(d.garcom_devolver || 0) !== gdvAtual
+      {#- 15/12/26 (leva39, DONO-01): a tela lista no máximo 20 esperando o OK (o fila-json conta todos: com 21 recarregava
+          a cada 3 s); com a pergunta do ⏭️ pago ou a 🗑️ aberta, a recarga espera fechar (o poll seguinte recarrega) #}
+      const _pp = document.getElementById('pular-pago'), _aberta = (_pp && !_pp.hidden) || _tirarAberto !== null;
+      if (temPix !== pixAtual || Math.min(+(d.aguardando_ok || 0), 20) !== okAtual || +(d.garcom_devolver || 0) !== gdvAtual
           || +(d.garcom_aviso || 0) !== gdvOk) {
-        if (!_digitando()) location.reload();
+        if (!_digitando() && !_aberta) location.reload();
       }
     })
     .catch(() => {}) // falha silenciosa

@@ -5042,7 +5042,8 @@ def jukebox(token, pix_id=None):
                     # caminho do furar (o POST pago seria recusado)
                     erro = f'⏳ Tua próxima música grátis libera em {_espera} min. {MSG_GRATIS_ESPERA_SO_GRATIS}'
                     erro_tipo = 'gratis_espera_so_gratis'
-                elif _fl and _fl.get('preco', 0) > 0:
+                elif _fl and _fl.get('preco', 0) > 0 and _pausa_resta_s(b) <= 0:   # 15/12/26 (leva39, CEL-01): na pausa o ⚡
+                    # é recusado (musica_pausada): o texto sem a oferta dele (o mesmo do bar sem ⚡)
                     _tot = _fl['preco'] + _taxa_pix_bar(b, 'flash')
                     _tot_txt = ('%.0f' % _tot) if _tot == int(_tot) else ('%.2f' % _tot).replace('.', ',')
                     erro = (f'⏳ Tua próxima música grátis libera em {_espera} min. '
@@ -6173,11 +6174,13 @@ def _garcom_vencer(conn, bid):
         return 0
 
 
-def _garcom_a_devolver(conn, bid):
+def _garcom_a_devolver(conn, bid, b=None):
     """🙋 16/11/26 (L1): o card do painel "A TV não chamou": os 🙋 vencidos (_garcom_vencer) dos últimos 7 dias que o dono
     ainda não marcou como devolvidos em dinheiro, nem devolvidos pela Efí, nem já num repasse. [{'id', 'mesa', 'hora',
     'valor_txt', 'visto'}], o mais antigo em cima; visto = o celular de quem pagou já leu "fala no balcão" (só aí o
-    dono marca). Erro = [] (nunca derruba o painel)."""
+    dono marca). Erro = [] (nunca derruba o painel).
+    15/12/26 (leva39, R4-01): com o bar, a hora no relógio dele (_fuso_do_bar; o Garage é -4); sem fuso, Brasília."""
+    off = _fuso_do_bar(b) if b is not None else None
     try:
         rows = conn.execute(
             "SELECT id, tipo, nome_cliente, pago_em, COALESCE(valor_cobrado, valor, 0) AS v, garcom_aviso_em FROM pubshow_pedidos "
@@ -6197,7 +6200,8 @@ def _garcom_a_devolver(conn, bid):
                 f"SELECT pedido_id FROM pubshow_pay_cobrancas WHERE ({_SQL_COB_DEVOLVIDA}) "
                 f"AND pedido_id IN ({','.join('?' * len(ids))})", ids)}
         # 😏 16/11/26 (L2): 'tipo' = 'garcom' (mesa = a mesa) ou 'cantada' (mesa = o nome de quem mandou)
-        return [{'id': r['id'], 'tipo': r['tipo'], 'mesa': r['nome_cliente'] or '', 'hora': _repasse_brt(r['pago_em'], '%H:%M'),
+        return [{'id': r['id'], 'tipo': r['tipo'], 'mesa': r['nome_cliente'] or '', 'hora': (_repasse_brt(r['pago_em'], '%H:%M') if off in (None, -3)   # sem fuso e -3: igual a antes
+                                                                                 else _ts_to_brt(str(r['pago_em']), off)[11:16]),
                  # 😏 16/11/26 (L2): na cantada o ✅ não espera o aviso lido (os 10 min foram ditos ANTES do PIX)
                  'valor_txt': _reais_curto(r['v']), 'visto': bool(r['garcom_aviso_em']) or r['tipo'] == 'cantada'}
                 for r in rows if r['id'] not in fora]
@@ -10890,7 +10894,7 @@ def painel():
         (b['id'],)
     ).fetchone()[0]
     tutorial = _tutorial_do_bar(conn, dict(b), pedidos_que_chegaram)   # checklist do topo de "Hoje" (B6)
-    garcom_devolver = _garcom_a_devolver(conn, b['id'])   # 🙋 16/11/26 (L1): o card "A TV não chamou"
+    garcom_devolver = _garcom_a_devolver(conn, b['id'], b)   # 🙋 16/11/26 (L1): o card "A TV não chamou" (15/12/26: hora do bar)
     conn.close()
     import json as _json
     bd = dict(b)
