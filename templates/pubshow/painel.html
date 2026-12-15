@@ -375,7 +375,7 @@
   {%- if efi_pausa %}
   <div id="efi-pausa" style="background:{% if efi_pausa.pausado %}rgba(248,113,113,.08){% else %}rgba(251,191,36,.08){% endif %};border:1px solid {% if efi_pausa.pausado %}rgba(248,113,113,.4){% else %}rgba(251,191,36,.35){% endif %};border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:13px;color:{% if efi_pausa.pausado %}#fecaca{% else %}#fde68a{% endif %};line-height:1.6">
     {% if efi_pausa.pausado %}⏸️ <strong>O PubShow está pausado neste bar:</strong> faz mais de 60 dias sem nenhum momento pago. Os momentos, a música e a TV estão parados. Pra religar, fale com o suporte.
-    {% else %}⚠️ <strong>Faz {{ efi_pausa.dias }} dias sem nenhum momento pago.</strong> Se nenhum momento for pago até {{ efi_pausa.pausa_em_brt }}, o PubShow pausa neste bar (momentos, música e TV). {% if efi_sem_conta %}Pra continuar, conecte a conta Efí do bar no passo 4 ou fale com o suporte.{% else %}Pra continuar, é só vender um momento.{% endif %}{% endif %}
+    {% else %}⚠️ <strong>Faz {{ efi_pausa.dias }} dias sem nenhum momento pago.</strong> Se nenhum momento for pago até {{ efi_pausa.pausa_em_brt }}, o PubShow pausa neste bar (momentos, música e TV). Pra continuar, é só vender um momento.{% endif %}
     <a href="https://wa.me/{{ SUPORTE_WA }}" target="_blank" rel="noopener" style="color:#f97316;font-weight:800;text-decoration:none;white-space:nowrap">Falar com o suporte →</a>
   </div>
   {%- endif %}
@@ -396,13 +396,6 @@
   {%- endif %}
   {%- if pix_caiu %}
   <div id="pix-caiu" style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:13px;color:#4ade80">✅ O PIX desse pedido já tinha caído: ele seguiu normal (fila ou "Precisa do seu OK") e não foi devolvido.</div>
-  {%- endif %}
-  {#- Lote C, fatia b (16/10/26): Efí ligada pro bar e a conta Efí ainda não conectada = momentos pagos pausados #}
-  {%- if efi_sem_conta %}
-  <div id="efi-sem-conta" style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:13px;color:#fde68a;line-height:1.6">
-    ⚠️ <strong>Os momentos pagos estão pausados até você conectar a conta Efí do bar.</strong> A música grátis funciona normal.
-    <a href="#tut-conta" style="color:#f97316;font-weight:800;text-decoration:none;white-space:nowrap">Conectar agora →</a>
-  </div>
   {%- endif %}
   {#- VCb-01 (16/10/26): a Efí recusou o split da conta salva no último momento pago → todo momento pago falha #}
   {%- if efi_split_recusado %}
@@ -992,8 +985,6 @@
       <div id="conta-efi-pendente" style="font-size:13px;color:#fde68a;line-height:1.6">⏳ Conta salva, esperando a Efí confirmar. Até lá, o dinheiro dos momentos vai pra conta do PubShow e chega em você no repasse de toda semana. Passou de 1 dia? Confere o número da conta no app da Efí e <a href="#tut-conta" style="color:#f97316;font-weight:800;text-decoration:none">salva de novo →</a></div>
       {% elif efi_ponte %}
       <div id="conta-efi-ponte" style="font-size:13px;color:var(--text2);line-height:1.6">Ainda não conectada: hoje o dinheiro dos momentos vai pra conta do PubShow e chega em você no repasse de toda semana. Conecte a conta Efí do bar e cada momento cai na hora nela. <a href="#tut-conta" style="color:#f97316;font-weight:800;text-decoration:none">Conectar agora →</a></div>
-      {% elif efi_sem_conta %}
-      <div style="color:#fde68a">A conta Efí do bar ainda não está conectada: os momentos pagos estão pausados. <a href="#tut-conta" style="color:#f97316;font-weight:800;text-decoration:none">Conectar agora →</a></div>
       {% else %}
       {% set _cf = (meu_dinheiro.conta.efi_conta if meu_dinheiro and meu_dinheiro.conta else '') or '' %}
       <div style="font-size:16px;font-weight:800">⚡ Cai na hora na sua conta Efí{% if _cf %} (••••{{ _cf[-4:] }}){% endif %}</div>

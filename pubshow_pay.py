@@ -136,14 +136,6 @@ def ligado_para(bar):
     return code in lista
 
 
-def configurado():
-    """Ligado E com a conta Efí do PubShow (PUBSHOW_EFI_*) preenchida."""
-    try:
-        return ligado() and cliente().configurado()
-    except Exception:
-        return False
-
-
 def plano_cent(bar=None):
     """Mensalidade em centavos: bar['plano_cent'] > PUBSHOW_PLANO_CENT > 7990 (R$ 79,90, decisão de 17/10/26).
     16/10/26 (Lote D A1): bar['plano_cent'] é a coluna do pubshow_businesses = o preço do bar guardado no cadastro
@@ -180,8 +172,6 @@ def expira_s():
     return max(60, _env_int('PUBSHOW_PIX_EXPIRA_S', 900))
 
 
-# 16/10/26 (Lote D, integrador): saiu garantia_meses(). A fatia A tirou a garantia do dinheiro e só a deixou pro
-# site do modelo novo; a fatia B tirou do site. Ninguém mais lê PUBSHOW_GARANTIA_MESES (env sem efeito).
 def mensal_pct():
     """16/10/26 (Lote D A2): quanto de CADA momento paga a mensalidade, até fechar o preço do bar no mês.
     PUBSHOW_MENSAL_PCT (padrão 30; 0 a 100). Gorjeta nunca paga mensalidade."""
@@ -230,10 +220,6 @@ def _mes_ok(mes):
     if not re.match(r'^\d{4}-(0[1-9]|1[0-2])$', str(mes or '')):
         raise ValueError(f'competência inválida: {mes!r} (use AAAA-MM)')
     return mes
-
-
-# 16/10/26 (Lote D A2): saíram _mes_idx(), _inicio_bar() e em_garantia() — a garantia de 3 meses não existe mais (o bar nunca
-# tira do bolso: o mês que não fecha a mensalidade fica só com os 30% do que rendeu, sem cobrança da diferença).
 
 
 # ══ Banco ═════════════════════════════════════════════════════════════════════════════════
@@ -645,11 +631,6 @@ def definir_plano(conn, business_id, plano_cent=None, garantia_inicio=None, obs=
     agora = _agora(agora)
     if plano_cent is not None and (isinstance(plano_cent, bool) or int(plano_cent) != plano_cent or plano_cent < 0):
         return {'erro': 'plano_invalido'}
-    if garantia_inicio is not None:
-        try:
-            datetime.strptime(str(garantia_inicio), '%Y-%m-%d')
-        except ValueError:
-            return {'erro': 'data_invalida (use AAAA-MM-DD)'}
     b = _bar_por_id(conn, business_id)
     if b and plano_cent is not None and b.get('preco_trava_ate') and b.get('plano_cent') is not None:
         hoje = _agora(agora).replace(tzinfo=timezone.utc).astimezone(BRT).strftime('%Y-%m-%d')
@@ -665,19 +646,17 @@ def definir_plano(conn, business_id, plano_cent=None, garantia_inicio=None, obs=
 
 
 def _bar_com_excecoes(conn, bar):
-    """dict(bar) + as exceções de pubshow_pay_planos (plano_cent / garantia_inicio), quando existem.
+    """dict(bar) + as exceções de pubshow_pay_planos (plano_cent), quando existem.
     Lote D A1 (16/10/26): veio só o id (resumo_admin)? Lê o preço guardado do bar no pubshow_businesses."""
     d = dict(bar)
     if 'plano_cent' not in d:
         _b = _bar_por_id(conn, d['id'])
         if _b and _b.get('plano_cent') is not None:
             d['plano_cent'] = _b['plano_cent']
-    ex = _uma(conn, 'SELECT plano_cent, garantia_inicio FROM pubshow_pay_planos WHERE business_id=?', (int(d['id']),))
+    ex = _uma(conn, 'SELECT plano_cent FROM pubshow_pay_planos WHERE business_id=?', (int(d['id']),))
     if ex:
         if ex['plano_cent'] is not None:
             d['plano_cent'] = ex['plano_cent']
-        if ex['garantia_inicio']:
-            d['garantia_inicio'] = ex['garantia_inicio']
     return d
 
 

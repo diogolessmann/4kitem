@@ -83,7 +83,6 @@ _PIX_CONF_SOMA = "(pix_conferido IS NULL OR pix_conferido IN ('HISTORICO','ADMIN
 _DIAS_SEMANA = ('segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo')
 _MESES = ('janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro',
           'novembro', 'dezembro')
-_MES_ABREV = ('jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez')
 
 
 # ══ Pequenos ajudantes ════════════════════════════════════════════════════════════════════════════════════════
@@ -1288,11 +1287,10 @@ def montar(conn, agora, leitura=None):
     dia = f"{_DIAS_SEMANA[ab.weekday()]} {ab.strftime('%d/%m')} · {ab.strftime('%H:%M')}"
     noite_desde = 'desde 12h de ontem' if L['noite_ontem'] else 'desde 12h'
     return {
-        'agora_txt': dia, 'agora_utc': _txt(agora),
-        'teste_nomes': [nome[i] for i in sorted(teste_ids)],
+        'agora_txt': dia,
         'noite': {'total': _r(noite_cent), 'txt': brl(_r(noite_cent)), 'n': noite_n, 'desde': noite_desde},
         'deve': {'total': deve, 'txt': brl(deve), 'teste': deve_teste, 'teste_txt': brl(deve_teste),
-                 'asaas': deve_asaas, 'efi': deve_efi, 'repasses_txt': brl(rep['total_devido']),
+                 'asaas': deve_asaas, 'efi': deve_efi,
                  'karaoke_txt': (f"{brl(round(sum(k['valor'] for k in _kara), 2))} · {_ps._karaoke_vezes(deve_kara_n)}"
                                  if deve_kara_n else '')},
         'todos': {'hoje_txt': brl(_r(noite_cent)), 'semana_txt': brl(_r(_soma('sem_cob'))),
@@ -1300,7 +1298,7 @@ def montar(conn, agora, leitura=None):
         'a_devolver': {'asaas': _r(dev_asaas), 'efi': _r(dev_efi)},
         'ja_devolvido_efi': [x['id'] for x in ja_devolvido],
         'sinal': sinal, 'avisos': avisos, 'avisos_vis': avisos[:vis_n],
-        'avisos_mais': mais, 'mais_txt': mais_txt, 'n_vermelhos': nr, 'n_laranjas': na,
+        'avisos_mais': mais, 'mais_txt': mais_txt,
         'linhas': linhas, 'linhas_falha': linhas_falha, 'lido': bool(leitura), 'completo': bool(leitura and leitura.get('completo')),
         'mes': mes, 'contas': contas, 'teste': teste, 'perdidos': perdidos,
         'tarifas': {'asaas': T['asaas'], 'asaas_txt': brl(T['asaas']),

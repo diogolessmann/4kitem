@@ -229,22 +229,6 @@ class EfiClient:
         except Exception as e:
             return {'erro': str(e)[:200]}
 
-    def listar_cobrancas(self, inicio, fim, status=None, pagina=0, itens=100, timeout=10):
-        """GET /v2/cob?inicio=&fim= [L]. Filtro 'status' e paginação = padrão BCB [H na Efí]."""
-        params = {'inicio': self._rfc3339(inicio), 'fim': self._rfc3339(fim),
-                  'paginacao.paginaAtual': int(pagina), 'paginacao.itensPorPagina': int(itens)}
-        if status:
-            params['status'] = status
-        try:
-            st, j = self._req('GET', '/v2/cob', params=params, timeout=timeout)
-            if st != 200 or not isinstance(j, dict):
-                return self._erro(st, j)
-            pag = (j.get('parametros') or {}).get('paginacao') or {}
-            return {'cobs': j.get('cobs') or [], 'pagina': pag.get('paginaAtual', pagina),
-                    'paginas': pag.get('quantidadeDePaginas', 1)}
-        except Exception as e:
-            return {'erro': str(e)[:200]}
-
     # ══ Devolução ══
     def consultar_devolucao(self, e2eid, id_devolucao, timeout=6):
         """GET /v2/pix/:e2eId/devolucao/:id [L]. status EM_PROCESSAMENTO|DEVOLVIDO|NAO_REALIZADO [L]."""
@@ -336,15 +320,5 @@ class EfiClient:
             if st in (200, 204):
                 return {'ok': True}
             return self._erro(st, j)
-        except Exception as e:
-            return {'erro': str(e)[:200]}
-
-    def split_consultar_cob(self, txid, timeout=6):
-        """GET /v2/gn/split/cob/:txid [L] (cobrança + split vinculado)."""
-        try:
-            st, j = self._req('GET', f'/v2/gn/split/cob/{txid}', timeout=timeout)
-            if st != 200:
-                return self._erro(st, j)
-            return j or {}
         except Exception as e:
             return {'erro': str(e)[:200]}

@@ -1113,10 +1113,6 @@ async function jaPaguei() {
     setTimeout(solta, ({{ pausa_resta|default(0)|int }} + 3) * 1000);
   })();</script>
   {%- endif %}
-  {%- if efi_sem_conta %}
-  {# Lote C, fatia b (16/10/26): Efí ligada e o bar sem a conta Efí conectada — o POST já recusa (MSG_EFI_SEM_CONTA) #}
-  <div id="efi-sem-conta" class="aviso-curto">⏸️ Os momentos pagos ainda não estão ligados neste bar. A música grátis funciona normal.</div>
-  {%- endif %}
   <div class="pedidos-grid cardapio-grade{% if pausado %} pausado{% endif %}" id="grid-section"{% if pausado %} aria-disabled="true"{% endif %}>
     {%- if 'flash' in tipos %}
     <div class="item item-furar" role="button" tabindex="0" id="item-furar" onclick="irBusca('flash')">
@@ -1458,7 +1454,7 @@ async function jaPaguei() {
     convite "🎁 Mandar uma música pra NOME" abre a 💌 de hoje com o "pra quem" preenchido. O celular pergunta no
     /api/fila-info?so=parab (a cada 20 s e só com a página à vista; nada de endpoint de polling novo) #}
 {%- set _plt_on = b.parab_plateia is not defined or b.parab_plateia is none or b.parab_plateia %}
-{%- set _plt_cv = 'dedicatoria' in tipos and not pausado and not efi_sem_conta %}
+{%- set _plt_cv = 'dedicatoria' in tipos and not pausado %}
 {#- revisão e2 (N2): só onde o 🎂 está à venda (sem ele o celular nem pergunta) #}
 {%- if 'parabens' in tipos and (_plt_on or _plt_cv) %}
 <div id="plt" role="region" aria-label="Parabéns">

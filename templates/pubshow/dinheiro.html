@@ -75,15 +75,13 @@ nav strong{font-size:15px}
   <div class="card" id="din-mes">
     {#- Lote D B (16/10/26, aprovado): a 1ª LINHA é o que caiu na conta do bar no mês (linha inteira, sozinha);
         o que os clientes pagaram e as gorjetas vêm embaixo. CC2/VCa-07: o valor que caiu de verdade (repasses do
-        split), nunca o total dos momentos. Sem conta conectada, a 1ª linha é o aviso (nada cai). #}
+        split), nunca o total dos momentos. #}
     {% if conta %}
     <div class="topo-caiu" id="din-caiu-topo">
       <div class="rot">Caiu na conta do bar em {{ mes_nome.split(' ')[0] }}</div>
       <div class="big ok" id="din-caiu-big">{{ brl_cent(caiu_cent.casa) }}</div>
       <div class="mini" id="din-caiu">Na conta ••••{{ conta.efi_conta[-4:] }} da Efí: {{ brl_cent(caiu_cent.casa) }} dos momentos{% if caiu_cent.gorjeta %} e {{ brl_cent(caiu_cent.gorjeta) }} de gorjetas{% endif %}.</div>
     </div>
-    {% else %}
-    <div class="sub aviso" id="din-caiu" style="margin:0 0 10px">Conta Efí do bar ainda não conectada: os momentos pagos estão pausados até você conectar a conta (passo 4 no painel).</div>
     {% endif %}
     <div class="dois">
       <div class="box"><div class="rot">Pagos pelos clientes</div><div class="big" id="din-momentos">{{ brl_cent(f.momentos_cent) }}</div><div class="mini">momentos do mês</div></div>

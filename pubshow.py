@@ -1191,8 +1191,6 @@ def _somar_pagos_fora_da_efi(conn, bid, de, ate, conta):
 # Decisão do Diogo: o dinheiro do bar cai direto na conta Efí dele e a mensalidade sai pelo split. Liga bar a
 # bar (PUBSHOW_EFI_BARES). Lista vazia = NENHUMA função do pubshow_pay é chamada: o caminho de hoje fica igual.
 # 17/10/26 (caminho único): split só com a conta Efí do bar aceita; sem ela o bar da lista vende pela ponte.
-MSG_EFI_SEM_CONTA = ('Os momentos pagos ainda não estão ligados neste bar. '
-                     'A música grátis funciona normal: escolhe uma e manda! 🎵')
 
 
 def _efi_ligado() -> bool:
@@ -5098,10 +5096,6 @@ def jukebox(token, pix_id=None):
                         _kara_meu = _km[0] if _km else None
                     except Exception as ex:
                         log.warning('[PUBSHOW] karaokê: pedido do celular na fila: %s', ex)
-                if usar_pix and _efi and not erro and not pix_pendente and not _efi_conta_ok(b):
-                    # Lote C: Efí ligada e o bar SEM conta Efí conectada → sem momento pago (o dinheiro dele nunca
-                    # cai na conta do PubShow). A música grátis segue normal; o painel avisa o dono (passo 4).
-                    erro = MSG_EFI_SEM_CONTA
 
                 if usar_pix and not erro and not pix_pendente:
                     # ── Anti-spam: não cria pedido duplicado em menos de 60s ────────
@@ -5231,8 +5225,7 @@ def jukebox(token, pix_id=None):
                             conn3 = get_pubshow_db()
                             conn3.execute("DELETE FROM pubshow_pedidos WHERE id=? AND status='aguardando_pix'", (pedido_id,))
                             conn3.commit(); conn3.close()
-                            erro = (MSG_EFI_SEM_CONTA if pay.get('erro') == 'bar_sem_conta_efi'
-                                    else 'Pagamento indisponível agora, tenta de novo em instantes.')
+                            erro = 'Pagamento indisponível agora, tenta de novo em instantes.'
                             if _kara_pix:   # 🎤 03/11/26 (TRILHO_PIX item 6): nunca vira grátis sozinho, e o dono fica sabendo
                                 erro, erro_tipo = _K.MSG_PIX_FALHOU, 'karaoke_pix_falhou'
                                 _karaoke_pix_falhou(b['id'])
@@ -5513,8 +5506,6 @@ def jukebox(token, pix_id=None):
                            # asaas_ativo = "PIX por gateway" (Asaas, ponte Efí ou split): QR automático + taxa no total
                            asaas_ativo=_gw,
                            pix_conv=_taxa_pix_bar(b, 'flash'),
-                           # Efí ligada e o bar sem a conta Efí conectada: momentos pagos indisponíveis (só música grátis)
-                           efi_sem_conta=(_efi and not _efi_conta_ok(b)),
                            # o celular só lembra o nome que o servidor ACEITOU (16/10/26, V4-02); no parabéns, o
                            # de quem manda (C2); na reabertura por GET, nada muda
                            nome_aceito=(_nome_lembrar or '') if (sucesso or pix_pendente) else '',
@@ -10760,7 +10751,6 @@ def painel():
     # Lote C, fatia b (16/10/26): card "💰 Meu dinheiro" (só Efí ligada pro bar E conta conectada) e o retorno
     # do formulário do passo 4 (?conta_efi=ok|<erro>). Falhou a leitura do livro-caixa = sem card, nunca 500.
     _efi_bar = _efi_para(bd)
-    _efi_sem_conta = _efi_bar and not _efi_conta_ok(bd)
     # 17/10/26 (caminho único): bar da lista sem a conta aceita vende pela PONTE e vê o passo 4 pra conectar a conta
     # (aí vira split). efi_conta_salva = salvou, mas a Efí ainda não aceitou (o robô confere de novo a cada 10 min).
     _efi_lista_bar = _efi_lista(bd)
@@ -10788,7 +10778,7 @@ def painel():
         except Exception as _ex_cm:
             log.warning('[PUBSHOW] textos da Efí do bar %s não leram: %s', bd['id'], _ex_cm)
     meu_dinheiro = None
-    if _efi_bar and not _efi_sem_conta:
+    if _efi_bar:
         try:
             meu_dinheiro = _meu_dinheiro(bd)
         except Exception as _ex_md:
@@ -10802,7 +10792,7 @@ def painel():
     # VCb-01 (16/10/26): a conta passou no passo 4 mas a Efí recusou o split no último momento pago (todo momento
     # dá "Pagamento indisponível"): aviso fixo no topo de Hoje + o formulário do passo 4 reaberto pra corrigir
     efi_split_recusado = False
-    if _efi_bar and not _efi_sem_conta:
+    if _efi_bar:
         try:
             _cs = _pp_conn()
             try:
@@ -10918,10 +10908,8 @@ def painel():
                            timedelta=timedelta,
                            assinatura=dict(assinatura) if assinatura else None,
                            asaas_ativo=_gateway_ativo(bd),   # Asaas, ponte Efí ou split: PIX confirma sozinho
-                           # Lote C (16/10/26): Efí ligada pro bar (link "Meu dinheiro") e, sem a conta Efí
-                           # conectada, o aviso de que os momentos pagos estão indisponíveis (passo 4)
+                           # Lote C (16/10/26): Efí ligada pro bar (link "Meu dinheiro")
                            efi=_efi_bar,
-                           efi_sem_conta=_efi_sem_conta,
                            efi_passo4=_efi_lista_bar, efi_ponte=efi_ponte, efi_conta_salva=efi_conta_salva,
                            promo_ativa=bool(bd.get('promo_msg') and bd.get('promo_expira') and bd['promo_expira'] > datetime.now().strftime('%Y-%m-%dT%H:%M:%S')))
 
@@ -11419,15 +11407,13 @@ def dia_do_pagamento(agora=None):
 
 
 # ── Lote D A3 (16/10/26): aviso de pausa 7 dias antes (só modo Efí) ─────────────────────────────────────────────
-def _texto_pausa(b, pz, sem_conta=False):
+def _texto_pausa(b, pz):
     if pz['pausado']:
         return ('⏸️ O PubShow está pausado neste bar: faz mais de 60 dias sem nenhum momento pago. Os momentos, a '
                 f'música e a TV estão parados. Pra religar, fale com o suporte no WhatsApp {SUPORTE_WA_FMT}.')
     return (f'⚠️ Faz {pz["dias"]} dias que nenhum momento é pago no PubShow do {b["nome"]}. Se nenhum momento for '
             f'pago até {pz["pausa_em_brt"]}, o PubShow pausa neste bar (momentos, música e TV). '
-            + ('Pra continuar, conecte a conta Efí do bar no passo 4 do painel ou fale com o suporte no WhatsApp '
-               f'{SUPORTE_WA_FMT}.' if sem_conta else
-               f'Pra continuar, é só vender um momento, ou fale com o suporte no WhatsApp {SUPORTE_WA_FMT}.'))
+            + f'Pra continuar, é só vender um momento, ou fale com o suporte no WhatsApp {SUPORTE_WA_FMT}.')
 
 
 def _precos_acima_do_teto(b):
@@ -11513,14 +11499,12 @@ def avisos_pausa(agora=None):
             try:
                 # robo=True: o robô marca que viu o bar na Efí (17/10/26, CD2: quem volta depois de 1 dia fora recomeça)
                 pz = pubshow_pay.pausa_do_bar(cx, b, agora, robo=True)
-                sem_conta = not pubshow_pay.conta_do_bar(cx, b['id'])
                 mandar = (pz['aviso'] and not pz['avisado']
                           and pubshow_pay.marcar_aviso_pausa(cx, b['id'], pz['ref'], agora))
             finally:
                 cx.close()
             if mandar:
-                # VDA-05: sem conta Efí ele não consegue "vender um momento" (momentos pagos ficam indisponíveis)
-                _manda_ao_dono(b, _texto_pausa(b, pz, sem_conta), 'PUBSHOW — aviso de pausa', 'Aviso de pausa',
+                _manda_ao_dono(b, _texto_pausa(b, pz), 'PUBSHOW — aviso de pausa', 'Aviso de pausa',
                                os_dois=True)
                 out['avisados'] += 1
         except Exception as ex:
