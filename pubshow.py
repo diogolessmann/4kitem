@@ -2945,7 +2945,7 @@ def _tipos_config(b=None):
     """Tipos que o gerente vê nas configurações (sem os ocultos do cliente). ⏩ Pular a espera (20/10/26): só no
     painel do bar que cobra pela Efí (sem o bar, fica de fora). 27/10/26 (D6): o Donate para o sistema nunca."""
     return {k: v for k, v in TIPOS_PEDIDO.items()
-            if k not in TIPOS_OCULTOS
+            if k not in TIPOS_OCULTOS and (k != 'pular_espera' or (b is not None and _pular_espera_para(b)))
             and (k != 'garcom' or (b is not None and _garcom_para(b)))   # 🙋 15/11/26: idem, só na Efí
             and (k != 'vip' or (b is not None and _super_para(b)))   # 🚀 23/11/26: idem, só com PIX automático
             and k != 'donate_sistema'}
@@ -6699,6 +6699,12 @@ def api_status(code):
         (b['id'],)
     ).fetchone()[0]
 
+    # Pedidos aguardando PIX: para mostrar badge no painel do bar
+    aguardando_pix = conn.execute(   # conferência final 28/10/26 (D2): sem o Donate para o sistema
+        'SELECT COUNT(*) FROM pubshow_pedidos WHERE business_id=? AND status="aguardando_pix" AND tipo<>"donate_sistema"',
+        (b['id'],)
+    ).fetchone()[0]
+
     # Promoção Relâmpago — verifica se ainda está dentro do prazo
     promo = None
     if b['promo_msg'] and b['promo_expira']:
@@ -6729,6 +6735,7 @@ def api_status(code):
         'pedido_musica':  _pedido_para_tv(pedido_musica),
         'garcom':         _pedido_para_tv(pedido_garcom),   # 🙋 15/11/26
         'total_fila':     total_fila,
+        'aguardando_pix': aguardando_pix,
         'promo':          promo,
         'skip_seq':       b['skip_seq'] or 0,
         # ⏸️ 25/10/26: música pausada pelo dono (a TV antiga ignora). Não é o 'pausado' da Efí (esse tira a TV do ar)

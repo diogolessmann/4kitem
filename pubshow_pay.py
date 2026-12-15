@@ -631,6 +631,11 @@ def definir_plano(conn, business_id, plano_cent=None, garantia_inicio=None, obs=
     agora = _agora(agora)
     if plano_cent is not None and (isinstance(plano_cent, bool) or int(plano_cent) != plano_cent or plano_cent < 0):
         return {'erro': 'plano_invalido'}
+    if garantia_inicio is not None:
+        try:
+            datetime.strptime(str(garantia_inicio), '%Y-%m-%d')
+        except ValueError:
+            return {'erro': 'data_invalida (use AAAA-MM-DD)'}
     b = _bar_por_id(conn, business_id)
     if b and plano_cent is not None and b.get('preco_trava_ate') and b.get('plano_cent') is not None:
         hoje = _agora(agora).replace(tzinfo=timezone.utc).astimezone(BRT).strftime('%Y-%m-%d')
