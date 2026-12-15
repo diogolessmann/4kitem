@@ -1278,14 +1278,14 @@
 
   <!-- ⚡ Promoção relâmpago: linha própria (crítico leigo M5: é ao vivo, não "mexe uma vez" como a propaganda) -->
   <details class="card mais-item" id="box-promo"{% if promo_ativa %} style="border-color:rgba(249,115,22,.5)"{% endif %}>
-    <summary>⚡ Promoção relâmpago <span class="resumo">{% if promo_ativa %}no ar até {{ (b.promo_expira or '')[11:16] }}{% endif %}</span></summary>
+    <summary>⚡ Promoção relâmpago <span class="resumo">{% if promo_ativa %}no ar até {{ promo_fim_txt }}{% endif %}</span></summary>
     <div class="dentro" id="sec-promo">
     {% if promo_ativa %}
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.3);border-radius:12px">
       <span style="font-size:28px">{{ b.promo_emoji or '🍺' }}</span>
       <div>
         <div style="font-size:15px;font-weight:800;color:#fb923c">{{ b.promo_msg }}</div>
-        <div style="font-size:12px;color:#8888aa;margin-top:2px">⏱️ Encerra: {{ (b.promo_expira or '')[11:16] }}</div>
+        <div style="font-size:12px;color:#8888aa;margin-top:2px">⏱️ Encerra: {{ promo_fim_txt }}</div>{#- 15/12/26 (leva39, P5-03): no relógio do bar #}
       </div>
     </div>
     <form method="POST" action="/pubshow/painel/promo">

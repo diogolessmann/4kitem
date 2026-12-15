@@ -1683,8 +1683,9 @@ def _gerar_jukebox_token():
     return ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(12))
 
 
-def _ts_to_brt(ts: str) -> str:
+def _ts_to_brt(ts: str, horas: int = -3) -> str:
     """Converte um timestamp ISO (UTC ou sem fuso) para horário de Brasília (UTC-3).
+    15/12/26 (leva39, P1-03): horas = o fuso do bar (-4 no Garage); sem nada, -3 como sempre.
     Se o servidor já estiver em BRT (TZ=America/Sao_Paulo), detecta e não duplica.
     Retorna string no formato 'YYYY-MM-DD HH:MM:SS' já em hora local Brasil.
     """
@@ -1699,18 +1700,20 @@ def _ts_to_brt(ts: str) -> str:
         # ignora o TZ do SO). Então converte sempre UTC→BRT (UTC-3), igual as
         # queries SQL com '-3 hours'. (A detecção de "servidor BRT" quebrava
         # justamente quando TZ=America/Sao_Paulo era setado no Railway.)
-        dt_brt = dt - timedelta(hours=3)
+        dt_brt = dt + timedelta(hours=horas)
         return dt_brt.strftime('%Y-%m-%d %H:%M:%S')
     except Exception:
         return ts[:19].replace('T', ' ')
 
 
-def _pedidos_com_hora_local(pedidos: list) -> list:
-    """Converte created_at de cada pedido para hora de Brasília."""
+def _pedidos_com_hora_local(pedidos: list, b=None) -> list:
+    """Converte created_at de cada pedido para hora de Brasília.
+    15/12/26 (leva39, P1-03): com o bar, no relógio dele (_fuso_do_bar; o Garage é -4); sem fuso, Brasília."""
+    off = _fuso_do_bar(b) if b is not None else None
     resultado = []
     for p in pedidos:
         d = dict(p) if not isinstance(p, dict) else p
-        d['created_at'] = _ts_to_brt(d.get('created_at', ''))
+        d['created_at'] = _ts_to_brt(d.get('created_at', ''), -3 if off is None else off)
         resultado.append(d)
     return resultado
 
@@ -2356,6 +2359,20 @@ def _agora_do_bar(b):
     """Hora de agora no relógio do bar (datetime sem fuso). Sem fuso gravado: datetime.now(), como sempre foi."""
     off = _fuso_do_bar(b)
     return datetime.now() if off is None else datetime.utcnow() + timedelta(hours=off)
+
+
+def _promo_fim_txt(b):
+    """15/12/26 (leva39, P5-03): o "Encerra HH:MM" da promoção relâmpago no relógio do bar (o Garage é -4). O promo_expira
+    é gravado no relógio do servidor; bar sem fuso ou com Brasília (-3): a hora gravada, como sempre foi."""
+    exp = b.get('promo_expira') or ''
+    off = _fuso_do_bar(b)
+    if off is None or off == -3 or len(exp) < 16:
+        return exp[11:16]
+    try:   # a diferença bar x servidor em minutos inteiros (sem o microssegundo entre as 2 leituras do relógio)
+        _dif = timedelta(minutes=round((_agora_do_bar(b) - datetime.now()).total_seconds() / 60))
+        return (datetime.fromisoformat(exp[:19]) + _dif).strftime('%H:%M')
+    except Exception:
+        return exp[11:16]
 
 
 def _jukebox_aberto(b):
@@ -6198,6 +6215,9 @@ def _brinde_proximo(b, excluir_id=None):
     sai = livre + timedelta(minutes=BRINDE_INTERVALO_MIN * espera)
     if sai - agora < timedelta(minutes=1):
         return ''
+    off = _fuso_do_bar(b)   # 15/12/26 (leva39, P3-02): a hora no relógio do bar (o Garage é -4); sem fuso, Brasília
+    if off is not None:
+        sai += timedelta(hours=off + 3)
     return f'{sai.hour}h{sai.minute:02d}'
 
 
@@ -10963,7 +10983,7 @@ def painel():
                            **_karaoke_painel_flags(bd),
                            estilos_bar=ESTILOS_BAR,   # Lote D C (16/10/26): os 5 botões do Estilo do bar
                            no_ar_txt=_no_ar_txt(bd), yt_txt=_yt_txt(bd),   # 20/10/26: 📺 No ar e o Pedir do YouTube
-                           pedidos_hoje=_pedidos_com_hora_local([dict(p) for p in pedidos_hoje]),
+                           pedidos_hoje=_pedidos_com_hora_local([dict(p) for p in pedidos_hoje], bd),
                            # 29/10/26 (estilos 2): o que acende (o salvo, a mesma regra da TV e do celular), os botões
                            # com acervo e os títulos pequenos dos grupos
                            estilo_estado=_estilo_estado(bd), estilos_visiveis=_estilos_com_acervo(),
@@ -10982,10 +11002,10 @@ def painel():
                                           for k, v in _tipos_config(bd).items()} if _ponte_efi_para(bd) else
                                          {k: (dict(v, preco=_preco_garcom(bd) or 0) if k == 'garcom' else v)
                                           for k, v in _tipos_config(bd).items()}),
-                           fila=_pedidos_com_hora_local([dict(f) for f in fila]),
-                           aguardando_pix=_pedidos_com_hora_local([dict(p) for p in aguardando_pix]),
+                           fila=_pedidos_com_hora_local([dict(f) for f in fila], bd),
+                           aguardando_pix=_pedidos_com_hora_local([dict(p) for p in aguardando_pix], bd),
                            # 😏 16/11/26 (L2): "⏱️ falta X min" em cada cantada paga (_ok_com_prazo)
-                           aguardando_ok=_pedidos_com_hora_local(_ok_com_prazo([dict(p) for p in aguardando_ok])),
+                           aguardando_ok=_pedidos_com_hora_local(_ok_com_prazo([dict(p) for p in aguardando_ok]), bd),
                            cantada_ok_min=CANTADA_OK_SEG // 60,
                            garcom_devolver=garcom_devolver,   # 🙋 16/11/26 (L1): "✅ Devolvi em dinheiro"
                            # 27/10/26 (D6): o Donate para o sistema não existe pro dono (nem no TIPOS_INFO do JS)
@@ -11027,6 +11047,7 @@ def painel():
                            # Lote C (16/10/26): Efí ligada pro bar (link "Meu dinheiro")
                            efi=_efi_bar,
                            efi_passo4=_efi_lista_bar, efi_ponte=efi_ponte, efi_conta_salva=efi_conta_salva,
+                           promo_fim_txt=_promo_fim_txt(bd),   # 15/12/26 (leva39, P5-03): no relógio do bar
                            promo_ativa=bool(bd.get('promo_msg') and bd.get('promo_expira') and bd['promo_expira'] > datetime.now().strftime('%Y-%m-%dT%H:%M:%S')))
 
 
@@ -13352,11 +13373,13 @@ def painel_relatorio():
                for d in sorted(set(_n_dia) | set(_rec_dia))]
 
     # Pedidos por hora do dia — últimos 30 dias (horários de pico)
+    # 15/12/26 (leva39, P6-09): hora e dia da semana no relógio do bar (o Garage é -4); sem fuso, Brasília
+    _fz_rel = f"{-3 if _fuso_do_bar(b) is None else _fuso_do_bar(b)} hours"
     por_hora_raw = conn.execute(
-        '''SELECT CAST(strftime('%H', datetime(created_at, '-3 hours')) AS INTEGER) hora, COUNT(*) n
+        '''SELECT CAST(strftime('%H', datetime(created_at, ?)) AS INTEGER) hora, COUNT(*) n
            FROM pubshow_pedidos WHERE business_id=? AND status!="aguardando_pix" AND tipo<>"donate_sistema"
            AND created_at>=datetime("now", "-30 days")
-           GROUP BY hora ORDER BY hora''', (b['id'],)
+           GROUP BY hora ORDER BY hora''', (_fz_rel, b['id'])
     ).fetchall()
     # Normaliza para 0..23 com zeros nos horários sem pedido
     horas_dict = {row['hora']: row['n'] for row in por_hora_raw}
@@ -13364,10 +13387,10 @@ def painel_relatorio():
 
     # Pedidos por dia da semana (0=Dom ... 6=Sáb) — últimos 30 dias
     por_weekday_raw = conn.execute(
-        '''SELECT CAST(strftime('%w', datetime(created_at, '-3 hours')) AS INTEGER) wd, COUNT(*) n
+        '''SELECT CAST(strftime('%w', datetime(created_at, ?)) AS INTEGER) wd, COUNT(*) n
            FROM pubshow_pedidos WHERE business_id=? AND status!="aguardando_pix" AND tipo<>"donate_sistema"
            AND created_at>=datetime("now", "-30 days")
-           GROUP BY wd''', (b['id'],)
+           GROUP BY wd''', (_fz_rel, b['id'])
     ).fetchall()
     dias_semana = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
     wd_dict = {row['wd']: row['n'] for row in por_weekday_raw}
