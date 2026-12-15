@@ -2947,7 +2947,7 @@ def _tipos_config(b=None):
     """Tipos que o gerente vê nas configurações (sem os ocultos do cliente). ⏩ Pular a espera (20/10/26): só no
     painel do bar que cobra pela Efí (sem o bar, fica de fora). 27/10/26 (D6): o Donate para o sistema nunca."""
     return {k: v for k, v in TIPOS_PEDIDO.items()
-            if k not in TIPOS_OCULTOS and (k != 'pular_espera' or (b is not None and _pular_espera_para(b)))
+            if k not in TIPOS_OCULTOS
             and (k != 'garcom' or (b is not None and _garcom_para(b)))   # 🙋 15/11/26: idem, só na Efí
             and (k != 'vip' or (b is not None and _super_para(b)))   # 🚀 23/11/26: idem, só com PIX automático
             and k != 'donate_sistema'}
@@ -4029,14 +4029,13 @@ def index():
                          'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]},
     ]
     return render_template('pubshow/landing.html',
-                           planos=PLANOS, canais=CANAIS,
+                           planos=PLANOS,
                            total_videos=total_videos, total_canais=total_canais,
                            modelo_novo=modelo_novo, taxa=taxa, taxa_txt=taxa_txt, momentos=momentos,
-                           donate_txt=' · '.join(f'{v:.0f}' for v in DONATE_VALORES['donate_bar']),
                            gorjeta_sem_taxa=bool(modelo_novo and rg['taxa_gorjeta'] <= 0),
                            # Lote D B (16/10/26): a calculadora e o texto leem o MESMO % do FAQ (era a garantia, que saiu)
                            mensal_pct=(rg['pct'] if modelo_novo else 0),
-                           fundador_vagas=vagas, fundador_txt=fundador,
+                           fundador_txt=fundador,
                            faq=faq, ld_json=ld, plano_em_dia=plano_em_dia, efi_logado=efi_logado,
                            planos_site=planos_site(),   # 💎 23/11/26: os 3 planos do #preco
                            calc_val=calc_val_basico(momentos),   # 💎 a calculadora: a média do Básico
@@ -4292,9 +4291,8 @@ def bem_vindo():
     # Lote D B (16/10/26): modo Efí → a frase "Sem mensalidade do bolso…" no lugar do teste grátis + passo da conta Efí
     # 17/10/26 (caminho único): o bar recém-cadastrado ainda não tem conta (vende pela ponte): conta a lista
     _efi = _efi_lista(b)
-    return render_template('pubshow/bem_vindo.html', b=dict(b), planos=PLANOS, canais=CANAIS,
-                           nivel=_nivel_do_bar(b), musica_preco_txt=_musica_preco_txt(b),   # 💎 23/11/26: o Zero
-                           musica_paga=_musica_paga(b), plano_frase=plano_frase_txt(b),   # (a regra que cobra)
+    return render_template('pubshow/bem_vindo.html', b=dict(b), planos=PLANOS,
+                           nivel=_nivel_do_bar(b), plano_frase=plano_frase_txt(b),   # 💎 23/11/26 (a regra que cobra)
                            efi_modo=_efi, sem_bolso_txt=(_texto_sem_bolso(b) if _efi else ''),
                            dica_2_bares=_dica_2_bares(_efi))
 
@@ -4423,8 +4421,7 @@ def cadastro():
     # Lote D B (16/10/26): o cadastro fala do jeito do modo em que o bar NOVO vai nascer (Efí só com EFI_BARES='*')
     _efi = _efi_cadastro_novo()
     return render_template('pubshow/cadastro.html', erro=erro,
-                           planos=PLANOS, plano_sel=plano_sel,
-                           tipos=TIPOS_ESTABELECIMENTO, form=form,
+                           form=form,
                            efi_modo=_efi, sem_bolso_txt=(_texto_sem_bolso() if _efi else ''),
                            dica_2_bares=_dica_2_bares(_efi))
 
@@ -4568,7 +4565,7 @@ def tv(code):
                            # 📸 10/12/26: o bloco das fotos só existe na página com fotos_on (bar não vip = página de antes)
                            # (só o nome do arquivo: a pasta /pubshow/slide/<code>/ a TV monta; poupa ~33 B por foto)
                            fotos_on=fotos_on, fotos=[u.rsplit('/', 1)[1] for u in fotos], foto_s=foto_s, foto_c=foto_c,
-                           tv_qr_b64=tv_qr_b64, jukebox_url=_jk_url,
+                           tv_qr_b64=tv_qr_b64,
                            precos_canto=_precos_canto_tv(b),   # 24/10/26 (momentos no telão, visual): o canto das cenas
                            canais_estilo=canais_estilo,   # 29/10/26: a troca automática não sai do estilo do bar
                            # 🔇 17/10/26: grupo de TODO canal (o painel pode pôr a TV num canal fora da lista dela)
@@ -4597,7 +4594,7 @@ def _qr_preco_tv(b):
     Bar que desligou o furar a fila: só "GRÁTIS". V-S5-06: o /api/status manda este texto também, então o
     happy hour que começa/acaba com a TV aberta muda o preço da TV junto com o do celular."""
     fura = _furar_preco_tv(b)
-    _mus = ('música ' + _musica_preco_txt(b)) if _musica_paga(b) else 'GRÁTIS'   # 💎 23/11/26: no Zero a música é paga
+    _mus = 'GRÁTIS'
     if fura is None:
         return _mus
     pix = bool(_gateway_ativo(b) or (b['requer_pix'] and b['pix_key']))
@@ -4614,8 +4611,8 @@ def _furar_preco_tv(b):
     return 'R$ ' + (f'{_fl:.0f}' if abs(_fl - round(_fl)) < 0.005 else f'{_fl:.2f}').replace('.', ',')
 
 
-_TIPOS_CANTO_TV = ('flash', 'parabens', 'dedicatoria', 'brinde', 'chegada', 'casamento', 'donate_bar', 'cantada',
-                   'salve', 'vip')   # 27/10/26: 'gorjeta' → 'donate_bar'. 🚀 23/11/26: + o super (na vinheta dele)
+_TIPOS_CANTO_TV = ('flash', 'parabens', 'dedicatoria', 'brinde', 'cantada',
+                   'salve', 'vip')   # 🚀 23/11/26: + o super (na vinheta dele)
 
 
 def _precos_canto_tv(b):
@@ -6313,15 +6310,6 @@ def _noite_vale(r):
     return r['status'] != 'recusado' or bool(r['exibido_at'])
 
 
-def _noite_tocou(r):
-    """Quando começou a tocar, em UTC (o exibido_at é Brasília); '' se não começou."""
-    try:
-        return (datetime.strptime(r['exibido_at'][:19], '%Y-%m-%d %H:%M:%S')
-                + timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S')
-    except Exception:
-        return ''
-
-
 def _noite_entrou(r):
     """Quando entrou na fila: o pago (👑 ⚡) na hora do PIX, o resto na hora do pedido."""
     return (r['pago_em'] or r['created_at']) if r['tipo'] in ('vip', 'flash') else r['created_at']
@@ -6720,12 +6708,6 @@ def api_status(code):
         (b['id'],)
     ).fetchone()[0]
 
-    # Pedidos aguardando PIX: para mostrar badge no painel do bar
-    aguardando_pix = conn.execute(   # conferência final 28/10/26 (D2): sem o Donate para o sistema
-        'SELECT COUNT(*) FROM pubshow_pedidos WHERE business_id=? AND status="aguardando_pix" AND tipo<>"donate_sistema"',
-        (b['id'],)
-    ).fetchone()[0]
-
     # Promoção Relâmpago — verifica se ainda está dentro do prazo
     promo = None
     if b['promo_msg'] and b['promo_expira']:
@@ -6756,7 +6738,6 @@ def api_status(code):
         'pedido_musica':  _pedido_para_tv(pedido_musica),
         'garcom':         _pedido_para_tv(pedido_garcom),   # 🙋 15/11/26
         'total_fila':     total_fila,
-        'aguardando_pix': aguardando_pix,
         'promo':          promo,
         'skip_seq':       b['skip_seq'] or 0,
         # ⏸️ 25/10/26: música pausada pelo dono (a TV antiga ignora). Não é o 'pausado' da Efí (esse tira a TV do ar)
@@ -7334,29 +7315,6 @@ def api_videos(categoria):
     if _nt:
         videos = [v for v in videos if not _nao_toca(_nt, v.get('titulo'), v.get('artista'))]
     return jsonify({'videos': videos, 'total': len(videos)})
-
-
-@pubshow_bp.route('/api/ranking/<code>')
-def api_ranking(code):
-    """Retorna top músicas pedidas nas últimas 6h para o bar (ranking da noite)."""
-    conn = get_pubshow_db()
-    b = conn.execute('SELECT id FROM pubshow_businesses WHERE code=?', (code,)).fetchone()
-    if not b:
-        conn.close()
-        return jsonify({'ranking': []})
-    rows = conn.execute(
-        '''SELECT titulo_pedido, COUNT(*) n
-           FROM pubshow_pedidos
-           WHERE business_id=? AND titulo_pedido IS NOT NULL
-           AND status != "aguardando_pix"
-           AND created_at >= datetime("now", "-6 hours")
-           GROUP BY titulo_pedido
-           ORDER BY n DESC
-           LIMIT 5''',
-        (b['id'],)
-    ).fetchall()
-    conn.close()
-    return jsonify({'ranking': [dict(r) for r in rows]})
 
 
 @pubshow_bp.route('/api/buscar-biblioteca')
@@ -8392,16 +8350,6 @@ def _musica_longa(b, youtube_id, tipo):
     return seg > YT_DUR_MAX_SEG
 
 
-def _palpites_artista(card):
-    """Quem é o artista de um card: o do título limpo ('Back In Black · AC/DC') e o canal, quando é do próprio
-    artista (selo oficial ou '- Topic')."""
-    canal = card.get('canal') or ''
-    ps = [pubshow_estilo.artista_do_titulo(card.get('titulo'))]
-    if card.get('oficial') or _yt_norm(canal).endswith(' topic'):
-        ps.append(_yt_canal_limpo(canal))
-    return [p for p in ps if p]
-
-
 def _categorias_curadas(ids):
     """{youtube_id: categoria} do acervo CURADO e ativo (o 'pedido_publico' fica fora: entrou pela porta do cliente)."""
     ids = [i for i in dict.fromkeys(ids) if i]
@@ -8980,13 +8928,10 @@ _KARAOKE_SEMEADO = {'dia': None}
 
 
 def _karaoke_tpl(b, tela_k=False):
-    """O template do celular: karaoke.html quando a requisição é da tela de cantar (quando ele existir), senão o
+    """O template do celular: karaoke.html quando a requisição é da tela de cantar, senão o
     jukebox.html de sempre. 09/11/26 (V2b): quem decide é a requisição (tela_k, calculado no jukebox()), não o modo do
     bar: com o modo ligado o jukebox continua sendo a página inicial."""
-    if tela_k and os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                    'templates', 'pubshow', 'karaoke.html')):
-        return 'pubshow/karaoke.html'
-    return 'pubshow/jukebox.html'
+    return 'pubshow/karaoke.html' if tela_k else 'pubshow/jukebox.html'
 
 
 def _karaoke_cache_limpar(bid=None):
@@ -8996,115 +8941,6 @@ def _karaoke_cache_limpar(bid=None):
     else:
         _KARAOKE_CACHE.pop(bid, None)
         _KARAOKE_ORDEM.pop(bid, None)
-
-
-# ── 🎤 09/11/26 (V2b): a migração do "Pedir qualquer música" dos bares que estavam com o modo ligado ──────────────────────
-# Até a V2a, ligar o modo tirava o 'musica_externa' dos bloqueados e guardava como estava em karaoke_yt_antes (1 = o bar
-# tinha a busca livre FECHADA). Na V2b o modo não mexe mais nisso; sem esta migração, o bar que estava ligado na subida
-# ficaria com a busca livre aberta pra sempre. Roda sozinha no 1º request do PubShow depois da subida (nada de pedir ao
-# dono pra desligar e religar): devolve o 'musica_externa' aos bloqueados de quem tinha 1, zera o karaoke_yt_antes de
-# todos e recarrega a TV aberta dos bares com o modo ligado (o JS novo do palco por pedido). Idempotente e com trava:
-# a marca 'karaoke_v2b_yt_antes' no pubshow_meta e o BEGIN IMMEDIATE (2 processos juntos: o 2º acha a marca e sai).
-_KARAOKE_V2B_CHAVE = 'karaoke_v2b_yt_antes'
-_KARAOKE_V2B_FEITO = {}   # {caminho do banco: True}: depois da 1ª vez, o before_request não abre o banco
-_KARAOKE_V2B_TENTATIVAS = {}   # erro de banco (travado): tenta de novo nos próximos requests, até 5 vezes por processo
-
-
-def _karaoke_v2b_migrar():
-    """A migração da V2b (comentário acima). Devolve a lista dos ids que voltaram a ter a busca fechada ([] se nada a
-    fazer ou já feito). Nunca levanta: erro fica no log e o request segue."""
-    import json as _json
-    try:
-        import pubshow_db as _psdb
-        chave_db = str(getattr(_psdb, 'DB_PATH', '') or '')
-    except Exception:
-        chave_db = ''
-    if _KARAOKE_V2B_FEITO.get(chave_db):
-        return []
-    conn = None
-    try:
-        conn = get_pubshow_db()
-        conn.execute('CREATE TABLE IF NOT EXISTS pubshow_meta (chave TEXT PRIMARY KEY, valor TEXT)')
-        conn.commit()
-        conn.execute('BEGIN IMMEDIATE')
-        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_KARAOKE_V2B_CHAVE,)).fetchone():
-            conn.rollback()
-            _KARAOKE_V2B_FEITO[chave_db] = True
-            return []
-        fechados = []
-        fora = []   # 09/11/26 (revisão V2b): bar fora do piloto não muda nada (só o id no log, pro Diogo decidir)
-        migrados = []   # 09/11/26 (revisão V2b, 2ª rodada): os bares do piloto que esta rodada migrou (a TV recarrega)
-        for r in conn.execute('SELECT id, code, tipos_bloqueados, karaoke_yt_antes FROM pubshow_businesses '
-                              'WHERE karaoke_yt_antes IS NOT NULL').fetchall():
-            if not _K.permitido(r):
-                fora.append(r['id'])
-                continue
-            migrados.append(r['id'])
-            if r['karaoke_yt_antes'] != 1:
-                continue
-            try:
-                bl = _json.loads(r['tipos_bloqueados'] or '[]')
-                bl = bl if isinstance(bl, list) else []
-            except Exception:
-                bl = []
-            if 'musica_externa' not in bl:
-                bl.append('musica_externa')   # tinha a busca fechada antes do karaokê: volta fechada
-                conn.execute('UPDATE pubshow_businesses SET tipos_bloqueados=? WHERE id=?', (_json.dumps(bl), r['id']))
-                fechados.append(r['id'])
-        conn.execute('UPDATE pubshow_businesses SET karaoke_yt_antes=NULL WHERE karaoke_yt_antes IS NOT NULL'
-                     + (f" AND id NOT IN ({','.join('?' * len(fora))})" if fora else ''), tuple(fora))
-        # 09/11/26 (revisão V2b, 2ª rodada): a TV recarrega só nos bares migrados AGORA (nunca a de bar fora do piloto).
-        # Ligar o modo sempre gravou o karaoke_yt_antes (as 2 colunas nasceram juntas, 29/10), então todo bar do piloto
-        # com o modo ligado está nos migrados na 1ª rodada; numa rodada seguinte os já migrados não estão (NULL)
-        if migrados:
-            conn.execute('UPDATE pubshow_businesses SET tv_version=? WHERE COALESCE(modo_karaoke,0)=1 '
-                         f"AND id IN ({','.join('?' * len(migrados))})", (str(int(_time.time() * 1000)), *migrados))
-        if not fora:
-            # 09/11/26 (revisão V2b, 2ª rodada): com bar fora do piloto a marca NÃO é gravada: o próximo restart roda de
-            # novo (1 SELECT) e migra o bar que voltou pra env. Os já migrados ficam com karaoke_yt_antes NULL: sem efeito
-            conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, datetime('now') || ' fechados=' || ?)",
-                         (_KARAOKE_V2B_CHAVE, ','.join(str(i) for i in fechados) or '-'))
-        conn.commit()
-        _KARAOKE_V2B_FEITO[chave_db] = True
-        if fechados:
-            log.info('[PUBSHOW] karaokê V2b: o "Pedir qualquer música" voltou fechado nos bares %s', fechados)
-        if fora:
-            log.warning('[PUBSHOW] karaokê V2b: bares fora do piloto com karaoke_yt_antes, NÃO mexidos (o Diogo decide): '
-                        '%s', fora)
-        return fechados
-    except sqlite3.OperationalError as ex:
-        try:
-            conn.rollback()
-        except Exception:
-            pass
-        if 'no such column' in str(ex):   # banco sem as colunas do karaokê: não há o que migrar
-            _KARAOKE_V2B_FEITO[chave_db] = True
-            return []
-        n = _KARAOKE_V2B_TENTATIVAS[chave_db] = _KARAOKE_V2B_TENTATIVAS.get(chave_db, 0) + 1
-        if n >= 5:
-            _KARAOKE_V2B_FEITO[chave_db] = True   # desiste até reiniciar (a marca não foi gravada: a próxima subida tenta)
-        log.warning('[PUBSHOW] karaokê V2b: a migração do "Pedir qualquer música" falhou (tentativa %s): %s', n, ex)
-        return []
-    except Exception as ex:
-        try:
-            conn.rollback()
-        except Exception:
-            pass
-        _KARAOKE_V2B_FEITO[chave_db] = True
-        log.error('[PUBSHOW] karaokê V2b: a migração do "Pedir qualquer música" falhou: %s', ex, exc_info=True)
-        return []
-    finally:
-        if conn is not None:
-            conn.close()
-
-
-@pubshow_bp.before_request
-def _karaoke_v2b_antes():
-    """🎤 09/11/26 (V2b): roda a migração 1 vez (depois é um dicionário em memória). Nunca responde nada."""
-    try:
-        _karaoke_v2b_migrar()
-    except Exception:
-        pass
 
 
 # ── 🎸 13/12/26 (leva36): 'acervo_pais_v1', o acervo da TV arrumado por GÊNERO x PAÍS ─────────────────────────────────
@@ -10291,8 +10127,7 @@ def painel_karaoke():
     Ligar exige aceite=true (ECAD + sem prêmio + sem couvert) e grava karaoke_aceite_em
     ("AAAA-MM-DD HH:MM|<e-mail do bar>|v1", horário de Brasília). Devolve {ok, ligado}.
     🎤 09/11/26 (V2b): ligar e desligar não mexem mais no "Pedir qualquer música" (tipos_bloqueados) nem no
-    karaoke_yt_antes: o karaokê tem busca própria (/api/buscar?karaoke=1) e o cardápio segue como o dono deixou. Os
-    bares que estavam ligados na subida voltam ao que eram antes por _karaoke_v2b_migrar (1 vez, sozinho)."""
+    karaoke_yt_antes: o karaokê tem busca própria (/api/buscar?karaoke=1) e o cardápio segue como o dono deixou."""
     import json as _json
     b, erro = _karaoke_dono()
     if erro:
@@ -10864,9 +10699,6 @@ def painel():
            ORDER BY created_at ASC LIMIT 20''',
         (b['id'],)
     ).fetchall()
-    total_pedidos_bar = conn.execute(
-        "SELECT COUNT(*) FROM pubshow_pedidos WHERE business_id=? AND tipo<>'donate_sistema'", (b['id'],)
-    ).fetchone()[0]
 
     # ── Receita acumulada (casa, só pago confirmado — soma única) ────────────
     receita_semana = somar_pagos(conn, b['id'], _7d, _hoje, 'casa')['total']
@@ -10890,7 +10722,6 @@ def painel():
     conn.close()
     import json as _json
     bd = dict(b)
-    bd['total_pedidos'] = total_pedidos_bar
     bloqueados_parsed = _bloqueados_do_bar(bd)   # 27/10/26: gorjeta desligada = Donate para o bar desligado
     try:    precos_parsed = _json.loads(bd.get('precos_custom') or '{}')
     except: precos_parsed = {}
@@ -10921,17 +10752,11 @@ def painel():
             elif 0 < _f < _piso_k:
                 precos_parsed[_k] = _piso_k
                 precos_cortados.append({'k': _k, 'nome': _nome, 'antes': _f, 'depois': _piso_k, 'motivo': 'piso'})
-    try:    temas_habilitados = _json.loads(bd.get('temas_habilitados') or 'null')
-    except: temas_habilitados = None
     try:    anuncios_parsed = _json.loads(bd.get('anuncios_json') or '[]')
     except: anuncios_parsed = []
     _fotos_on_painel, _fotos_painel = _fotos_tv(bd)   # 📸 10/12/26: o cartão Propaganda vira "N fotos na TV"
     if isinstance(anuncios_parsed, list):   # 📸 arte nossa 'off' (fora da TV) não aparece nem conta no cartão do dono
         anuncios_parsed = [s for s in anuncios_parsed if not (isinstance(s, dict) and s.get('off'))]
-    try:    generos_jukebox = _json.loads(bd.get('generos_jukebox') or 'null')
-    except: generos_jukebox = None
-    # Canais que o plano do bar permite ver/selecionar na TV
-    canais_plano = _plano_canais_permitidos(bd)
     # Lote C, fatia b (16/10/26): card "💰 Meu dinheiro" (só Efí ligada pro bar E conta conectada) e o retorno
     # do formulário do passo 4 (?conta_efi=ok|<erro>). Falhou a leitura do livro-caixa = sem card, nunca 500.
     _efi_bar = _efi_para(bd)
@@ -11009,8 +10834,6 @@ def painel():
                            gratis_min=GRATIS_INTERVALO_MIN,         # aba ✨ Pedidos: "1 música grátis a cada N min"
                            pausa_resta_s=_pausa_resta_s(bd),        # ⏸️ 25/10/26: o botão abre já no estado da TV
                            eleicao=_janela_eleitoral(),             # 18/10/26: 🛡️ "todo recado passa por aqui" (24-25/10)
-                           # 🔇 modo esporte (outra sessão): a chave só aparece com a coluna E a rota no ar juntas
-                           rota_modo_esporte=_rota_modo_esporte(),
                            meu_dinheiro=meu_dinheiro, conta_efi_msg=conta_efi_msg, brl_cent=_brl_cent,
                            conta_efi_ok_txt=conta_efi_ok_txt, efi_split_recusado=efi_split_recusado,
                            efi_mens_cent=efi_mens_cent, efi_ok_info=efi_ok_info,
@@ -11026,7 +10849,7 @@ def painel():
                            TAXA_SERVICO=_taxa_pix_bar(bd, 'flash'),
                            # Lote D A1: o preço DESTE bar (fundador: o travado) no "Assinar R$ X/mês"
                            PLANO=_plano_do_bar(bd),
-                           b=bd, canais=canais_plano,
+                           b=bd,
                            # 🎤 29/10/26: o card do karaokê só pro bar do piloto (PUBSHOW_KARAOKE_BARES); fora = nada
                            karaoke_ok=(_K.permitido(bd) and 'modo_karaoke' in bd), karaoke_on=_K.ligado(bd),
                            # 🎤 03/11/26 (V2a): com a env PIX vazia, tudo isto é vazio e o cartão é o de sempre
@@ -11066,9 +10889,7 @@ def painel():
                            precos_salvos=precos_salvos,   # 17/10/26 (CD2/CD3): o salvo, sem corte (data-salvo)
                            piso_preco=_piso_do_bar(bd),   # 17/10/26 (CD3): o "o cliente paga" segue o piso da cobrança
                            preco_fixo=_fixo_painel,   # 💲 23/11/26: o item dos momentos de total fixo (selo = o PIX)
-                           temas_habilitados=temas_habilitados,
                            anuncios_parsed=anuncios_parsed,
-                           generos_jukebox=generos_jukebox,
                            canais_todos=CANAIS,
                            plano_max_anuncios=_plano_max_anuncios(bd),
                            fotos_on=_fotos_on_painel, fotos_tv_n=len(_fotos_painel),
@@ -11080,9 +10901,9 @@ def painel():
                            divisao_txt=lambda total, tipo=None: divisao_txt(total, tipo, bd),
                            APP_REGRA_TXT=app_regra_txt(bd),
                            # 💰 29/11/26: no plano o 🙋 segue a mesma regra (nada de "no 🙋, R$ 0,70") e o donate saiu
-                           GARCOM_APP_TXT='' if _nivel_do_bar(bd) else garcom_app_txt(bd), DONATE_APP_TXT='',
+                           GARCOM_APP_TXT='' if _nivel_do_bar(bd) else garcom_app_txt(bd),
                            musica_div_txt='',   # 🎵 07/12/26 (leva32): música grátis nos 3 planos
-                           nivel=_nivel_do_bar(bd), nivel_info=_nivel_info(bd), nivel_rotulo=nivel_txt(bd),
+                           nivel=_nivel_do_bar(bd), nivel_info=_nivel_info(bd),
                            musica_paga=_musica_paga(bd), musica_preco_txt=_musica_preco_txt(bd),
                            # conserto da revisão: a frase do plano lida da regra que cobra; Básico/VIP no split sem
                            # assinatura ativa veem o "Assinar" (a mensalidade deles é só no Asaas)
@@ -11103,16 +10924,6 @@ def painel():
                            efi_sem_conta=_efi_sem_conta,
                            efi_passo4=_efi_lista_bar, efi_ponte=efi_ponte, efi_conta_salva=efi_conta_salva,
                            promo_ativa=bool(bd.get('promo_msg') and bd.get('promo_expira') and bd['promo_expira'] > datetime.now().strftime('%Y-%m-%dT%H:%M:%S')))
-
-
-def _rota_modo_esporte():
-    """Painel por assunto (17/10/26): a chave "🔇 Vídeo sem música → sem som" (sessão "modo esporte") só aparece quando a
-    rota dela existe neste deploy — coluna sem rota = chave que sempre falha."""
-    from flask import current_app
-    try:
-        return any(r.rule == '/pubshow/painel/tv-mudo-sem-musica' for r in current_app.url_map.iter_rules())
-    except Exception:
-        return False
 
 
 def _painel_bloqueadas_e_repasse(bd, efi_bar):
@@ -11833,20 +11644,6 @@ def painel_fila_json():
     })
 
 
-@pubshow_bp.route('/painel/canal', methods=['POST'])
-@pubshow_login_required
-def painel_canal():
-    b = _get_business()
-    if not b: return redirect('/pubshow/entrar')
-    canal = request.form.get('canal', 'rock')
-    if canal in CANAIS:
-        conn = get_pubshow_db()
-        conn.execute('UPDATE pubshow_businesses SET canal_atual=? WHERE id=?', (canal, b['id']))
-        conn.commit(); conn.close()
-        session['pub_canal'] = canal
-    return redirect('/pubshow/painel')
-
-
 @pubshow_bp.route('/painel/promo', methods=['POST'])
 @pubshow_login_required
 def painel_promo():
@@ -11891,34 +11688,6 @@ def painel_push_subscribe():
         log.warning('[Push] Erro ao salvar subscription: %s', _e)
     finally:
         conn.close()
-    return jsonify({'ok': True})
-
-
-@pubshow_bp.route('/painel/push/unsubscribe', methods=['POST'])
-@pubshow_login_required
-def painel_push_unsubscribe():
-    """Remove subscription Web Push do dispositivo."""
-    import json as _json
-    b = _get_business()
-    sub = request.json
-    if not sub:
-        return jsonify({'ok': False}), 400
-    conn = get_pubshow_db()
-    conn.execute(
-        'DELETE FROM pubshow_push_subscriptions WHERE business_id=? AND subscription=?',
-        (b['id'], _json.dumps(sub))
-    )
-    conn.commit(); conn.close()
-    return jsonify({'ok': True})
-
-
-@pubshow_bp.route('/painel/push/test', methods=['POST'])
-@pubshow_login_required
-def painel_push_test():
-    """Envia push de teste para confirmar que está funcionando."""
-    b = _get_business()
-    if not b: return jsonify({'ok': False}), 401
-    _enviar_push_pedido(b['id'], '🧪', 'Teste', 'Sistema PUBSHOW', 0.0)
     return jsonify({'ok': True})
 
 
@@ -12348,7 +12117,6 @@ def painel_manifest():  # público — browser busca sem session
         'orientation': 'portrait',
         'icons': [
             {'src': '/static/pubshow/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any maskable'},
-            {'src': '/static/pubshow/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'},
         ]
     }
     return _Resp2(_json2.dumps(manifest), mimetype='application/manifest+json')
@@ -12372,110 +12140,6 @@ def painel_sw():
     resp.headers['Service-Worker-Allowed'] = '/pubshow/'
     resp.headers['Cache-Control'] = 'no-store'
     return resp
-
-
-# ── PWA — Manifest dinâmico + Ícone ──────────────────────────────────────────
-
-@pubshow_bp.route('/manifest/<token>.json')
-def jukebox_manifest(token):
-    """Web App Manifest dinâmico — nome do bar, start_url com o token correto."""
-    import json as _json2
-    from flask import Response as _Response
-    conn = get_pubshow_db()
-    b = conn.execute(
-        'SELECT nome FROM pubshow_businesses WHERE jukebox_token=? OR code=? LIMIT 1',
-        (token, token)
-    ).fetchone()
-    conn.close()
-    nome = (b['nome'] if b else 'Jukebox') or 'Jukebox'
-    manifest = {
-        'name':             f'Jukebox — {nome}',
-        'short_name':       'Jukebox',
-        'description':      f'Peça músicas no {nome} direto pelo seu celular',
-        'start_url':        f'/pubshow/jukebox/{token}',
-        'scope':            f'/pubshow/jukebox/{token}',
-        'display':          'standalone',
-        'background_color': '#08080f',
-        'theme_color':      '#08080f',
-        'orientation':      'portrait',
-        'lang':             'pt-BR',
-        'icons': [
-            {'src': f'/pubshow/pwa-icon/{token}/192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any maskable'},
-            {'src': f'/pubshow/pwa-icon/{token}/512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'},
-        ],
-        'screenshots': [],
-    }
-    return _Response(
-        _json2.dumps(manifest, ensure_ascii=False),
-        mimetype='application/manifest+json',
-        headers={'Cache-Control': 'public, max-age=3600'}
-    )
-
-
-@pubshow_bp.route('/pwa-icon/<token>/<int:size>.png')
-def pwa_icon(token, size):
-    """Gera ícone PNG para o PWA do Jukebox — fundo escuro + nota musical verde."""
-    from flask import Response as _Response
-    if size not in (192, 512):
-        size = 192
-    try:
-        from PIL import Image, ImageDraw, ImageFont
-        import io as _io2
-
-        img  = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(img)
-
-        # ── Fundo com cantos arredondados ─────────────────────────────────────
-        r = size // 6
-        draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=r, fill=(8, 8, 15))
-
-        # ── Círculo de brilho (glow) ──────────────────────────────────────────
-        glow_r = size // 3
-        cx = cy = size // 2
-        for spread in range(glow_r, 0, -4):
-            alpha = int(40 * spread / glow_r)
-            draw.ellipse([cx - spread, cy - spread, cx + spread, cy + spread],
-                         fill=(74, 222, 128, alpha))
-
-        # ── Nota musical desenhada com formas básicas ─────────────────────────
-        # Cabeça da nota (elipse inclinada)
-        u = size // 20
-        # Nota simples: haste vertical + cabeça oval
-        stem_x = cx + u * 3
-        stem_y_top = cy - u * 5
-        stem_y_bot = cy + u * 3
-        head_cx  = cx
-        head_cy  = cy + u * 3
-        head_rx  = u * 4
-        head_ry  = u * 2
-
-        # Haste
-        draw.rectangle([stem_x - u, stem_y_top, stem_x + u, stem_y_bot],
-                       fill=(74, 222, 128))
-        # Cabeça oval
-        draw.ellipse([head_cx - head_rx, head_cy - head_ry,
-                      head_cx + head_rx, head_cy + head_ry],
-                     fill=(74, 222, 128))
-        # Bandeirinha
-        bx, by = stem_x + u, stem_y_top
-        draw.line([(bx, by), (bx + u*3, by + u*2), (bx, by + u*4)],
-                  fill=(74, 222, 128), width=max(2, u))
-
-        buf = _io2.BytesIO()
-        img.save(buf, format='PNG', optimize=True)
-        buf.seek(0)
-        return _Response(buf.read(), mimetype='image/png',
-                         headers={'Cache-Control': 'public, max-age=86400'})
-
-    except Exception as ex:
-        log.warning('[PWA] icon gen error: %s', ex)
-        # Fallback: PNG 1×1 transparente
-        import base64 as _b64
-        px = _b64.b64decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQ'
-            'AABjkB6QAAAABJRU5ErkJggg=='
-        )
-        return _Response(px, mimetype='image/png')
 
 
 @pubshow_bp.route('/painel/delete-slide', methods=['POST'])
@@ -12507,29 +12171,6 @@ def painel_delete_slide():
     if _nivel_do_bar(b) == 'vip':
         _bump_tv_bar(b['id'])   # 📸 10/12/26: no Premium a imagem é foto da TV; a TV deste bar recarrega no fim da música
     return redirect('/pubshow/painel')
-
-
-@pubshow_bp.route('/painel/temas', methods=['POST'])
-@pubshow_login_required
-def painel_temas():
-    """Salva quais temas o bar quer habilitar na TV."""
-    import json as _json
-    b = _get_business()
-    selecionados = request.form.getlist('temas')
-    # Filtra só keys válidas
-    validos = [k for k in selecionados if k in CANAIS]
-    # Se marcou tudo ou nada → NULL (= todos habilitados)
-    if not validos or len(validos) == len(CANAIS):
-        valor = None
-    else:
-        valor = _json.dumps(validos)
-    conn = get_pubshow_db()
-    # 15/10/26 (B10): UMA lista "Estilos do bar" — os mesmos estilos valem pra TV e pra busca do
-    # jukebox (antes eram 2 listas de 23 gêneros, uma em cada canto do painel)
-    conn.execute('UPDATE pubshow_businesses SET temas_habilitados=?, generos_jukebox=? WHERE id=?',
-                 (valor, valor, b['id']))
-    conn.commit(); conn.close()
-    return redirect('/pubshow/painel?aba=ajustes')
 
 
 def _acesos_do_bar(b):
@@ -12957,10 +12598,6 @@ def painel_pular_musica():
     pago = _pago_tocando(conn, b['id'])
     pid_conf = (request.form.get('pedido_id') or '').strip()
     _ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-    # 27/10/26 (revisão da fila, E): o painel NOVO manda sempre v=2. Sem o campo é o painel aberto antes do deploy, que
-    # não sabe mostrar a pergunta (mostrava "✅ Pulou!" sem pular): conta como confirmado, pula e o pago vai pro "PIX a
-    # devolver" (a regra do Diogo pra pago tirado da fila). Na vinheta do ⚡ continua esperando (a TV ignora o pular).
-    _painel_velho = 'v' not in request.form
     # Revisão 25/10/26: ⚡ na "Entrada de estrela" a TV ignora o pular; marcar 'recusado' aqui devolveria o PIX de
     # uma música que toca inteira. Não marca nem pula: o painel pede pra esperar ela começar.
     if pago and pago['na_vinheta']:
@@ -12974,8 +12611,6 @@ def painel_pular_musica():
             or [''])[0] == 'recusado':
         conn.close()
         return jsonify({'ok': True}) if _ajax else redirect('/pubshow/painel')
-    if pago and _painel_velho:
-        pid_conf = str(pago['id'])
     if pago and pid_conf != str(pago['id']):
         conn.close()
         if _ajax:
@@ -13639,13 +13274,6 @@ def painel_relatorio():
     por_weekday = [{'dia': dias_semana[i], 'n': wd_dict.get(i, 0)} for i in range(7)]
 
     # Total de pedidos do mês (contagem) e ticket médio dos PAGOS (música grátis não puxa pra baixo)
-    mes_stats = conn.execute(
-        '''SELECT COUNT(*) n
-           FROM pubshow_pedidos WHERE business_id=? AND status!="aguardando_pix" AND tipo<>"donate_sistema"
-           AND strftime("%Y-%m",datetime(created_at,"-3 hours"))=strftime("%Y-%m",date("now","-3 hours"))''',
-        (b['id'],)
-    ).fetchone()
-    total_pedidos_mes = mes_stats['n'] if mes_stats else 0
     ticket_medio = round(_mes['total'] / _mes['n'], 2) if _mes['n'] else 0.0
     # 16/10/26 (C1-12): a conta fecha — momentos pagos, músicas grátis e gorjetas separados
     momentos_mes = _mes['n'] - _karaoke_cantadas_n(conn, b['id'], _ini_mes, _hoje_d)   # 🎤 V2a: karaokê não é momento
@@ -13691,7 +13319,6 @@ def painel_relatorio():
                            receita_mes=float(receita_mes),
                            receita_total=float(receita_total),
                            receita_mes_anterior=receita_mes_anterior,
-                           total_pedidos_mes=total_pedidos_mes,
                            momentos_mes=momentos_mes, musicas_mes=musicas_mes, gorjetas_mes=gorjetas_mes,
                            ticket_medio=ticket_medio,
                            projecao_mes=projecao_mes,
@@ -13932,7 +13559,7 @@ def admin_dashboard():
                            receita_hoje=receita_hoje,
                            emails_pendentes=emails_pendentes,
                            emails_total=emails_total,
-                           canais=CANAIS, planos=PLANOS,
+                           canais=CANAIS,
                            # 🔎 26/10/26: a busca livre (API oficial) gastou quanto da cota de hoje
                            busca_hoje=_busca_cota_hoje(), busca_teto=_busca_teto(),
                            busca_vivo=_busca_vivo_resumo(),   # 28/10/26 (B8): acervo vivo + buscas só do local hoje
@@ -14007,9 +13634,6 @@ def admin_bar(bid):
         '''SELECT * FROM pubshow_pedidos WHERE business_id=?
            ORDER BY created_at DESC LIMIT 50''', (bid,)
     ).fetchall()
-    ass = conn.execute(
-        'SELECT * FROM pubshow_assinaturas WHERE business_id=?', (bid,)
-    ).fetchone()
     garcom_n = _garcom_contador(conn, bid).get(bid, _GARCOM_ZERO)   # 🙋 29/11/26: o contador do garçom
     conn.close()
     try:
@@ -14020,7 +13644,6 @@ def admin_bar(bid):
                            b=dict(b), pedidos=[dict(p) for p in pedidos],
                            # Lote D A3 (16/10/26): estado da pausa de 60 dias (só com a Efí ligada pro bar)
                            pausa=(_efi_pausa(dict(b)) if _efi_ligado() else None),
-                           ass=dict(ass) if ass else None,
                            canais=CANAIS, planos=PLANOS, tipos=TIPOS_PEDIDO,
                            asaas_ativo=bool(os.environ.get('ASAAS_API_KEY')),
                            anuncios_list=anuncios_list, garcom_n=garcom_n,
@@ -15005,55 +14628,6 @@ def admin_videos_check_one():
         return jsonify({'ok': False, 'erro': str(e)[:80]})
 
 
-@pubshow_bp.route('/admin/videos/check-bulk', methods=['POST'])
-@_admin_required
-def admin_videos_check_bulk():
-    """Verifica uma lista de youtube_ids em paralelo via oEmbed.
-    Retorna {ok: True, resultados: [{youtube_id, ok, erro}]}
-    Muito mais rápido que check-one sequencial no cliente."""
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
-    ids = (request.json or {}).get('ids', [])
-    if not ids:
-        return jsonify({'ok': False, 'erro': 'Lista vazia'})
-    ids = ids[:600]   # limite de segurança
-
-    def _check(yid):
-        try:
-            r = _requests.get(
-                'https://www.youtube.com/oembed',
-                params={'url': f'https://www.youtube.com/watch?v={yid}', 'format': 'json'},
-                timeout=7
-            )
-            if r.status_code == 200:
-                return {'youtube_id': yid, 'ok': True}
-            elif r.status_code == 401:
-                return {'youtube_id': yid, 'ok': False, 'erro': 'embed bloqueado'}
-            elif r.status_code == 404:
-                return {'youtube_id': yid, 'ok': False, 'erro': 'removido'}
-            else:
-                return {'youtube_id': yid, 'ok': False, 'erro': f'HTTP {r.status_code}'}
-        except Exception as e:
-            return {'youtube_id': yid, 'ok': False, 'erro': 'timeout'}
-
-    resultados = []
-    # 20 threads paralelas — rápido sem sobrecarregar o YouTube
-    with ThreadPoolExecutor(max_workers=20) as ex:
-        futuros = {ex.submit(_check, yid): yid for yid in ids}
-        for fut in as_completed(futuros):
-            try:
-                resultados.append(fut.result())
-            except Exception:
-                resultados.append({'youtube_id': futuros[fut], 'ok': False, 'erro': 'erro'})
-
-    quebrados = [r['youtube_id'] for r in resultados if not r['ok']]
-    ok_count  = sum(1 for r in resultados if r['ok'])
-    log.info('[PUBSHOW admin] check-bulk: %d ok, %d quebrados', ok_count, len(quebrados))
-    return jsonify({'ok': True, 'resultados': resultados,
-                    'total': len(resultados), 'quebrados': quebrados,
-                    'ok_count': ok_count})
-
-
 def _videos_version(chave='videos_version') -> str:
     """Versão GLOBAL guardada no pubshow_meta. 'videos_version' = acervo (o admin apaga/adiciona): a
     TV troca a LISTA em memória, sem recarregar. 'tv_reload_version' = só o botão "Atualizar TVs"
@@ -15594,7 +15168,7 @@ def assinar(plano):
             erro = 'Erro ao processar. Tente novamente.'
     # crítico leigo A1 (17/10/26): o 2º bar do mesmo CPF/CNPJ (ou teste vencido) não lê "período gratuito de 7 dias"
     teste_vigente = ((b['trial_ends'] or '')[:19] > datetime.now().isoformat()[:19]) if b else False
-    return render_template('pubshow/checkout.html', b=dict(b), plano=plano, p=_p_bar, PLANO=_p_bar, erro=erro,
+    return render_template('pubshow/checkout.html', b=dict(b), plano=plano, p=_p_bar, erro=erro,
                            teste_vigente=teste_vigente)
 
 
@@ -15665,7 +15239,7 @@ def painel_cancelar():
     if request.method == 'POST':
         confirmacao = request.form.get('confirmar', '').strip().upper()
         if confirmacao != 'CANCELAR':
-            return render_template('pubshow/cancelar.html', planos=PLANOS, b=bd, ass=ass,
+            return render_template('pubshow/cancelar.html', b=bd, ass=ass,
                                    PLANO=_plano_do_bar(bd),   # crítico operação A1: o preço DESTE bar (fundador)
                                    fica_ate=_data_br(_cancelar_fica_ate(ass)),
                                    erro='Digite CANCELAR para confirmar.')
@@ -15700,7 +15274,7 @@ def painel_cancelar():
         )
         return redirect('/pubshow/painel?ok=cancelamento')
 
-    return render_template('pubshow/cancelar.html', planos=PLANOS, b=bd, ass=ass,
+    return render_template('pubshow/cancelar.html', b=bd, ass=ass,
                            PLANO=_plano_do_bar(bd),   # crítico operação A1: o preço DESTE bar (fundador)
                            fica_ate=_data_br(_cancelar_fica_ate(ass)), erro='')
 
@@ -15893,14 +15467,6 @@ def _notify_assinatura(b_id: int, tipo: str):
 
     except Exception as e:
         log.error('[PUBSHOW] _notify_assinatura erro: %s', e)
-
-
-def _sync_assinaturas_asaas():
-    """Sync proativo com Asaas — verifica status real de todas as assinaturas ativas.
-    Rate-limited: 1x por hora por processo."""
-    global _email_last_check
-    # Reutiliza rate-limit slot separado via módulo-level var
-    pass  # Implementação via _cron/sync-assinaturas (com rate limit próprio)
 
 
 # ── WEBHOOK ASAAS ─────────────────────────────────────────────────────────────

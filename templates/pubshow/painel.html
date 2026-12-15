@@ -1509,19 +1509,6 @@ function ajustarVolumeTV(v) {
     .then(r => r.json()).then(d => { msg.textContent = d.ok ? '✅ Volume ' + d.volume + '% — a TV aplica em até 3 s.' : '❌ Erro'; })
     .catch(() => { msg.textContent = '❌ Erro — tente de novo'; });
 }
-
-// 🔇 Modo esporte (17/10/26): vídeo sem música fica sem som na TV — salva sozinho (rota da sessão "modo esporte")
-async function salvarMudoSemMusica(cb) {
-  const on = cb.checked;
-  try {
-    const r = await fetch('/pubshow/painel/tv-mudo-sem-musica', {method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, body: JSON.stringify({ligado: on})});
-    const d = await r.json();
-    if (!d.ok) throw new Error();
-    cb.checked = !!d.ligado;
-    _salvo(cb, true);
-  } catch (e) { cb.checked = !on; _salvo(cb, false); }
-}
 {% if karaoke_ok %}
 // ── 🎤 Modo karaokê (29/10/26, V1 grátis) ─────────────────────────────────────────────────────────────────────────
 // Ligar pede o aceite (ECAD + sem prêmio) numa caixa; desligar é direto. Rota própria (nunca o f-config). O ranking da
