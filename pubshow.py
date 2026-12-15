@@ -4107,7 +4107,11 @@ _RL_MSG = 'Muitas tentativas. Espere 15 minutos e tente de novo.'
 @pubshow_bp.route('/entrar', methods=['GET', 'POST'])
 def entrar():
     if session.get('pub_business_id'):
-        return redirect('/pubshow/painel')
+        if _get_business():
+            return redirect('/pubshow/painel')
+        # 15/12/26 leva39 (P2-13): bar que não está mais no banco: limpa a sessão órfã (sem isso, loop entrar↔painel)
+        for _k in ('pub_business_id', 'pub_business_nome', 'pub_canal'):
+            session.pop(_k, None)
     erro = ''
     if request.method == 'POST':
         email    = request.form.get('email', '').strip().lower()
@@ -4291,6 +4295,8 @@ def recuperar_senha_form(token):
                 (generate_password_hash(nova), b['id'])
             )
             conn2.commit(); conn2.close()
+            # 15/12/26 leva39 (P2-03): trocou pelo link = solta a trava de login do e-mail e do IP de quem trocou
+            _rl_limpar('login_email:' + (b['email'] or '').strip().lower(), 'login_ip:' + _ip_real())
             _avisar_senha_trocada(b)
             return redirect('/pubshow/entrar?ok=senha')
     return render_template('pubshow/recuperar_form.html', token=token, erro=erro)
@@ -4347,7 +4353,11 @@ def cadastro():
     (no 4G muita gente divide o mesmo IP — barrava dono de bar de verdade); erro genérico na tela
     (detalhe no log); os campos voltam preenchidos (`form`) quando dá erro."""
     if session.get('pub_business_id'):
-        return redirect('/pubshow/painel')
+        if _get_business():
+            return redirect('/pubshow/painel')
+        # 15/12/26 leva39 (P2-13): sessão órfã (bar fora do banco) é limpa, como no entrar
+        for _k in ('pub_business_id', 'pub_business_nome', 'pub_canal'):
+            session.pop(_k, None)
     erro = ''
     plano_sel = 'bar'
     form = {}
