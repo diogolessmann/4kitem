@@ -213,16 +213,6 @@ SEMENTE = _montar_semente()
 
 
 # ── O estilo do BAR ──────────────────────────────────────────────────────────
-# Os 5 botões grandes do painel antigo ("Aqui toca"): código morto desde o painel novo (a fatia 3 apaga). Não usar.
-BOTOES = {
-    'tudo':      {'nome': 'Tudo',      'emoji': '🎶', 'cor': '#a855f7', 'temas': None},
-    'rock':      {'nome': 'Rock',      'emoji': '🎸', 'cor': '#ef4444', 'temas': ['rock', 'punk', 'show_rock']},
-    'sertanejo': {'nome': 'Sertanejo', 'emoji': '🤠', 'cor': '#eab308', 'temas': ['sertanejo', 'show_sertanejo', 'country']},
-    'pagode':    {'nome': 'Pagode',    'emoji': '🥁', 'cor': '#22c55e', 'temas': ['pagode', 'show_pagode']},
-    'pop':       {'nome': 'Pop',       'emoji': '🎤', 'cor': '#ec4899', 'temas': ['pop']},
-}
-
-
 def ligado():
     return (os.environ.get('PUBSHOW_ESTILO_YT', '1') or '1').strip() != '0'
 
@@ -297,28 +287,6 @@ def pares_de_estilos(ests):
     return frozenset((g, 'br' if g in GEN_SO_BR else 'fora') for g in ests if g in ESTILOS) or None
 
 
-def botao_aceso(b):
-    """Painel antigo (código morto, a fatia 3 apaga)."""
-    m = _marcados(b)
-    if not m:
-        return 'tudo'
-    if not _campo(b, 'estilo_yt'):
-        return ''
-    return next((k for k in BOTOES if k != 'tudo' and {k} == m), '')
-
-
-def texto_aqui_toca(b):
-    """Painel antigo (código morto, a fatia 3 apaga). Não mostrar ao cliente: cita a palavra proibida."""
-    m = _marcados(b)
-    if not m:
-        return 'O cliente pede qualquer música.'
-    if not _campo(b, 'estilo_yt'):
-        return 'Toque no estilo do bar pra valer também no YouTube.'
-    if not ligado():
-        return f'O cliente só acha {nomes_txt(m)} na lista do bar (o filtro do YouTube está desligado agora).'
-    return f'O cliente só acha {nomes_txt(m)}, até no YouTube.'
-
-
 def _junta(n):
     n = [x for x in n if x]
     if len(n) <= 1:
@@ -354,11 +322,6 @@ def passa(estilos_artista, estilos_bar):
     if not estilos_bar or not estilos_artista:
         return True
     return bool(set(estilos_artista) & set(estilos_bar))
-
-
-def estilo_da_categoria(categoria):
-    """Categoria do acervo CURADO → gênero ('show_rock' → 'rock'); fora de música → None."""
-    return CANAL_ESTILO.get(categoria or '')
 
 
 # ── A tabela (cache da IA e correção manual) ─────────────────────────────────

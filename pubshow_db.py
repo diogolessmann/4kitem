@@ -439,15 +439,7 @@ def init_pubshow_db():
         except: pass
 
     # ── Migração de dados: normaliza planos antigos ──────────────────────────────
-    # "premium" era o plano antigo R$249 → equivale ao Pro atual
     # "bar_129" ou qualquer outra variante → bar
-    try:
-        conn.execute("UPDATE pubshow_businesses SET plano='pro' WHERE plano='premium'")
-        conn.execute("UPDATE pubshow_assinaturas SET plano='pro' WHERE plano='premium'")
-        conn.commit()
-    except Exception:
-        try: conn.rollback()
-        except: pass
     # Plano ÚNICO (15/10/26): starter/pro/rede/premium/NULL viram 'bar' (idempotente). Só o plano do
     # bar; o histórico de pubshow_assinaturas fica como está (o código lê qualquer chave como 'bar').
     try:
@@ -527,9 +519,6 @@ def init_pubshow_db():
     _semear_estilos2(conn)
     # 04/11/26: clipes de Sertanejo e Pagode (o botão estava escondido: 6 e 2 clipes no ar) — 1 vez só
     _semear_sert_pagode(conn)
-
-    # 24/10/26: 39 vídeos do acervo que tocavam outra coisa (auditoria do ar) — 1 vez só
-    _corrigir_ids_trocados_24out(conn)
 
     # pago_em do histórico (15/10/26). Status pago COM cobrança do gateway → pago_em = created_at. Pago
     # SEM cobrança do gateway (PIX manual, "Já paguei", balcão) é ambíguo: fica fora das somas e vai pro
@@ -938,98 +927,6 @@ def _semear_sert_pagode(conn):
         return n
     except Exception as e:
         log.error('[PUBSHOW] clipes de sertanejo e pagode falharam: %s', e)
-        try: conn.rollback()
-        except Exception: pass
-        return 0
-
-
-# 24/10/26 (auditoria do acervo do ar contra o oEmbed do YouTube): 39 vídeos tocavam outra coisa: TED no lugar de
-# "Magia", quadro do SNL no lugar de "7 Rings", podcast no rock, Billie Jean que tocava Thriller. Quase todos do seed
-# antigo. (id_errado, título no banco, id_certo, artista_novo, duração): id_certo = clipe oficial conferido (canal do
-# artista, toca no player, não é capa parada); 'APAGA' = a música certa já está no acervo com outro vídeo; None = não
-# existe clipe oficial que se mexe → a linha é desligada (o admin ainda vê e pode trocar).
-_IDS_TROCADOS_24OUT = (
-    ('JGwWNGJdvx8', 'Happy', 'APAGA', None, None),   # tocava: Ed Sheeran - Shape of You (Official Music Video)
-    ('MlLWTeApqIM', 'Me Apaixonei pela Pessoa Errada', 'qiAoCkue1PE', 'Exaltasamba', 201),   # tocava: David Brooks: Should you live for your résumé ... or your
-    ('YqeW9_5kURI', 'Shape of You', 'JGwWNGJdvx8', None, 263),   # tocava: Major Lazer & DJ Snake - Lean On (feat. MØ) [Official 4K M
-    ('OPf0YbXqDm0', 'Roar', 'CevxZvSJLk8', None, 269),   # tocava: Mark Ronson - Uptown Funk (Official Video) ft. Bruno Mars
-    ('kffacxfA7G4', 'Despacito', 'kJQP7kiw5Fk', None, 282),   # tocava: Justin Bieber - Baby ft. Ludacris
-    ('CevxZvSJLk8', 'Poker Face', 'bESGLojNYSo', None, 214),   # tocava: Katy Perry - Roar
-    ('2vjPBrBU-TM', 'Cheap Thrills', '31crA53Dgu0', None, 218),   # tocava: Sia - Chandelier (Official Video)
-    ('H5v3kku4y6Q', 'Happier Than Ever', '5GJWxDKyk3A', None, 315),   # tocava: Harry Styles - As It Was (Official Video)
-    ('UceaB4D0jpo', 'Stressed Out', 'pXRviuL6vMY', None, 225),   # tocava: Post Malone - rockstar (Official Music Video) ft. 21 Savag
-    ('sOnqjkJTMaA', 'Billie Jean', 'Zi_XLOBDo_Y', None, 296),   # tocava: Michael Jackson - Thriller (Official 4K Video)
-    ('YkgkThdzX-8', 'We Are Young', 'Sv6dMFF_yts', None, 252),   # tocava: IMAGINE. (Ultimate Mix, 2020) - John Lennon & The Plastic
-    ('v-Dur3uXXCQ', 'Thank U, Next', 'gl1aHhXnN1k', None, 331),   # tocava: Kesha - Praying (Official Video)
-    ('E07s5ZYygMg', 'As It Was', 'H5v3kku4y6Q', None, 166),   # tocava: Harry Styles - Watermelon Sugar (Official Video)
-    ('IdneKLhsWOQ', 'Anti-Hero', 'b1kbLwvqugk', None, 309),   # tocava: Taylor Swift - Wildest Dreams
-    ('1-xGerv5FOk', 'The nights', 'UtF6Jej8yb4', None, 191),   # tocava: Alan Walker - Alone
-    ('MV_3Dpw-BRY', 'Wake Me Up', 'IcrbM1l_BoI', None, 273),   # tocava: Kavinsky - Nightcall (Drive Original Movie Soundtrack) (Of
-    ('dvgZkm1xWPE', 'The Scientist', 'RB-RcX5DS5A', None, 265),   # tocava: Coldplay - Viva La Vida (Official Video)
-    ('6Zbi0XmGtMw', 'Baby', 'kffacxfA7G4', None, 219),   # tocava: Vengaboys - We like to Party! (The Vengabus)
-    ('UtF6Jej8yb4', 'Levels', '_ovdm2yX4MA', None, 198),   # tocava: Avicii - The Nights
-    ('h_D3VFfhvs4', 'Thriller', '4V90AmXnguw', None, 201),   # tocava: Michael Jackson - Smooth Criminal (Official Video)
-    ('pXRviuL6vMY', 'Heathens', 'UprcpdwuwCg', None, 218),   # tocava: twenty one pilots: Stressed Out [OFFICIAL VIDEO]
-    ('iLnmTe5Q2Qw', 'Bad Habits', 'CZNcVjG0tKY', None, 235),   # tocava: Jindagi Nai Bhandina
-    ('kTJczUoc26U', 'Blinding Lights', '4NRXx6U8ABQ', None, 263),   # tocava: The Kid LAROI, Justin Bieber - STAY (Official Video)
-    ('SlPhMPnQ58k', 'Envolver', 'hFCjGiawJi4', None, 194),   # tocava: Maroon 5 - Memories (Official Video)
-    ('TbwlC2B-BIg', '7 Rings', 'QYh6mYIJG2Y', None, 185),   # tocava: Romano Tours - SNL
-    ('pB-5XG-DbAA', 'God is a Woman', 'kHLHSlExFis', None, 242),   # tocava: Sam Smith - Stay With Me (Official Music Video)
-    ('RBumgq5yVrA', 'Uptown Funk', 'OPf0YbXqDm0', None, 270),   # tocava: Passenger
-    ('u9Dg-g7t2l4', 'Smells Like Teen Spirit', 'hTWKbfoikeg', None, 278),   # tocava: Disturbed  - The Sound Of Silence (Official Music Video) [
-    ('1VQ_3sBZEm0', 'Best of You', 'h_L4Rixya64', None, 256),   # tocava: Foo Fighters - Learn To Fly (Official HD Video)
-    ('eVTXPUF4Oz4', 'Breaking the Habit', 'v2H4l9RpkwM', None, 198),   # tocava: In The End [Official HD Music Video] - Linkin Park
-    ('4fndeDfaWCg', 'Come Out and Play', 'xUE4l_2czW4', None, 194),   # tocava: Backstreet Boys - I Want It That Way (Official HD Video)
-    ('4qlCC1GOwFw', "What I've Done", '8sgycukafqQ', None, 207),   # tocava: One Step Closer [Official HD Music Video] - Linkin Park
-    ('HQmmM_qwG4k', 'You Shook Me All Night Long', 'Lo2qQmj0_h4', None, 208),   # tocava: Led Zeppelin - Whole Lotta Love (Official Music Video)
-    ('iYYRH4apXDo', 'Enter Sandman', 'CD-E-LDc384', None, 331),   # tocava: David Bowie - Space Oddity (Official Video)
-    ('2X_2IdybTV0', 'Running with the Devil', 'i5txwFv-zYM', None, 212),   # tocava: Kansas - Carry On Wayward Son (Official Audio)
-    ('yOgAbKJGrTA', 'Magia', None, None, None),   # tocava: How memories form and how we lose them - Catharine Young
-    ('d27gTrPPAyk', 'Get Lucky', None, None, None),   # tocava: Sting - Englishman In New York
-    ('6yqXBT4KX8E', 'DEUS NA MOTOQUINHA e outros relatos sobrenaturais com JacaFreak | Lend', None, None, None),   # tocava: HISTÓRIAS ASSUSTADORAS DE UM PROFESSOR - Rafael Jacaúna
-    ('iPUmE-tne5U', 'Caiu na Net', None, None, None),   # tocava: Katrina & The Waves - Walking On Sunshine (Official Music
-)
-
-
-def _corrigir_ids_trocados_24out(conn):
-    """UMA vez na vida do banco (marcador acervo_ids_24out). Casa por youtube_id + título: linha que o admin já
-    renomeou fica como está. youtube_id é UNIQUE e há cadeias (o ID certo do Shape of You era o errado do Happy):
-    1º tira os IDs errados do caminho, depois apaga, troca e desliga, nessa ordem. ID certo que já está em outra
-    linha do banco = a música já está lá: a errada sai. A TV aberta pega a lista nova sozinha (videos_version)."""
-    try:
-        conn.execute('CREATE TABLE IF NOT EXISTS pubshow_meta (chave TEXT PRIMARY KEY, valor TEXT)')
-        if conn.execute("SELECT 1 FROM pubshow_meta WHERE chave='acervo_ids_24out'").fetchone():
-            return 0
-        achados = []
-        for velho, titulo, novo, artista, seg in _IDS_TROCADOS_24OUT:
-            r = conn.execute('SELECT id FROM pubshow_videos WHERE youtube_id=? AND titulo=?', (velho, titulo)).fetchone()
-            if r:
-                achados.append((r[0], velho, novo, artista, seg))
-                conn.execute('UPDATE pubshow_videos SET youtube_id=? WHERE id=?', ('~24out~' + velho, r[0]))
-
-        def _tem(yid):
-            return conn.execute('SELECT 1 FROM pubshow_videos WHERE youtube_id=?', (yid,)).fetchone()
-
-        n = 0
-        for rid, velho, novo, artista, seg in achados:          # a lista já vem em apaga → troca → desliga
-            if novo == 'APAGA' or (novo and _tem(novo)) or (novo is None and _tem(velho)):
-                conn.execute('DELETE FROM pubshow_videos WHERE id=?', (rid,))
-            elif novo:
-                conn.execute('UPDATE pubshow_videos SET youtube_id=?, artista=COALESCE(?, artista), '
-                             'duracao_seg=COALESCE(?, duracao_seg) WHERE id=?', (novo, artista, seg, rid))
-            else:
-                conn.execute('UPDATE pubshow_videos SET youtube_id=?, ativo=0 WHERE id=?', (velho, rid))
-            n += 1
-        conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES ('acervo_ids_24out', datetime('now'))")
-        if n:
-            import time as _t
-            conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES ('videos_version', ?)",
-                         (str(int(_t.time() * 1000)),))
-        conn.commit()
-        log.info('[PUBSHOW] acervo: %d vídeo(s) com o ID trocado consertado(s)', n)
-        return n
-    except Exception as e:
-        log.error('[PUBSHOW] conserto dos IDs trocados falhou: %s', e)
         try: conn.rollback()
         except Exception: pass
         return 0
