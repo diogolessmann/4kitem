@@ -92,7 +92,7 @@
       <a href="/pubshow/tv/{{ b.code }}" target="_blank" style="color:#a78bfa;font-weight:700">📺 TV</a>
       <a href="/pubshow/jukebox/{{ b.jukebox_token or b.code }}" target="_blank" style="color:#4ade80;font-weight:700">📱 Jukebox</a>
       <span>🔗 code <code>{{ b.code }}</code> · token <code>{{ b.jukebox_token or '—' }}</code></span>
-      <span>🛡️ moderação: {{ 'ON' if (b.moderar_ok is none or b.moderar_ok) else 'off' }} · PIX: {{ 'Asaas' if asaas_ativo else ('manual' if b.pix_key else 'nenhum') }}</span>
+      <span>🛡️ moderação: {{ 'ON' if (b.moderar_ok is none or b.moderar_ok) else 'off' }} · PIX: {#- 15/12/26 (leva39, P6-14): a rota real (_rota_efi), com os nomes do "Vende pela" #} {{ {'ponte': 'Efí (ponte)', 'split': 'Efí (split)'}.get(rota_efi) or ('Asaas' if asaas_ativo else ('manual' if b.pix_key else 'nenhum')) }}</span>
     </div>
   </div>
 

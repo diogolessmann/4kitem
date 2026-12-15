@@ -932,18 +932,22 @@ def _semear_sert_pagode(conn):
         return 0
 
 
+# 15/12/26 (leva39, BASE-01): a lista saiu de dentro do _corrigir_videos_quebrados pro _seed_videos ler também
+_VIDEOS_TROCADOS = [
+    # Radical TV — Motocross Insane foi removido
+    ('MObp71DNOJM', 'vKXzrFciFp8', 'Motocross — Red Bull Best Moments', 'Red Bull Moto'),
+    # Sertanejo — alguns MCs/funk não permitem embed
+    ('WEVa_1ZG85I', 'nrTX7jLmgQI', 'Balada (Tchê Tchê Rere)', 'Gusttavo Lima'),
+    # Radical — Skate vídeo removido
+    ('VqB9pSlkq2A', 'aZobFSKGrdo', 'Skate — Mega Ramp Best Tricks', 'X-Games'),
+]
+
+
 def _corrigir_videos_quebrados(conn):
     """Substitui IDs de vídeos que foram removidos/bloqueados no YouTube.
     Cada tupla: (id_antigo, id_novo, titulo_novo, artista_novo)
     """
-    substituicoes = [
-        # Radical TV — Motocross Insane foi removido
-        ('MObp71DNOJM', 'vKXzrFciFp8', 'Motocross — Red Bull Best Moments', 'Red Bull Moto'),
-        # Sertanejo — alguns MCs/funk não permitem embed
-        ('WEVa_1ZG85I', 'nrTX7jLmgQI', 'Balada (Tchê Tchê Rere)', 'Gusttavo Lima'),
-        # Radical — Skate vídeo removido
-        ('VqB9pSlkq2A', 'aZobFSKGrdo', 'Skate — Mega Ramp Best Tricks', 'X-Games'),
-    ]
+    substituicoes = _VIDEOS_TROCADOS
     for id_antigo, id_novo, titulo_novo, artista_novo in substituicoes:
         try:
             conn.execute(
@@ -1783,6 +1787,18 @@ def _seed_videos(conn):
         ('Aw9O0AQMWMQ', 'Rodriguinho — Ao Vivo',        'Rodriguinho',           'show_pagode', 'atual',   1800, 45),
     ]
 
+    # 15/12/26 (leva39, BASE-01): o que o admin APAGOU na tela (pubshow_videos_apagados, gravada pelo
+    # admin_videos_deletar) não volta pelo "Atualizar biblioteca". Banco sem a tabela = ninguém apagou.
+    try:
+        _apagados = {r[0] for r in conn.execute('SELECT youtube_id FROM pubshow_videos_apagados')}
+    except Exception:
+        _apagados = set()
+    # ... nem o clipe morto que o _corrigir_videos_quebrados já trocou (o novo está no banco). Banco vazio: igual a antes.
+    for _antigo, _novo, _t, _a in _VIDEOS_TROCADOS:
+        if conn.execute('SELECT 1 FROM pubshow_videos WHERE youtube_id=?', (_novo,)).fetchone():
+            _apagados.add(_antigo)
+    if _apagados:
+        videos = [v for v in videos if v[0] not in _apagados]
     conn.executemany(
         '''INSERT OR IGNORE INTO pubshow_videos
            (youtube_id, titulo, artista, categoria, subcategoria, duracao_seg, views_milhoes)

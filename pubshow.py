@@ -4153,7 +4153,10 @@ def _pubshow_send_wa(telefone: str, mensagem: str) -> bool:
     instance = os.environ.get('PUBSHOW_WA_INSTANCE', '')
     if not evo_url or not evo_key or not instance:
         return False
-    digits = re.sub(r'\D', '', telefone)
+    digits = re.sub(r'\D', '', telefone or '')
+    if not digits:   # 15/12/26 (leva39, BASE-02): sem telefone (ex.: sem PUBSHOW_ADMIN_PHONE) não manda pro "55"; fica no log
+        log.warning('[PUBSHOW] WhatsApp sem telefone, não enviado: %s', (mensagem or '').split('\n')[0][:80])
+        return False
     if not digits.startswith('55'):
         digits = '55' + digits
     try:
@@ -12140,7 +12143,8 @@ def cron_emails():
     from flask import Response as _Response
     cron_key = os.environ.get('PUBSHOW_CRON_KEY', '')
     req_key  = request.headers.get('X-Cron-Key', request.args.get('key', ''))
-    if cron_key and req_key != cron_key:
+    # 15/12/26 (leva39, P5-16/P6-13): o admin logado dispara pelo "📧 Emails pendentes" do /pubshow/admin, sem a chave na URL
+    if cron_key and req_key != cron_key and not _admin_ok():
         return _Response('Unauthorized', status=401)
     # M8 fix: não reseta _email_last_check — respeita o rate-limit de 10min
     # mesmo quando chamado pelo cron externo, evitando emails duplicados
@@ -14976,6 +14980,10 @@ def admin_videos_deletar():
     conn = get_pubshow_db()
     placeholders = ','.join('?' * len(ids))
     deleted = conn.execute(f'DELETE FROM pubshow_videos WHERE youtube_id IN ({placeholders})', ids).rowcount
+    # 15/12/26 (leva39, BASE-01): anota o apagado pro "Atualizar biblioteca" (_seed_videos) não trazer de volta
+    conn.execute('CREATE TABLE IF NOT EXISTS pubshow_videos_apagados (youtube_id TEXT PRIMARY KEY, apagado_em TEXT)')
+    conn.executemany("INSERT OR IGNORE INTO pubshow_videos_apagados (youtube_id, apagado_em) VALUES (?, datetime('now'))",
+                     [(str(i),) for i in ids])
     conn.commit(); conn.close()
     log.info(f'[PUBSHOW ADMIN] Deletados {deleted} vídeos quebrados')
     if deleted:
