@@ -3473,10 +3473,11 @@ def _efi_reservar_consulta(pedido_id):
         return True
 
 
-def _efi_consultar_e_confirmar(pedido_id, txid):
+def _efi_consultar_e_confirmar(pedido_id, txid, tarde=False):
     """Pergunta à Efí; se CONCLUIDA, faz a MESMA transição do webhook do Asaas
     (aguardando_pix → pendente/aguardando_ok). Idempotente. True se ESTA chamada confirmou.
-    Chamar só depois de _efi_reservar_consulta()."""
+    Chamar só depois de _efi_reservar_consulta(). tarde=True (leva39 15/12/26, R3-01): QR de mais de 30 min, achado
+    pela volta longa do robô: o PIX pago vira 'recusado' com o pago_em ("↩️ PIX a devolver"), nunca fila."""
     try:
         try:
             cli = _efi_cli()
@@ -3487,9 +3488,18 @@ def _efi_consultar_e_confirmar(pedido_id, txid):
             if isinstance(r, dict) and r.get('erro'):
                 log.warning('[PUBSHOW] Efí: consulta do pedido #%s (%s) falhou: %s', pedido_id, txid, r['erro'])
             return False
+        # leva39 15/12/26 (R3-04): CONCLUIDA já devolvida (o Diogo devolveu no app da Efí) não confirma: nem fila, nem
+        # "a devolver". O mesmo critério da leitura do pubshow_dinheiro (_executar)
+        if int(r.get('devolvido_cent') or 0) > 0 or any(
+                str(d.get('status') or '').upper() == 'DEVOLVIDO'
+                for p in (r.get('pix') or []) for d in (p.get('devolucoes') or [])):
+            log.warning('[PUBSHOW] Efí (ponte): PIX do pedido #%s (%s) já devolvido na Efí: não confirma', pedido_id, txid)
+            return False
         conn = get_pubshow_db()
         try:
-            _novo = _status_apos_pix(conn, pedido_id)
+            # leva39 15/12/26 (R3-01/R3-02): achado tarde não entra na fila em tipo nenhum (🙋/😏/⚡ horas depois não têm
+            # sentido): 'recusado' + pago_em no MESMO UPDATE guardado = o fim do A2 abaixo ("↩️ PIX a devolver")
+            _novo = 'recusado' if tarde else _status_apos_pix(conn, pedido_id)
             n = conn.execute(
                 # junção 17/10/26: grava pago_em (as somas da versão grande só contam PIX com pago_em)
                 "UPDATE pubshow_pedidos SET status=?, pago_em=COALESCE(pago_em, datetime('now')) "
@@ -3500,6 +3510,9 @@ def _efi_consultar_e_confirmar(pedido_id, txid):
                 _vez_pelo_pix(conn, pedido_id, r.get('horario'))   # 🔢 23/11/26: o ⚡/👑 entra na fila na hora do PIX
             if n and _K.pix_bares():
                 _karaoke_pos_pix(conn, pedido_id, _novo)   # 🎤 03/11/26 (V2a): só mexe em linha paga
+            if n and tarde and _K.pix_bares():   # leva39 15/12/26: o código do PIX tardio do split (_karaoke_on_pago)
+                conn.execute('UPDATE pubshow_pedidos SET karaoke_pulado=? WHERE id=? AND karaoke_pago=1',
+                             (_K.PULADO_PIX_TARDE, pedido_id))
             conn.commit()
             if not n:
                 # crítico dinheiro A2 (17/10/26): pago num pedido que já não espera PIX (recusado pelo bar) → grava
@@ -3520,23 +3533,27 @@ def _efi_consultar_e_confirmar(pedido_id, txid):
             log.info('[PUBSHOW] Jukebox PIX confirmado — pedido #%s (Efí %s) → %s', pedido_id, txid, _novo)
             if _novo == 'sistema':
                 _avisar_donate_sistema(pedido_id)   # 27/10/26 (D6): só o Diogo fica sabendo
+            if tarde:
+                log.warning('[PUBSHOW] Efí (ponte): PIX do pedido #%s (%s) achado mais de 30 min depois do QR — fora da '
+                            'fila, DEVOLVER pela conta Efí (ver "PIX a devolver" no admin)', pedido_id, txid)
         return bool(n)
     finally:
         with _efi_lock:
             _efi_em_curso.discard(pedido_id)
 
 
-def _efi_conferir_pedido(pedido_id, txid, espera_seg=None):
+def _efi_conferir_pedido(pedido_id, txid, espera_seg=None, tarde=False):
     """Consulta (com freio de 5 s) e confirma se pago. espera_seg=None: roda aqui mesmo (robô).
     espera_seg=N: roda numa thread e espera no máx. N s — com 1 worker gunicorn a tela do
-    cliente não pode ficar presa se a Efí demorar (o resultado cai no próximo polling)."""
+    cliente não pode ficar presa se a Efí demorar (o resultado cai no próximo polling).
+    tarde: o do _efi_consultar_e_confirmar (só a volta longa do robô passa)."""
     if not txid or _efi_cli() is None or not _efi_reservar_consulta(pedido_id):
         return False
     if espera_seg is None:
-        return _efi_consultar_e_confirmar(pedido_id, txid)
+        return _efi_consultar_e_confirmar(pedido_id, txid, tarde)
     _res = {}
     def _run():
-        _res['ok'] = _efi_consultar_e_confirmar(pedido_id, txid)
+        _res['ok'] = _efi_consultar_e_confirmar(pedido_id, txid, tarde)
     t = _threading.Thread(target=_run, daemon=True, name=f'pubshow-efi-{pedido_id}')
     t.start()
     t.join(espera_seg)
@@ -3592,27 +3609,30 @@ def _efi_robo_passada():
     except Exception as ex:
         log.warning('[PUBSHOW] robô Efí: conferir as contas pendentes falhou: %s', ex)
     # leva39 15/12/26 (P2-01/DIN-02): a cada 10 min (e na 1ª volta depois de subir) a janela vai a 6 h: o PIX pago com o
-    # servidor parado ou a Efí sem responder confirma igual (a mesma transição: só com a Efí dizendo pago, 1 vez)
-    _janela = '-30 minutes'
+    # servidor parado ou a Efí sem responder não fica preso (só com a Efí dizendo pago, 1 vez; com o QR de mais de 30 min
+    # vai pro "PIX a devolver", R3-01)
+    _janela, _ordem = '-30 minutes', 'ORDER BY id'
     _agora_longa = _time.monotonic()
     if _agora_longa - _efi_varredura_longa_ultima[0] >= _EFI_VARREDURA_LONGA_SEG:
         _efi_varredura_longa_ultima[0] = _agora_longa
         _janela = '-6 hours'
+        _ordem = 'ORDER BY id DESC LIMIT 300'   # leva39 15/12/26 (R3-03): os mais novos primeiro, com teto (Efí lenta)
     conn = get_pubshow_db()
     try:
         rows = conn.execute(
-            """SELECT id, efi_txid FROM pubshow_pedidos
+            # leva39 15/12/26 (R3-01): tarde = QR de mais de 30 min (só a volta longa vê): vai pro "PIX a devolver"
+            f"""SELECT id, efi_txid, (created_at < datetime('now', '-30 minutes')) AS tarde FROM pubshow_pedidos
                WHERE (status='aguardando_pix' OR (status='recusado' AND pago_em IS NULL))   -- crítico dinheiro A2
                AND efi_txid IS NOT NULL AND efi_txid<>''
                AND created_at >= datetime('now', ?)
-               ORDER BY id""", (_janela,)
+               {_ordem}""", (_janela,)
         ).fetchall()
     finally:
         conn.close()
     confirmados = 0
     for r in rows:
         try:
-            if _efi_conferir_pedido(r['id'], r['efi_txid']):
+            if _efi_conferir_pedido(r['id'], r['efi_txid'], tarde=bool(r['tarde'])):
                 confirmados += 1
         except Exception as ex:
             log.warning('[PUBSHOW] robô Efí: pedido #%s: %s', r['id'], ex)
