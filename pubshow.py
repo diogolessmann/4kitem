@@ -950,7 +950,7 @@ def _preco_garcom(b):
 
 
 # 💲 23/11/26 (Diogo: "Sim, testa 2 semanas"): o TOTAL que o cliente paga no PIX destes momentos é fixo, como o 🙋
-# (_preco_garcom) e o preço de lançamento (PROMO_FDS_TOTAL): o item = o total menos a taxa do PIX do bar
+# (_preco_garcom): o item = o total menos a taxa do PIX do bar
 # (_preco_total_fixo). Vale na ponte Efí (o Garage), no split, no Asaas e no PIX manual, com qualquer env de taxa, e passa
 # por cima do preço salvo do bar (precos_custom). O TIPOS_PEDIDO fica como catálogo (os preços de antes). ⚡ furar comum
 # (R$ 5), namoro, 🙋, gorjeta e donates não mudam. O 👑 vip (oculto; vira o 🚀 Super fura fila) já nasce a R$ 8,90
@@ -2953,55 +2953,13 @@ def _tipos_config(b=None):
             and k != 'donate_sistema'}
 
 
-def _happy_hour_desconto(b):
-    """Retorna o percentual de desconto ativo no momento (0 se não há happy hour).
-    17/10/26 (decisão 2 do Diogo): SEM happy hour — preço fixo. Sempre 0; o happy_hour_json que já está no banco
-    fica guardado (rollback não perde nada), mas não desconta mais nada e o card saiu do painel."""
-    return 0
-    import json as _json
-    try:
-        hh = _json.loads(b['happy_hour_json'] or 'null')
-    except Exception:
-        return 0
-    if not hh or not isinstance(hh, dict) or hh.get('ativo') is False:
-        return 0   # VDC-03 (16/10/26): desligado guarda a configuração com 'ativo': False (pra poder religar)
-    agora = datetime.now()
-    hora_str = agora.strftime('%H:%M')
-    wd = agora.weekday()  # 0=segunda … 6=domingo
-    # Converte domingo: Python usa 6, mas UI usa 0 pra domingo — normaliza para 0-6 (0=Dom)
-    wd_ui = (wd + 1) % 7  # 0=Dom, 1=Seg … 6=Sáb
-    dias = hh.get('dias', [0, 1, 2, 3, 4, 5, 6])
-    if wd_ui not in dias:
-        return 0
-    ini = hh.get('ini', '00:00')
-    fim = hh.get('fim', '23:59')
-    if ini <= hora_str <= fim:
-        return int(hh.get('desconto', 0))
-    return 0
-
-
-# 06/11/26 (Diogo: "esse final de semana a gente baixar os precos ... pra ver se sai algo novo"): preço de lançamento só
-# no Garage e no demo. Total no PIX; acaba domingo 08/11/26 às 08:00 de Brasília e daí o código fica inerte.
-PROMO_FDS_BARES = ('QHUK7J4V', 'CC4TN7PG')
-PROMO_FDS_TOTAL = {'parabens': 10.00, 'brinde': 5.00}
-PROMO_FDS_FIM_UTC = datetime(2026, 11, 8, 11, 0, 0)
-
-
-def _promo_fds_valendo(b, agora_utc=None):
-    try:
-        return b['code'] in PROMO_FDS_BARES and (agora_utc or datetime.utcnow()) < PROMO_FDS_FIM_UTC
-    except Exception:   # bar sem code, sqlite3.Row ou dict: nunca derruba cobrança, cai na tabela
-        return False
-
-
 def _precos_do_bar(b):
-    """Retorna preços customizados + Happy Hour aplicado."""
+    """Retorna preços customizados (e 0 no 2º valor: era o % do happy hour, que saiu em 17/10/26)."""
     import json
     try:
         custom = json.loads(b['precos_custom'] or '{}')
     except Exception:
         custom = {}
-    desconto_pct = _happy_hour_desconto(b)
     _ponte = _ponte_efi_para(b)   # ponte Efí: furar a fila R$4 (27/10/26) e ⏩ R$1 (+ R$1 do app); no split o item da tabela
     _piso = _piso_do_bar(b)
     teto = _preco_teto(b)   # Lote D A4 (16/10/26): R$ 50 no modo Efí, também pros preços JÁ salvos; None no Asaas
@@ -3046,49 +3004,8 @@ def _precos_do_bar(b):
             t['preco'] = 0.0          # decisão 11/09/26: pedir música é grátis em TODO bar, custom não sobrepõe
             tipos[k] = t
             continue
-        if desconto_pct > 0 and k not in TIPOS_EQUIPE and k not in TIPOS_DONATE:   # gorjeta/donate: o cliente escolhe o valor
-            preco_original = t['preco']
-            # piso R$5 vale também no happy hour (15/10/26): o desconto nunca deixa abaixo do piso
-            preco_hh = max(PIX_PISO_PRECO, round(preco_original * (1 - desconto_pct / 100), 2))
-            if preco_hh < preco_original:
-                t['preco'] = preco_hh
-                t['preco_original'] = preco_original
-                t['happy_hour'] = True
         tipos[k] = t
-    try:
-        if _promo_fds_valendo(b):
-            for k, total in PROMO_FDS_TOTAL.items():
-                _tx = _taxa_pix_bar(b, k)
-                # celular, TV e painel somam a taxa do furar: taxa diferente não entra, para o número nunca divergir do PIX
-                if k in tipos and _tx == _taxa_pix_bar(b, 'flash'):
-                    _novo = max(round(total - _tx, 2), _piso)
-                    if _novo < tipos[k]['preco']:   # só baixa: preço salvo menor continua menor
-                        tipos[k]['preco'] = _novo
-                        tipos[k]['promo_fds'] = True
-    except Exception as ex:
-        log.warning('[PUBSHOW] preço de lançamento: %s', ex)
-    return tipos, desconto_pct
-
-
-def _promo_fds_do_painel(b):
-    # 06/11/26: só a tela do painel. Preço sujo no banco não pode tirar o painel do ar, e fora da promoção nem chama
-    if not _promo_fds_valendo(b):
-        return {}
-    try:
-        return {k: v['preco'] for k, v in _precos_do_bar(b)[0].items() if v.get('promo_fds')}
-    except Exception as ex:
-        log.warning('[PUBSHOW] preço de lançamento no painel: %s', ex)
-        return {}
-
-
-def _hh_maior_desconto(precos, visiveis):
-    """Maior desconto REAL (%, arredondado pra baixo) entre os cards que o cliente vê (15/10/26).
-    Com o piso de R$ 5, o % configurado no painel não vale pra todo item: o banner diz só o que é verdade (CDC)."""
-    maior = 0
-    for k, t in precos.items():
-        if k in visiveis and t.get('happy_hour') and t.get('preco_original'):
-            maior = max(maior, int(round((1 - t['preco'] / t['preco_original']) * 100, 2)))
-    return maior
+    return tipos, 0
 
 
 def _limite_atingido(b, ip):
@@ -4888,7 +4805,7 @@ def jukebox(token, pix_id=None):
     # Verifica horário e status
     aberto, motivo_fechado = _jukebox_aberto(b)
     tipos_bar              = _tipos_disponiveis(b)
-    precos_bar, hh_desconto = _precos_do_bar(b)
+    precos_bar             = _precos_do_bar(b)[0]
     # 🎤 09/11/26 (V2b): "é karaokê" deixou de ser estado do bar e passou a ser da requisição. Só o pedido que vem do
     # cartão 🎤 (POST com karaoke=1) é karaokê; com o modo ligado o resto do cardápio segue as regras de sempre
     _kara_bar_rota         = _karaoke_cobranca(b) if _K.ligado(b) else None   # o cartão 🎤 aceso (decisão D2: só cobrando)
@@ -4897,9 +4814,6 @@ def jukebox(token, pix_id=None):
     # 🎤 03/11/26 (V2a): 'ponte' ou 'split' se ESTE pedido novo paga; None = não paga (na V2b: recusado, sem karaokê grátis)
     _kara_rota             = _kara_bar_rota if _kara else None
     _kara_pix              = bool(_kara_rota)
-
-    # banner do happy hour = maior desconto real dos cards visíveis, não o % do painel (piso R$ 5, 15/10/26)
-    hh_desconto = _hh_maior_desconto(precos_bar, tipos_bar)
 
     if pix_id is not None and request.method == 'GET':
         _c = (request.args.get('c') or '').strip()
@@ -5382,7 +5296,6 @@ def jukebox(token, pix_id=None):
 
                     if not erro:
                         # ── Notificação WhatsApp + Push em background (não bloqueia resposta) ──
-                        _hh_txt = ' 🎉 Happy Hour!' if (precos_bar.get(tipo) or {}).get('happy_hour') else ''   # só se ESTE item teve desconto (15/10/26)
                         _bid, _emoji, _tnome, _nome, _preco = b['id'], tipo_emoji, tipo_nome, nome_cliente, _bar_parte
                         _via_asaas = bool(asaas_data or efi_data) or _efi_ok   # confirma sozinho (Asaas, ponte ou split)
                         _bd_copy = dict(b)
@@ -5392,13 +5305,13 @@ def jukebox(token, pix_id=None):
                                    + (f', em até {CANTADA_OK_SEG // 60} min.' if tipo == 'cantada' else '.')) if _precisa_ok(b, tipo) else ''
                         def _notif_pix():
                             if _via_asaas and _ok_txt:
-                                _msg = f'🎵 *Novo pedido no Jukebox!*{_hh_txt}\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar{_ok_txt}'
+                                _msg = f'🎵 *Novo pedido no Jukebox!*\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar{_ok_txt}'
                             elif _via_asaas:
                                 # Confirmação automática — o dono não precisa fazer nada (27/10/26: a parte do bar)
-                                _msg = f'🎵 *Novo pedido no Jukebox!*{_hh_txt}\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar\n✅ Confirma sozinho assim que o PIX cair.'
+                                _msg = f'🎵 *Novo pedido no Jukebox!*\n{_emoji} {_tnome}\n👤 {_nome}\n💰 {_reais_curto(_preco)} pro bar\n✅ Confirma sozinho assim que o PIX cair.'
                             else:
                                 # PIX manual — o dono precisa confirmar no painel
-                                _msg = f'🎵 *Novo pedido PIX aguardando!*{_hh_txt}\n{_emoji} {_tnome}\n👤 {_nome}\n💰 R$ {_preco:.2f}\n📋 Acesse o painel para confirmar.'
+                                _msg = f'🎵 *Novo pedido PIX aguardando!*\n{_emoji} {_tnome}\n👤 {_nome}\n💰 R$ {_preco:.2f}\n📋 Acesse o painel para confirmar.'
                             try: _pubshow_notify_bar(_bd_copy, _msg)
                             except: pass
                             try: _enviar_push_pedido(_bid, _emoji, _tnome, _nome, _preco)
@@ -5498,12 +5411,11 @@ def jukebox(token, pix_id=None):
                     sucesso = tipo
 
                     # ── Notificação WhatsApp + Push em background (não bloqueia resposta) ──
-                    _hh_txt2 = ' 🎉 Happy Hour!' if (precos_bar.get(tipo) or {}).get('happy_hour') else ''
                     _bid2, _emoji2, _tnome2, _nome2, _preco2 = b['id'], tipo_emoji, tipo_nome, nome_cliente, preco_direto
                     _bd_copy2 = dict(b)
                     _msg_extra = (f'\n📝 {mensagem}' if mensagem else '') + (f'\n🎶 {titulo_pedido}' if titulo_pedido else '')
                     def _notif_direto():
-                        try: _pubshow_notify_bar(_bd_copy2, f'🎵 *Novo pedido no Jukebox!*{_hh_txt2}\n{_emoji2} {_tnome2}\n👤 {_nome2}{_msg_extra}\n💰 R$ {_preco2:.2f}')
+                        try: _pubshow_notify_bar(_bd_copy2, f'🎵 *Novo pedido no Jukebox!*\n{_emoji2} {_tnome2}\n👤 {_nome2}{_msg_extra}\n💰 R$ {_preco2:.2f}')
                         except: pass
                         try: _enviar_push_pedido(_bid2, _emoji2, _tnome2, _nome2, _preco2)
                         except: pass
@@ -5585,10 +5497,8 @@ def jukebox(token, pix_id=None):
                            donates={k: {'valores': [int(x) for x in DONATE_VALORES[k]],
                                         'div': {str(int(x)): _div_do_tipo(b, k, x) for x in DONATE_VALORES[k]}}
                                     for k in TIPOS_DONATE if k in tipos_bar},
-                           tipos_disponiveis=tipos_bar,
                            musica_paga=_musica_paga(b),   # 💎 23/11/26: no Zero a música é R$ 2 no PIX (o ⏩)
                            div_oculta=not _div_ao_cliente(b),   # 💎 24/11/26: a tela do PIX mostra só o total (todo plano)
-                           hh_desconto=hh_desconto,
                            fila=[dict(f) for f in fila],
                            sucesso=sucesso, erro=erro,
                            pix_pendente=pix_pendente,
@@ -5601,7 +5511,7 @@ def jukebox(token, pix_id=None):
                            aqui_toca=_aqui_toca(b),   # 29/10/26: a faixa "🎶 Aqui toca:" perto da busca (o salvo)
                            youtube_liberado=_youtube_liberado(b),
                            aberto=aberto, motivo_fechado=motivo_fechado,
-                           aviso=aviso, token=token,
+                           aviso=aviso,
                            pix_offset=pix_offset,
                            # asaas_ativo = "PIX por gateway" (Asaas, ponte Efí ou split): QR automático + taxa no total
                            asaas_ativo=_gw,
@@ -11018,11 +10928,8 @@ def painel():
     _fotos_on_painel, _fotos_painel = _fotos_tv(bd)   # 📸 10/12/26: o cartão Propaganda vira "N fotos na TV"
     if isinstance(anuncios_parsed, list):   # 📸 arte nossa 'off' (fora da TV) não aparece nem conta no cartão do dono
         anuncios_parsed = [s for s in anuncios_parsed if not (isinstance(s, dict) and s.get('off'))]
-    try:    happy_hour = _json.loads(bd.get('happy_hour_json') or 'null')
-    except: happy_hour = None
     try:    generos_jukebox = _json.loads(bd.get('generos_jukebox') or 'null')
     except: generos_jukebox = None
-    hh_desconto_atual = _happy_hour_desconto(bd)
     # Canais que o plano do bar permite ver/selecionar na TV
     canais_plano = _plano_canais_permitidos(bd)
     # Lote C, fatia b (16/10/26): card "💰 Meu dinheiro" (só Efí ligada pro bar E conta conectada) e o retorno
@@ -11158,13 +11065,9 @@ def painel():
                            precos_parsed=precos_parsed, precos_cortados=precos_cortados,
                            precos_salvos=precos_salvos,   # 17/10/26 (CD2/CD3): o salvo, sem corte (data-salvo)
                            piso_preco=_piso_do_bar(bd),   # 17/10/26 (CD3): o "o cliente paga" segue o piso da cobrança
-                           # 06/11/26 (preço de lançamento): só a tela; o campo escondido segue com precos_salvos
-                           promo_fds=_promo_fds_do_painel(bd),
                            preco_fixo=_fixo_painel,   # 💲 23/11/26: o item dos momentos de total fixo (selo = o PIX)
                            temas_habilitados=temas_habilitados,
                            anuncios_parsed=anuncios_parsed,
-                           happy_hour=None,               # 17/10/26 (decisão 2): sem happy hour, o card some
-                           hh_desconto_atual=0,
                            generos_jukebox=generos_jukebox,
                            canais_todos=CANAIS,
                            plano_max_anuncios=_plano_max_anuncios(bd),
@@ -12744,52 +12647,6 @@ def painel_estilo():
         resp.update(no_ar=_no_ar_txt(_nb), yt_txt=_yt_txt(_nb))
         return jsonify(resp)
     return redirect('/pubshow/painel?aba=musica')
-
-
-@pubshow_bp.route('/painel/happy-hour', methods=['POST'])
-@pubshow_login_required
-def painel_happy_hour():
-    """Salva configuração de Happy Hour do bar."""
-    import json as _json
-    b = _get_business()
-    if not b: return redirect('/pubshow/entrar')
-    ativo = request.form.get('hh_ativo') == '1'
-    # VDC-03 (16/10/26): desligar NÃO apaga mais horário/desconto/dias (1 toque sem querer sumia com tudo e o card
-    # saía do painel). Guarda a configuração com 'ativo': False; o card continua e dá pra religar.
-    try:
-        salvo = _json.loads(b['happy_hour_json'] or 'null')
-    except Exception:
-        salvo = None
-    salvo = salvo if isinstance(salvo, dict) else {}
-    if not ativo and not salvo and 'hh_ini' not in request.form:
-        conn = get_pubshow_db()
-        conn.execute('UPDATE pubshow_businesses SET happy_hour_json=NULL WHERE id=?', (b['id'],))
-        conn.commit(); conn.close()
-        if _xhr():   # Lote D C (16/10/26): salva sozinho
-            return jsonify({'ok': True, 'ativo': False})
-        return redirect('/pubshow/painel?aba=config')
-    ini      = request.form.get('hh_ini', salvo.get('ini', '18:00')).strip()
-    fim      = request.form.get('hh_fim', salvo.get('fim', '20:00')).strip()
-    try:
-        desconto = max(1, min(80, int(request.form.get('hh_desconto', salvo.get('desconto', 20)) or '20')))
-    except Exception:
-        desconto = 20
-    if 'hh_dias' in request.form or 'hh_ini' in request.form:   # veio do formulário: vale o que está marcado
-        dias = [int(d) for d in request.form.getlist('hh_dias') if d.isdigit() and 0 <= int(d) <= 6]
-    else:
-        dias = [int(d) for d in (salvo.get('dias') or []) if str(d).isdigit() and 0 <= int(d) <= 6]
-    if not dias:
-        dias = [0, 1, 2, 3, 4, 5, 6]
-    hh = {'ini': ini, 'fim': fim, 'desconto': desconto, 'dias': dias}
-    if not ativo:
-        hh['ativo'] = False
-    conn = get_pubshow_db()
-    conn.execute('UPDATE pubshow_businesses SET happy_hour_json=? WHERE id=?',
-                 (_json.dumps(hh), b['id']))
-    conn.commit(); conn.close()
-    if _xhr():   # Lote D C (16/10/26): salva sozinho
-        return jsonify({'ok': True, 'ativo': ativo})
-    return redirect('/pubshow/painel?aba=config')
 
 
 @pubshow_bp.route('/painel/notif', methods=['POST'])
