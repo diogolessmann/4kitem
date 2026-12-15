@@ -28,6 +28,7 @@ from pubshow_db import get_pubshow_db, init_pubshow_db, STATUS_PAGOS
 from pubshow_db import marcar_fundador, fundador_vagas as _fundador_vagas_db   # Lote D A1 (16/10/26)
 from pubshow_db import FUNDADOR_VAGAS, FUNDADOR_MESES   # Lote D B (16/10/26): a oferta do site
 from pubshow_db import SHOWS_FORA   # 17/10/26: o grupo Shows saiu (o admin não recria vídeo nessas categorias)
+from pubshow_db import ESTILO_RECUSAS_SQL   # 🚫 15/12/26 (leva38): a tabela das recusas do filtro de estilo
 import pubshow_estilo   # "aqui só toca rock" com o YouTube livre: estilo pelo ARTISTA (17/10/26)
 import pubshow_karaoke as _K   # 🎤 29/10/26: modo karaokê (funções puras: busca, nome, ranking, bloco da TV)
 import pubshow_parabens_temas as _PT   # 🎂 29/11/26: os temas do parabéns (as fichas num lugar só: clipe, trecho, frases)
@@ -5092,10 +5093,10 @@ def jukebox(token, pix_id=None):
                 # 17/10/26: máx. 10 min em todo pedido de música, grátis ou pago (antes de qualquer PIX)
                 erro, erro_tipo = MSG_MUSICA_LONGA, 'musica_longa'
             elif (not _kara and tipo in TIPOS_MUSICA_FILA and youtube_id   # 🎤 karaokê: estilo desligado (busca e pedido)
-                  and (_fe := _fora_do_estilo(b, youtube_id, titulo_pedido))):
+                  and (_fe := _fora_do_estilo(b, youtube_id, titulo_pedido, tipo_pedido=tipo, ip=ip_cliente))):
                 erro, erro_tipo = _fe, 'fora_estilo'   # 17/10/26: "aqui só toca rock" — antes de gerar o PIX
             elif (not _kara and tipo in TIPOS_MUSICA_PAGA and youtube_id
-                  and (_ps := _pago_sem_certeza(b, youtube_id, titulo_pedido))):
+                  and (_ps := _pago_sem_certeza(b, youtube_id, titulo_pedido, tipo_pedido=tipo, ip=ip_cliente))):
                 # 🎸 13/12/26 (leva36): furar a fila só com artista CONFIRMADO do estilo do bar (o Sami Rico pago no Garage).
                 # Antes do PIX; erro nosso fecha
                 erro, erro_tipo = _ps, 'so_gratis'
@@ -5107,7 +5108,8 @@ def jukebox(token, pix_id=None):
                 _fl = precos_bar.get('flash') if 'flash' in tipos_bar else None
                 # 09/11/26 (V2b): saiu o ramo do ⏩ Pular a espera (fora da oferta desde hoje). Fica só o ⚡
                 erro_tipo = 'gratis_espera'   # leigo A4: a tela troca o "tentar de novo" pelo caminho do furar a fila
-                if youtube_id and _pago_sem_certeza(b, youtube_id, titulo_pedido):
+                if youtube_id and _pago_sem_certeza(b, youtube_id, titulo_pedido, registrar=False):
+                    # 🚫 15/12/26 (leva38): quem barra aqui é o relógio da grátis, não o estilo: não conta como recusa
                     # 🎸 13/12/26 (leva36): a música não pode furar neste bar: nada de oferta de ⚡ e a tela não abre o
                     # caminho do furar (o POST pago seria recusado)
                     erro = f'⏳ Tua próxima música grátis libera em {_espera} min. {MSG_GRATIS_ESPERA_SO_GRATIS}'
@@ -5127,7 +5129,7 @@ def jukebox(token, pix_id=None):
                 # 🎤 18/11/26: vídeo de karaokê só pelo cartão 🎤 (pago, com o nome na TV); grátis, ⚡ e 👑 não (o título e o
                 # canal de verdade, do oEmbed ou do acervo). O 🎂 em karaokê não passa por aqui (a TV toca sozinha)
                 erro, erro_tipo = _msg_karaoke_so_cartao(b), 'karaoke_so_cartao'
-            elif _mm_yt and (_mm := _momento_musica_erro(b, _mm_yt, _mm_tit, ip_cliente, nome_cliente))[0]:
+            elif _mm_yt and (_mm := _momento_musica_erro(b, _mm_yt, _mm_tit, ip_cliente, nome_cliente, tipo))[0]:
                 # 🎵 29/11/26: a música que vai junto passa pelas travas do ⚡, antes de qualquer PIX
                 erro, erro_tipo = 'A música que vai junto: ' + _mm[0], 'momento_musica'
             else:
@@ -5881,7 +5883,7 @@ MSG_PARA_QUEM_RUIM = 'Sem palavrão, política, link ou telefone no "pra quem", 
 TIPOS_MUSICA_OBRIGATORIA = ('dedicatoria', 'brinde', 'cantada', 'salve')
 
 
-def _momento_musica_erro(b, yt, tit, ip_cliente, nome):
+def _momento_musica_erro(b, yt, tit, ip_cliente, nome, tipo_pedido=None):
     """🎵 29/11/26: a música que vai junto do momento passa pelas MESMAS travas do ⚡ furar (id, karaokê só no cartão,
     10 min, estilo do bar, já na fila, vídeo que não toca, política). Devolve (erro, info do vídeo); erro '' = pode."""
     if not re.fullmatch(r'[A-Za-z0-9_-]{11}', yt or ''):
@@ -5890,10 +5892,10 @@ def _momento_musica_erro(b, yt, tit, ip_cliente, nome):
         return _msg_karaoke_so_cartao(b), {}
     if _musica_longa(b, yt, 'flash'):
         return MSG_MUSICA_LONGA, {}
-    _fe = _fora_do_estilo(b, yt, tit)
+    _fe = _fora_do_estilo(b, yt, tit, origem='momento', tipo_pedido=tipo_pedido, ip=ip_cliente)
     if _fe:
         return _fe, {}
-    _ps = _pago_sem_certeza(b, yt, tit)   # 🎸 13/12/26 (leva36): a música do momento PAGO fura a fila: só confirmada
+    _ps = _pago_sem_certeza(b, yt, tit, origem='momento', tipo_pedido=tipo_pedido, ip=ip_cliente)   # 🎸 13/12/26 (leva36): a música do momento PAGO fura a fila: só confirmada
     if _ps:   # 14/12/26 (revisão 1a): momento não tem "Grátis": texto próprio
         return MSG_MOMENTO_SO_GRATIS, {}
     if _musica_na_fila(b, yt, ip_cliente, 'flash', nome):
@@ -8713,9 +8715,105 @@ def _veredito_pedido(b, youtube_id, titulo):
     return v
 
 
-def _fora_do_estilo(b, youtube_id, titulo):
+# 🚫 15/12/26 (leva38): o pedido que o filtro de estilo barra fica gravado em pubshow_estilo_recusas, SÓ pra medir se o
+# filtro protege a casa ou espanta cliente (/pubshow/admin/recusas, só o admin). Nunca muda o veredito nem o texto: erro
+# aqui vai pro log e o pedido segue igual. 1 linha por pedido por requisição (a mesma música passa 2x pelas travas).
+def _recusa_garantir(conn):
+    """A tabela, se o banco for de antes (o init_pubshow_db também cria; o INSERT chama isto só no 'no such table')."""
+    conn.executescript(ESTILO_RECUSAS_SQL)
+
+
+def _recusa_ja_gravada(k):
+    """True se esta recusa (bar, vídeo, tipo, origem) já foi gravada NESTA requisição. Fora de requisição: nunca."""
+    try:
+        from flask import g as _g, has_request_context as _hrc
+        if not _hrc():
+            return False
+        feitas = _g.setdefault('_recusas_gravadas', set())
+        if k in feitas:
+            return True
+        feitas.add(k)
+    except Exception:
+        return False
+    return False
+
+
+def _recusa_gravar(b, youtube_id, titulo, tipo, origem='pedido', tipo_pedido=None, ip=None):
+    """O INSERT, sem a rede de proteção (quem chama é _registrar_recusa). True = gravou."""
+    import json as _json
+    bid = pubshow_estilo._campo(b, 'id')
+    if _recusa_ja_gravada((bid, youtube_id, tipo, origem)):
+        return False
+    linha = (bid, youtube_id, (titulo or '')[:120], tipo, origem, tipo_pedido,
+             _json.dumps(pubshow_estilo._generos_salvos(b) or []), (ip or '')[:80] or None)
+    sql = ('INSERT INTO pubshow_estilo_recusas (business_id, youtube_id, titulo, tipo, origem, tipo_pedido, estilos, ip) '
+           'VALUES (?,?,?,?,?,?,?,?)')
+    conn = get_pubshow_db()
+    try:
+        conn.execute('PRAGMA busy_timeout=500')   # o pedido nunca espera por esta linha
+        try:
+            conn.execute(sql, linha)
+        except sqlite3.OperationalError as e:
+            if 'no such table' not in str(e):
+                raise
+            _recusa_garantir(conn)
+            conn.execute(sql, linha)
+        conn.commit()
+    finally:
+        conn.close()
+    return True
+
+
+def _registrar_recusa(b, youtube_id, titulo, tipo, origem='pedido', tipo_pedido=None, ip=None):
+    """tipo: 'fora' ("Aqui só toca", grátis ou pago) | 'so_gratis' (pago recusado antes do PIX) | 'erro' (o filtro falhou
+    e o pago fechou). origem: 'pedido' | 'momento'. Nunca levanta: erro = aviso no log, o pedido segue igual."""
+    try:
+        return _recusa_gravar(b, youtube_id, titulo, tipo, origem, tipo_pedido, ip)
+    except Exception as e:
+        log.warning('[PUBSHOW] recusa do estilo não gravada (o pedido segue igual): %s', e)
+        return False
+
+
+def _recusas_resumo(conn, bid=None, dias=7):
+    """🚫 15/12/26 (leva38): o resumo das recusas do filtro nos últimos `dias` (created_at em UTC; o dia agrupado no
+    horário de Brasília). bid=None = todos os bares (traz a lista por bar)."""
+    try:
+        _recusa_garantir(conn)
+    except Exception:
+        pass
+    w, a = ["r.created_at >= datetime('now', ?)"], [f'-{int(dias)} days']
+    if bid is not None:
+        w.append('r.business_id=?')
+        a.append(bid)
+    W = ' AND '.join(w)
+
+    def q(sql):
+        return conn.execute(sql.replace('{W}', W), a).fetchall()
+    t = q('SELECT COUNT(*) n, COUNT(DISTINCT r.ip) cel FROM pubshow_estilo_recusas r WHERE {W}')[0]
+    por_tipo = {x['tipo']: x['n'] for x in q('SELECT r.tipo, COUNT(*) n FROM pubshow_estilo_recusas r WHERE {W} GROUP BY r.tipo')}
+    por_origem = {x['origem']: x['n'] for x in
+                  q('SELECT r.origem, COUNT(*) n FROM pubshow_estilo_recusas r WHERE {W} GROUP BY r.origem')}
+    por_dia = {}
+    for x in q("SELECT date(r.created_at, '-3 hours') dia, r.tipo, COUNT(*) n FROM pubshow_estilo_recusas r WHERE {W} "
+               "GROUP BY dia, r.tipo"):
+        por_dia.setdefault(x['dia'], {})[x['tipo']] = x['n']
+    res = {'dias': dias, 'total': t['n'], 'celulares': t['cel'], 'por_tipo': por_tipo, 'por_origem': por_origem,
+           'por_dia': [dict(dia=d, total=sum(v.values()), **v) for d, v in sorted(por_dia.items())],
+           'mais_barradas': [dict(x) for x in q('SELECT r.youtube_id, MAX(r.titulo) titulo, r.tipo, COUNT(*) n '
+                                                'FROM pubshow_estilo_recusas r WHERE {W} GROUP BY r.youtube_id, r.tipo '
+                                                'ORDER BY n DESC, r.youtube_id LIMIT 20')],
+           'ultimas': [dict(x) for x in q('SELECT r.* FROM pubshow_estilo_recusas r WHERE {W} ORDER BY r.id DESC LIMIT 50')]}
+    if bid is None:
+        res['bares'] = [dict(x) for x in q('SELECT r.business_id, b.nome, b.code, COUNT(*) n FROM pubshow_estilo_recusas r '
+                                           'LEFT JOIN pubshow_businesses b ON b.id=r.business_id WHERE {W} '
+                                           'GROUP BY r.business_id ORDER BY n DESC')]
+    return res
+
+
+def _fora_do_estilo(b, youtube_id, titulo, origem='pedido', tipo_pedido=None, ip=None):
     """'' se a música pode tocar no estilo do bar; senão a mensagem pro cliente ("Aqui só toca Rock!"). Vale pro grátis
-    e pro pago; recusa só o veredito 'fora'. Erro nosso LIBERA o grátis (o pago tem a trava dele, _pago_sem_certeza)."""
+    e pro pago; recusa só o veredito 'fora'. Erro nosso LIBERA o grátis (o pago tem a trava dele, _pago_sem_certeza).
+    15/12/26 (leva38): a recusa fica gravada (origem, tipo_pedido e ip servem só pra isso)."""
     if not pubshow_estilo.pares_do_bar(b):
         return ''
     try:
@@ -8725,6 +8823,7 @@ def _fora_do_estilo(b, youtube_id, titulo):
         return ''
     if v != 'fora':
         return ''
+    _registrar_recusa(b, youtube_id, titulo, 'fora', origem, tipo_pedido, ip)
     return pubshow_estilo.msg_fora(b, pubshow_estilo.estilos_do_bar(b), _botoes_do_estilo(b))
 
 
@@ -8735,17 +8834,25 @@ MSG_MOMENTO_SO_GRATIS = 'Essa não dá pra ir num momento aqui. Escolhe outra. �
 TIPOS_MUSICA_PAGA = ('flash', 'vip', 'pular_espera')
 
 
-def _pago_sem_certeza(b, youtube_id, titulo):
+def _pago_sem_certeza(b, youtube_id, titulo, origem='pedido', tipo_pedido=None, ip=None, registrar=True):
     """🎸 13/12/26 (leva36): '' se a música pode ir no PAGO (veredito 'ok': artista confirmado do estilo do bar); senão a
-    mensagem, ANTES de gerar o PIX. Erro nosso FECHA (nunca "na dúvida, paga"). Bar sem estilo: sempre ''."""
+    mensagem, ANTES de gerar o PIX. Erro nosso FECHA (nunca "na dúvida, paga"). Bar sem estilo: sempre ''.
+    15/12/26 (leva38): a recusa fica gravada ('so_gratis'; 'erro' quando o filtro falhou). registrar=False = só a pergunta
+    (a espera da grátis usa a resposta pra trocar o texto: quem barra ali é o relógio, não o estilo)."""
     if not pubshow_estilo.pares_do_bar(b):
         return ''
     try:
         v = _veredito_pedido(b, youtube_id, titulo)
     except Exception as e:
         log.warning('[PUBSHOW] estilo do pedido pago falhou (recusado antes do PIX): %s', e)
+        if registrar:
+            _registrar_recusa(b, youtube_id, titulo, 'erro', origem, tipo_pedido, ip)
         return MSG_SO_GRATIS
-    return '' if v in (None, 'ok') else MSG_SO_GRATIS
+    if v in (None, 'ok'):
+        return ''
+    if registrar:
+        _registrar_recusa(b, youtube_id, titulo, 'fora' if v == 'fora' else 'so_gratis', origem, tipo_pedido, ip)
+    return MSG_SO_GRATIS
 
 
 def _categoria_de_entrada(conn, bid, youtube_id, titulo):
@@ -14522,6 +14629,31 @@ def _repasse_conferir_fundo(limite=30):
             _REPASSE_CONF_LOCK.release()
     _threading.Thread(target=_run, daemon=True, name='pubshow-repasse-conferir').start()
     return True
+
+
+@pubshow_bp.route('/admin/recusas')
+@_admin_required
+def admin_recusas():
+    """🚫 15/12/26 (leva38): JSON, só pro admin: quantos pedidos o filtro de estilo barrou (_recusas_resumo).
+    ?bar=<code ou id> filtra 1 bar; ?dias=7 (1 a 365). Não aparece pro bar nem pro cliente."""
+    try:
+        dias = max(1, min(int(request.args.get('dias') or 7), 365))
+    except ValueError:
+        dias = 7
+    bar = (request.args.get('bar') or '').strip()
+    conn = get_pubshow_db()
+    try:
+        bid = binfo = None
+        if bar:
+            r = conn.execute('SELECT id, nome, code FROM pubshow_businesses WHERE UPPER(code)=UPPER(?) OR CAST(id AS TEXT)=?',
+                             (bar, bar)).fetchone()
+            if not r:
+                return jsonify({'ok': False, 'erro': 'bar não encontrado', 'bar': bar}), 404
+            bid, binfo = r['id'], {'id': r['id'], 'nome': r['nome'], 'code': r['code']}
+        res = _recusas_resumo(conn, bid, dias)
+    finally:
+        conn.close()
+    return jsonify({'ok': True, 'bar': binfo, 'nota': 'created_at em UTC; por_dia no dia de Brasília', **res})
 
 
 @pubshow_bp.route('/admin/repasses')

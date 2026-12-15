@@ -20,6 +20,25 @@ STATUS_PAGOS = ('pendente', 'aguardando_ok', 'exibido', 'dispensado')
 # DESLIGADOS (ativo=0), nunca apagados. Voltar = as 3 linhas no CANAIS do pubshow.py + ativo=1 nessas categorias.
 SHOWS_FORA = {'show_rock': 'rock', 'show_sertanejo': 'sertanejo', 'show_pagode': 'pagode'}
 
+# 🚫 15/12/26 (leva38): cada pedido que o filtro de estilo barrou (pubshow._registrar_recusa), SÓ pra medir se o filtro
+# protege a casa ou espanta cliente (/pubshow/admin/recusas, só o admin). created_at em UTC. O pubshow.py cria a tabela
+# sozinho com este mesmo SQL se ela faltar (banco de antes desta leva).
+ESTILO_RECUSAS_SQL = '''
+    CREATE TABLE IF NOT EXISTS pubshow_estilo_recusas (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        business_id  INTEGER NOT NULL,
+        youtube_id   TEXT,
+        titulo       TEXT,
+        tipo         TEXT NOT NULL,   -- 'fora' (Aqui só toca) | 'so_gratis' (pago recusado antes do PIX) | 'erro' (filtro falhou, pago fechou)
+        origem       TEXT NOT NULL,   -- 'pedido' | 'momento' (a música que vai junto do 💌 🍻 😏 📣 🎂)
+        tipo_pedido  TEXT,            -- musica_externa, flash, vip, dedicatoria...
+        estilos      TEXT,            -- os botões acesos no painel na hora (JSON)
+        ip           TEXT,
+        created_at   TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_pubshow_recusas_biz ON pubshow_estilo_recusas(business_id, created_at);
+'''
+
 
 def get_pubshow_db():
     os.makedirs(os.path.dirname(DB_PATH) or '.', exist_ok=True)
@@ -135,6 +154,7 @@ def init_pubshow_db():
 
     ''')
     conn.commit()
+    conn.executescript(ESTILO_RECUSAS_SQL)   # 🚫 15/12/26 (leva38): as recusas do filtro de estilo
 
     # Migrações seguras
     for m in [
