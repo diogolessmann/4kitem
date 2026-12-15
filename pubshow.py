@@ -4592,7 +4592,7 @@ def _qr_preco_tv(b):
     Bar que desligou o furar a fila: só "GRÁTIS". V-S5-06: o /api/status manda este texto também, então o
     happy hour que começa/acaba com a TV aberta muda o preço da TV junto com o do celular."""
     fura = _furar_preco_tv(b)
-    _mus = 'GRÁTIS'
+    _mus = ('música ' + _musica_preco_txt(b)) if _musica_paga(b) else 'GRÁTIS'   # 💎 23/11/26: no Zero a música é paga
     if fura is None:
         return _mus
     pix = bool(_gateway_ativo(b) or (b['requer_pix'] and b['pix_key']))
@@ -8941,6 +8941,115 @@ def _karaoke_cache_limpar(bid=None):
         _KARAOKE_ORDEM.pop(bid, None)
 
 
+# ── 🎤 09/11/26 (V2b): a migração do "Pedir qualquer música" dos bares que estavam com o modo ligado ──────────────────────
+# Até a V2a, ligar o modo tirava o 'musica_externa' dos bloqueados e guardava como estava em karaoke_yt_antes (1 = o bar
+# tinha a busca livre FECHADA). Na V2b o modo não mexe mais nisso; sem esta migração, o bar que estava ligado na subida
+# ficaria com a busca livre aberta pra sempre. Roda sozinha no 1º request do PubShow depois da subida (nada de pedir ao
+# dono pra desligar e religar): devolve o 'musica_externa' aos bloqueados de quem tinha 1, zera o karaoke_yt_antes de
+# todos e recarrega a TV aberta dos bares com o modo ligado (o JS novo do palco por pedido). Idempotente e com trava:
+# a marca 'karaoke_v2b_yt_antes' no pubshow_meta e o BEGIN IMMEDIATE (2 processos juntos: o 2º acha a marca e sai).
+_KARAOKE_V2B_CHAVE = 'karaoke_v2b_yt_antes'
+_KARAOKE_V2B_FEITO = {}   # {caminho do banco: True}: depois da 1ª vez, o before_request não abre o banco
+_KARAOKE_V2B_TENTATIVAS = {}   # erro de banco (travado): tenta de novo nos próximos requests, até 5 vezes por processo
+
+
+def _karaoke_v2b_migrar():
+    """A migração da V2b (comentário acima). Devolve a lista dos ids que voltaram a ter a busca fechada ([] se nada a
+    fazer ou já feito). Nunca levanta: erro fica no log e o request segue."""
+    import json as _json
+    try:
+        import pubshow_db as _psdb
+        chave_db = str(getattr(_psdb, 'DB_PATH', '') or '')
+    except Exception:
+        chave_db = ''
+    if _KARAOKE_V2B_FEITO.get(chave_db):
+        return []
+    conn = None
+    try:
+        conn = get_pubshow_db()
+        conn.execute('CREATE TABLE IF NOT EXISTS pubshow_meta (chave TEXT PRIMARY KEY, valor TEXT)')
+        conn.commit()
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM pubshow_meta WHERE chave=?', (_KARAOKE_V2B_CHAVE,)).fetchone():
+            conn.rollback()
+            _KARAOKE_V2B_FEITO[chave_db] = True
+            return []
+        fechados = []
+        fora = []   # 09/11/26 (revisão V2b): bar fora do piloto não muda nada (só o id no log, pro Diogo decidir)
+        migrados = []   # 09/11/26 (revisão V2b, 2ª rodada): os bares do piloto que esta rodada migrou (a TV recarrega)
+        for r in conn.execute('SELECT id, code, tipos_bloqueados, karaoke_yt_antes FROM pubshow_businesses '
+                              'WHERE karaoke_yt_antes IS NOT NULL').fetchall():
+            if not _K.permitido(r):
+                fora.append(r['id'])
+                continue
+            migrados.append(r['id'])
+            if r['karaoke_yt_antes'] != 1:
+                continue
+            try:
+                bl = _json.loads(r['tipos_bloqueados'] or '[]')
+                bl = bl if isinstance(bl, list) else []
+            except Exception:
+                bl = []
+            if 'musica_externa' not in bl:
+                bl.append('musica_externa')   # tinha a busca fechada antes do karaokê: volta fechada
+                conn.execute('UPDATE pubshow_businesses SET tipos_bloqueados=? WHERE id=?', (_json.dumps(bl), r['id']))
+                fechados.append(r['id'])
+        conn.execute('UPDATE pubshow_businesses SET karaoke_yt_antes=NULL WHERE karaoke_yt_antes IS NOT NULL'
+                     + (f" AND id NOT IN ({','.join('?' * len(fora))})" if fora else ''), tuple(fora))
+        # 09/11/26 (revisão V2b, 2ª rodada): a TV recarrega só nos bares migrados AGORA (nunca a de bar fora do piloto).
+        # Ligar o modo sempre gravou o karaoke_yt_antes (as 2 colunas nasceram juntas, 29/10), então todo bar do piloto
+        # com o modo ligado está nos migrados na 1ª rodada; numa rodada seguinte os já migrados não estão (NULL)
+        if migrados:
+            conn.execute('UPDATE pubshow_businesses SET tv_version=? WHERE COALESCE(modo_karaoke,0)=1 '
+                         f"AND id IN ({','.join('?' * len(migrados))})", (str(int(_time.time() * 1000)), *migrados))
+        if not fora:
+            # 09/11/26 (revisão V2b, 2ª rodada): com bar fora do piloto a marca NÃO é gravada: o próximo restart roda de
+            # novo (1 SELECT) e migra o bar que voltou pra env. Os já migrados ficam com karaoke_yt_antes NULL: sem efeito
+            conn.execute("INSERT OR REPLACE INTO pubshow_meta (chave, valor) VALUES (?, datetime('now') || ' fechados=' || ?)",
+                         (_KARAOKE_V2B_CHAVE, ','.join(str(i) for i in fechados) or '-'))
+        conn.commit()
+        _KARAOKE_V2B_FEITO[chave_db] = True
+        if fechados:
+            log.info('[PUBSHOW] karaokê V2b: o "Pedir qualquer música" voltou fechado nos bares %s', fechados)
+        if fora:
+            log.warning('[PUBSHOW] karaokê V2b: bares fora do piloto com karaoke_yt_antes, NÃO mexidos (o Diogo decide): '
+                        '%s', fora)
+        return fechados
+    except sqlite3.OperationalError as ex:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        if 'no such column' in str(ex):   # banco sem as colunas do karaokê: não há o que migrar
+            _KARAOKE_V2B_FEITO[chave_db] = True
+            return []
+        n = _KARAOKE_V2B_TENTATIVAS[chave_db] = _KARAOKE_V2B_TENTATIVAS.get(chave_db, 0) + 1
+        if n >= 5:
+            _KARAOKE_V2B_FEITO[chave_db] = True   # desiste até reiniciar (a marca não foi gravada: a próxima subida tenta)
+        log.warning('[PUBSHOW] karaokê V2b: a migração do "Pedir qualquer música" falhou (tentativa %s): %s', n, ex)
+        return []
+    except Exception as ex:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        _KARAOKE_V2B_FEITO[chave_db] = True
+        log.error('[PUBSHOW] karaokê V2b: a migração do "Pedir qualquer música" falhou: %s', ex, exc_info=True)
+        return []
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+@pubshow_bp.before_request
+def _karaoke_v2b_antes():
+    """🎤 09/11/26 (V2b): roda a migração 1 vez (depois é um dicionário em memória). Nunca responde nada."""
+    try:
+        _karaoke_v2b_migrar()
+    except Exception:
+        pass
+
+
 # ── 🎸 13/12/26 (leva36): 'acervo_pais_v1', o acervo da TV arrumado por GÊNERO x PAÍS ─────────────────────────────────
 # Rock, Heavy Metal e Punk passaram a ser só de fora: Legião, Titãs, Skank e Sepultura iam pro canal Rock; o pagode e o
 # sertanejo que clientes pediram em bar de rock entraram na categoria 'rock' ('pedido_publico') e tocavam sozinhos na TV
@@ -10125,7 +10234,8 @@ def painel_karaoke():
     Ligar exige aceite=true (ECAD + sem prêmio + sem couvert) e grava karaoke_aceite_em
     ("AAAA-MM-DD HH:MM|<e-mail do bar>|v1", horário de Brasília). Devolve {ok, ligado}.
     🎤 09/11/26 (V2b): ligar e desligar não mexem mais no "Pedir qualquer música" (tipos_bloqueados) nem no
-    karaoke_yt_antes: o karaokê tem busca própria (/api/buscar?karaoke=1) e o cardápio segue como o dono deixou."""
+    karaoke_yt_antes: o karaokê tem busca própria (/api/buscar?karaoke=1) e o cardápio segue como o dono deixou. Os
+    bares que estavam ligados na subida voltam ao que eram antes por _karaoke_v2b_migrar (1 vez, sozinho)."""
     import json as _json
     b, erro = _karaoke_dono()
     if erro:
@@ -10841,7 +10951,7 @@ def painel():
                            devolucao_suporte=(request.args.get('devolucao') == 'suporte'),   # 17/10/26 (decisão 3b)
                            preco_teto=_preco_teto(bd),
                            # VDB-02 (16/10/26): no modo Efí o "o cliente paga" dos Ajustes usa o MESMO R$ 1 do app do
-                           # celular e da cobrança (pubshow_pay.conv_cent_para); no Asaas fica o do context_processor
+                           # celular e da cobrança (pubshow_pay.conv_cent_para)
                            # conserto 27/10/26: o MESMO somador do celular em toda rota (_taxa_pix_bar)
                            TAXA_SERVICO=_taxa_pix_bar(bd, 'flash'),
                            # Lote D A1: o preço DESTE bar (fundador: o travado) no "Assinar R$ X/mês"
@@ -10893,8 +11003,7 @@ def painel():
                            tutorial=tutorial,
                            tv_sinal=_tv_sinal(bd),
                            tipos_gratis=TIPOS_SEMPRE_GRATIS,
-                           # 💎 23/11/26 (planos): a regra do plano DESTE bar (passa por cima do context_processor, que não
-                           # sabe o bar): o selo de cada momento, a frase da regra e o 🙋
+                           # 💎 23/11/26 (planos): a regra do plano DESTE bar: o selo de cada momento, a frase da regra e o 🙋
                            divisao_txt=lambda total, tipo=None: divisao_txt(total, tipo, bd),
                            APP_REGRA_TXT=app_regra_txt(bd),
                            # 💰 29/11/26: no plano o 🙋 segue a mesma regra (nada de "no 🙋, R$ 0,70") e o donate saiu
