@@ -8858,10 +8858,20 @@ def _registrar_recusa(b, youtube_id, titulo, tipo, **extra):
         return False
 
 
+_RECUSA_CHAVE_SQL = 'COALESCE(r.youtube_id, r.titulo)'   # o vídeo, ou o texto buscado (a 'busca' não tem vídeo)
+
+
+def _recusa_janela(off, dias):
+    """O começo da janela, em UTC: as últimas `dias` noites do bar, a de hoje inclusive (a noite começa às _RECUSA_CORTE_H no
+    relógio do bar). Só números do servidor na expressão (fuso validado em _fuso_do_bar, dias preso entre 1 e 365)."""
+    return (f"datetime(date('now', '{int(off):+d} hours', '-{int(_RECUSA_CORTE_H)} hours', '-{int(dias) - 1} days'), "
+            f"'+{int(_RECUSA_CORTE_H)} hours', '{-int(off):+d} hours')")
+
+
 def _recusas_resumo(conn, bid=None, dias=7, fuso=None):
-    """🚫 15/12/26 (leva38): o resumo das recusas do filtro nos últimos `dias`. created_at é UTC; hora_bar e por_noite saem no
-    relógio do bar (fuso = _fuso_do_bar, sem ele Brasília), e a noite vai das 08h às 07h59 do dia seguinte (_RECUSA_CORTE_H).
-    bid=None = todos os bares (traz a lista por bar)."""
+    """🚫 15/12/26 (leva38): o resumo das recusas do filtro nas últimas `dias` NOITES do bar (a de hoje inclusive; a noite vai
+    das 08h às 07h59 do dia seguinte, _RECUSA_CORTE_H). created_at é UTC; hora_bar e por_noite saem no relógio do bar (fuso =
+    _fuso_do_bar; sem ele, Brasília). bid=None = todos os bares (traz a lista por bar; tudo em Brasília)."""
     try:
         _recusa_garantir(conn)
     except Exception:
@@ -8869,7 +8879,7 @@ def _recusas_resumo(conn, bid=None, dias=7, fuso=None):
     off = int(fuso) if fuso is not None else -3
     noite = f"date(r.created_at, '{off:+d} hours', '-{int(_RECUSA_CORTE_H)} hours')"
     hora = f"datetime(r.created_at, '{off:+d} hours')"
-    w, a = ["r.created_at >= datetime('now', ?)"], [f'-{int(dias)} days']
+    w, a = [f'r.created_at >= {_recusa_janela(off, dias)}'], []
     if bid is not None:
         w.append('r.business_id=?')
         a.append(bid)
@@ -8887,8 +8897,8 @@ def _recusas_resumo(conn, bid=None, dias=7, fuso=None):
     res = {'dias': dias, 'fuso': off, 'total': t['n'], 'celulares': t['cel'], 'por_tipo': por_tipo, 'por_origem': por_origem,
            'por_noite': [dict(noite=d, total=sum(v.values()), **v) for d, v in sorted(por_noite.items())],
            'mais_barradas': [dict(x) for x in q('SELECT r.youtube_id, MAX(r.titulo) titulo, r.tipo, COUNT(*) n '
-                                                'FROM pubshow_estilo_recusas r WHERE {W} GROUP BY r.youtube_id, r.tipo '
-                                                'ORDER BY n DESC, r.youtube_id LIMIT 20')],
+                                                f'FROM pubshow_estilo_recusas r WHERE {{W}} GROUP BY {_RECUSA_CHAVE_SQL}, r.tipo '
+                                                f'ORDER BY n DESC, {_RECUSA_CHAVE_SQL} LIMIT 20')],
            'ultimas': [dict(x) for x in q(f'SELECT r.*, {hora} hora_bar FROM pubshow_estilo_recusas r WHERE {{W}} '
                                           'ORDER BY r.id DESC LIMIT 50')],
            'nao_gravadas_desde_o_boot': _RECUSAS_PERDIDAS[0]}
@@ -8946,6 +8956,14 @@ def _so_gratis_pergunta(b, youtube_id, titulo):
     """A pergunta de _pago_sem_certeza sem gravar recusa (a espera da grátis usa a resposta pra trocar o texto)."""
     with _recusa_contexto(registrar=False):
         return _pago_sem_certeza(b, youtube_id, titulo)
+
+
+def _busca_aviso(b, av, q, ip, cid):
+    """🚫 15/12/26 (leva38): o aviso que esvaziou a busca, nos 3 caminhos (Google de pé, sem cota, erro); se foi o estilo
+    ("Aqui só toca"), a recusa fica gravada como 'busca' com o texto buscado."""
+    if av.get('fora_estilo'):
+        _registrar_recusa(b, None, q, 'busca', origem='busca', ip=ip + ('#' + cid if cid else ''))
+    return jsonify(av)
 
 
 def _categoria_de_entrada(conn, bid, youtube_id, titulo):
@@ -10684,7 +10702,7 @@ def api_buscar():
         if local:   # B7: o Google não roda, mas o local achou → responde com ele
             return _busca_responder_local(b, local)
         if aviso_local:   # achou no local, mas o bar não toca (estilo / Não tocar aqui): o aviso certo, não o 503
-            return jsonify(aviso_local)
+            return _busca_aviso(b, aviso_local, q, _ip, _cid)
         if _kara:   # 🎤 busca lotada: o celular mostra "as mais cantadas" (acervo karaokê), nunca a lista do bar
             return _karaoke_lotou(b, str(e))
         return jsonify({'resultados': [], 'erro': 'youtube_fora', 'indisponivel': str(e)}), 503
@@ -10693,7 +10711,7 @@ def api_buscar():
         if local:
             return _busca_responder_local(b, local)
         if aviso_local:
-            return jsonify(aviso_local)
+            return _busca_aviso(b, aviso_local, q, _ip, _cid)
         if _kara:
             return _karaoke_lotou(b, 'erro')
         # crítico leigo A3 (17/10/26): fora do ar ≠ "nenhum resultado" — o celular libera o furar a fila no acervo
@@ -10715,10 +10733,7 @@ def api_buscar():
         ja = {c['id'] for c in local}
         resultados = (local + [c for c in resultados if c.get('id') not in ja])[:YT_TOP * 2]
     if not resultados and (aviso or aviso_local):
-        _av = aviso or aviso_local
-        if _av.get('fora_estilo'):   # 🚫 15/12/26 (leva38): a busca inteira era de fora do estilo: o cliente viu o aviso
-            _registrar_recusa(b, None, q, 'busca', origem='busca', ip=_ip + ('#' + _cid if _cid else ''))
-        return jsonify(_av)
+        return _busca_aviso(b, aviso or aviso_local, q, _ip, _cid)   # 🚫 15/12/26 (leva38): fora do estilo = recusa 'busca'
     if _kara and not resultados:   # 🎤 "Não achei essa com letra. Tenta só o nome da música."
         return jsonify({'resultados': [], 'msg': _K.MSG_NADA})
     if resultados:   # selos "já na fila" / "tocou há X min" do bar do token (já conferido acima)
@@ -14750,8 +14765,8 @@ def admin_recusas():
         res = _recusas_resumo(conn, bid, dias, fuso)
     finally:
         conn.close()
-    nota = ('created_at em UTC; hora_bar e por_noite no relógio do bar (sem fuso gravado: Brasília); a noite vai das 08h às '
-            '07h59 do dia seguinte. tipo: fora = "Aqui só toca" no pedido; so_gratis = pago recusado antes do PIX; erro = o '
+    nota = ('created_at em UTC; hora_bar e por_noite no relógio do bar (sem fuso gravado, e na visão sem ?bar: Brasília); a '
+            'noite vai das 08h às 07h59 do dia seguinte; dias = as últimas N noites, a de hoje inclusive. tipo: fora = "Aqui só toca" no pedido; so_gratis = pago recusado antes do PIX; erro = o '
             'filtro falhou e o pago fechou; busca = a busca inteira era de fora do estilo (o cliente viu o aviso): é o número '
             'que mais pesa, porque a busca esconde a música de fora antes do pedido. O mesmo celular na mesma música (ou busca) '
             'em 10 min conta 1; teto de 30 linhas por celular por hora. celulares = ids que o celular manda (sem id, o IP do '
