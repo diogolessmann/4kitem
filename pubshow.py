@@ -3564,6 +3564,7 @@ _CONTAS_PENDENTES_SEG = 600     # a cada 10 min (o robô da ponte roda a cada 20
 _contas_pendentes_ultima = [float('-inf')]
 _EFI_VARREDURA_LONGA_SEG = 600   # leva39 15/12/26 (P2-01/DIN-02): a volta do robô que olha 6 h, a cada 10 min
 _efi_varredura_longa_ultima = [float('-inf')]
+_EFI_VARREDURA_LONGA_TETO_SEG = 300   # leva39 15/12/26 (R5-01): a volta longa para em ~5 min (Efí lenta); o resto (o mais velho) fica pra próxima
 
 
 def _efi_conferir_contas_pendentes(forcar=False):
@@ -3594,7 +3595,8 @@ def _efi_conferir_contas_pendentes(forcar=False):
 
 
 def _efi_robo_passada():
-    """Uma volta do robô: confere os pedidos Efí aguardando_pix dos últimos 30 min (cobrança expira em 15). Retorna quantos confirmou.
+    """Uma volta do robô: confere os pedidos Efí aguardando_pix dos últimos 30 min (cobrança expira em 15); a cada 10 min, das
+    últimas 6 h (leva39). Retorna quantos achou pagos (o achado tarde, que vai pro "PIX a devolver", também conta).
     Roda até no botão de emergência (PUBSHOW_GATEWAY=asaas): ele só para as cobranças NOVAS; o PIX que já saiu confirma.
     17/10/26 (caminho único): também confere de novo, a cada 10 min, a conta Efí salva que a Efí ainda não aceitou.
     🎤 03/11/26 (V2a): a cada 10 min varre o pago do karaokê que não vai mais cantar (antes da guarda: não depende da Efí)."""
@@ -3630,12 +3632,17 @@ def _efi_robo_passada():
     finally:
         conn.close()
     confirmados = 0
+    _longa = _janela == '-6 hours'
     for r in rows:
+        if _longa and _time.monotonic() - _agora_longa >= _EFI_VARREDURA_LONGA_TETO_SEG:
+            break   # leva39 15/12/26 (R5-01): teto de tempo só na volta longa (id DESC: o que sobra é o mais velho)
         try:
             if _efi_conferir_pedido(r['id'], r['efi_txid'], tarde=bool(r['tarde'])):
                 confirmados += 1
         except Exception as ex:
             log.warning('[PUBSHOW] robô Efí: pedido #%s: %s', r['id'], ex)
+    if _longa:   # leva39 15/12/26 (R5-01): os 10 min contam também do FIM da volta longa (a marca do começo segura exceção)
+        _efi_varredura_longa_ultima[0] = _time.monotonic()
     return confirmados
 
 

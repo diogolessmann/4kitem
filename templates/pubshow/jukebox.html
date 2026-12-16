@@ -2354,8 +2354,9 @@ function _cardHtml(v, i, origem) {
   // 20/10/26 (desenho aprovado): "▶️ Grátis" e "⚡ Furar R$ X" em cada música, sem abrir a folha pra ver o furar
   const _sg = !!v.so_gratis;   {# 🎸 13/12/26 (leva36): só grátis neste bar (artista não confirmado do estilo): sem pagar #}
   const _g = PRECOS[_tipoGratis(v)]{% if MP %} && !_sg{% endif %};   // 26/10/26: o grátis de cada música (lista do bar ou busca livre)
-  const _f = PRECOS.flash && !_sg && !PAUSADO;   // 22/10/26: lista do bar fura igual ao YouTube (15/12/26, CEL-01: na pausa não)
-  const btns = (_g || _f) ? `<div class="yt-btns">${_g ? `<button type="button" class="b-gratis" onclick="pedirDireto(event,${i},'${origem}','{{ 'pular' if MP else 'gratis' }}')">▶️ {{ MP_TXT if MP else 'Grátis' }}</button>` : ''}${_f ? `<button type="button" class="b-furar" onclick="pedirDireto(event,${i},'${origem}','flash')">⚡ Furar ${FURAR_TXT}</button>` : ''}</div>` : '';
+  const _f = PRECOS.flash && !_sg;   // 22/10/26: lista do bar fura igual ao YouTube
+  const _fp = _f && !PAUSADO;   // 15/12/26 (leva39, CEL-01): na pausa o card não oferece o furar (o t_J17 confere a linha de cima)
+  const btns = (_g || _fp) ? `<div class="yt-btns">${_g ? `<button type="button" class="b-gratis" onclick="pedirDireto(event,${i},'${origem}','{{ 'pular' if MP else 'gratis' }}')">▶️ {{ MP_TXT if MP else 'Grátis' }}</button>` : ''}${_fp ? `<button type="button" class="b-furar" onclick="pedirDireto(event,${i},'${origem}','flash')">⚡ Furar ${FURAR_TXT}</button>` : ''}</div>` : '';
   return `<div class="yt-card${v.na_fila ? ' na-fila' : ''}" id="${origem}-${i}" data-yid="${_esc(v.id || '')}" data-fonte="${v.fonte === 'bar' ? 'bar' : 'livre'}" onclick="${clique}">
       <div class="yt-capa"><img src="${_esc(_capa(v))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">${v.duracao ? `<span class="yt-dur">${_esc(v.duracao)}</span>` : ''}${_seloHtml(v)}</div>
       <div class="yt-info"><div class="yt-titulo">${_esc(v.titulo)}</div><div class="yt-sub">${_subYt(v)}</div></div>${btns}

@@ -2289,6 +2289,7 @@ function renderTotalHoje(total, n) {
                      + ' · sem teu OK, o bar devolve no balcão';
   }), 15000);
 })();
+let _abertaDesde = 0;   // 15/12/26 (leva39, R6-01): desde quando o poll vê a pergunta do ⏭️ pago ou a 🗑️ aberta
 function pollFila() {
   fetch('/pubshow/painel/fila-json')
     .then(r => r.json())
@@ -2309,9 +2310,12 @@ function pollFila() {
       {#- 15/12/26 (leva39, DONO-01): a tela lista no máximo 20 esperando o OK (o fila-json conta todos: com 21 recarregava
           a cada 3 s); com a pergunta do ⏭️ pago ou a 🗑️ aberta, a recarga espera fechar (o poll seguinte recarrega) #}
       const _pp = document.getElementById('pular-pago'), _aberta = (_pp && !_pp.hidden) || _tirarAberto !== null;
+      {#- 15/12/26 (leva39, R6-01): a espera vale no máximo 60 s (largou a pergunta aberta: a cantada que precisa do OK aparece) #}
+      if (!_aberta) _abertaDesde = 0; else if (!_abertaDesde) _abertaDesde = Date.now();
+      const _segura = _aberta && Date.now() - _abertaDesde < 60000;
       if (temPix !== pixAtual || Math.min(+(d.aguardando_ok || 0), 20) !== okAtual || +(d.garcom_devolver || 0) !== gdvAtual
           || +(d.garcom_aviso || 0) !== gdvOk) {
-        if (!_digitando() && !_aberta) location.reload();
+        if (!_digitando() && !_segura) location.reload();
       }
     })
     .catch(() => {}) // falha silenciosa
