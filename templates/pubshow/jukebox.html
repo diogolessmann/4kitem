@@ -719,8 +719,9 @@ async function _atualizarPosicao() {
     if (_fim) clearInterval(_posicaoTimer);
     // leva40 17/12/26 (R2-05/R3-05): 30 min desta tela aberta, ou 30 min do QR (pix_velho, só na ponte), e o PIX não apareceu.
     // Na ponte ele não entra mais: se foi pago, volta pra conta de quem pagou (o servidor manda a frase). Fora da ponte, o
-    // texto de sempre na parada. Com pix_velho a tela segue perguntando: o PIX que o robô achar vira "Teus R$ X voltam"
-    if (d.status === 'aguardando_pix' && (_fim || d.pix_velho)) {
+    // texto de sempre na parada. Com pix_velho a tela segue perguntando: o PIX que o robô achar vira "Teus R$ X voltam".
+    // R4-01: o PIX que o split já devolveu, está devolvendo ou venceu segue pros textos dele, logo abaixo
+    if (d.status === 'aguardando_pix' && (_fim || d.pix_velho) && !d.pix_devolvido && !d.pix_devolvendo && !d.pix_expirou) {
       _pixStatus('ruim', '⌛', 'Esse PIX não confirmou.', d.se_pagou_volta
         ? d.se_pagou_volta + ' Se não pagou, volta e pede de novo.'
         : 'Se você pagou, ele confirma sozinho. Se não, volta e pede de novo.');
