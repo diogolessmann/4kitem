@@ -6033,20 +6033,24 @@ _SQL_GARCOM_BALCAO = f"(tipo IN ('garcom','cantada') AND COALESCE(karaoke_pulado
 def _pubshow_devolve(p):
     """leva40 17/12/26 (Diogo: o PIX que ficou na conta do PubShow só ele devolve, pela Efí): a linha 'recusado' do
     painel cujo PIX volta pro cliente pelo PubShow, pra o dono NÃO devolver em dinheiro. O mesmo critério do pix_volta
-    do /api/pedido-status (pago com prova, pelo Asaas ou pela Efí, fora de repasse), sem o 🙋/😏 do balcão (L1/L2: esses
-    o bar devolve) e sem o karaokê (tem as telas dele)."""
+    do /api/pedido-status (pago com prova, pelo Asaas ou pela Efí, fora de repasse), sem o motivo 2 (o 🙋/😏 do balcão,
+    L1/L2, que o bar devolve; a música que não abriu na TV, que tem a frase dela) e sem o karaokê (tem as telas dele).
+    Devolve o motivo pra tela: 'tarde' (PIX confirmado mais de 30 min depois do QR), 'recusado', ou '' (não é o caso)."""
     if p.get('status') != 'recusado' or p.get('karaoke'):
-        return False
+        return ''
     if not (str(p.get('pago_em') or '').strip() or p.get('estornado_em') is not None):
-        return False
+        return ''
     if not (str(p.get('asaas_payment_id') or '').strip() or str(p.get('efi_txid') or '').strip()):
-        return False
+        return ''
     if p.get('repasse_manual_id') is not None:
-        return False
-    if p.get('tipo') in ('garcom', 'cantada') and int(p.get('karaoke_pulado') or 0) == _K.PULADO_FALHOU:
-        return False
+        return ''
+    _m = int(p.get('karaoke_pulado') or 0)
+    if _m == _K.PULADO_FALHOU:
+        return ''
     _c = p.get('pix_conferido')   # a prova do _SQL_PIX_PROVA: o banco disse "não pago" → não promete
-    return _c is None or _c in ('HISTORICO', 'ADMIN', 'RECEIVED', 'CONFIRMED', 'EFI:CONCLUIDA') or str(_c).startswith('ERRO')
+    if not (_c is None or _c in ('HISTORICO', 'ADMIN', 'RECEIVED', 'CONFIRMED', 'EFI:CONCLUIDA') or str(_c).startswith('ERRO')):
+        return ''
+    return 'tarde' if _m == _K.PULADO_PIX_TARDE else 'recusado'
 
 
 # a cobrança do split que a Efí já devolveu, está devolvendo ou vai devolver (aprovada no saas-admin)
@@ -7108,6 +7112,13 @@ def api_pedido_status(token, pedido_id):
             and not _garcom_venceu):
         resp['momento_volta'] = f"Teus {_brl(row['valor_cli'])} voltam no teu PIX. {_K.MSG_PRAZO}"
         resp['pix_tarde'] = int(row['karaoke_pulado'] or 0) == _K.PULADO_PIX_TARDE
+    # leva40 17/12/26 (revisão R1-01/R2-01/R2-05): na PONTE o QR segue pagável depois que o bar recusa, e o PIX que o
+    # servidor só vê mais de 30 min depois do QR não entra mais (vai pro "PIX a devolver"). Sem PIX confirmado, o celular
+    # recebe a frase de quem pagou e não entrou: usa na recusa (e segue perguntando) e na parada dos 30 min, no lugar do
+    # "ele confirma sozinho". Só na ponte: no Asaas o webhook confirma a qualquer hora e o split tem os textos dele
+    if (status in ('aguardando_pix', 'recusado') and str(row['efi_txid'] or '').strip() and pix_efi is None
+            and not row['karaoke'] and not _garcom_venceu and 'momento_volta' not in resp and 'musica_volta' not in resp):
+        resp['se_pagou_volta'] = f"Se você já pagou, o valor volta pra tua conta {_K.PRAZO_TXT}. Não caiu? {_K.CONTATO_TXT}."
     # 💸 05/11/26: o vídeo não abriu na TV, fora do karaokê (_musica_nao_abriu): o celular diz onde está o PIX
     if (not row['karaoke'] and row['tipo'] not in ('garcom', 'cantada') and int(row['karaoke_pulado'] or 0) == _K.PULADO_FALHOU
             and status in ('recusado', 'exibido')):

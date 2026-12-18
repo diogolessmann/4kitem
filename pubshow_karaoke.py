@@ -54,6 +54,7 @@ PAGO_MAX_H = 4              # pago na fila há mais que isso: o bar fechou, vira
 
 # 03/11/26 (V2a): karaoke_pulado. 1 e 2 são do V1; os outros só nascem em linha paga. 7 a 9 são os PIX que caem fora de
 # hora (a tabela 2.3 do desenho tem um texto pra cada, e o código é o que o celular lê)
+# leva40 17/12/26: o 8 (PIX confirmado tarde) também vai em linha que NÃO é de karaokê (o robô da ponte grava em qualquer tipo)
 PULADO_PULAR, PULADO_FALHOU, PULADO_NAO_VEIO, PULADO_DESISTIU, PULADO_FECHOU, PULADO_TIRADO = 1, 2, 3, 4, 5, 6
 PULADO_PIX_A_MAIS, PULADO_PIX_TARDE, PULADO_PIX_DEPOIS = 7, 8, 9
 PULADO_NAO_CANTOU = 10      # 04/11/26 (B4): a TV marcou que tocou, a pessoa não cantou, e o dono devolve em "Quem cantou hoje"
