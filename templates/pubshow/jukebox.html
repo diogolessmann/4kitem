@@ -803,6 +803,11 @@ async function _atualizarPosicao() {
       // 25/10/26 (pacote do dinheiro): música PAGA tirada da fila → o PIX volta (o servidor manda o valor)
       clearInterval(_posicaoTimer);
       _pixStatus('ruim', '🔊', 'Essa música não vai tocar.', 'Teus ' + d.musica_volta + ' voltam no teu PIX. Dúvida? Fala no balcão.');
+    } else if (d.status === 'recusado' && d.momento_volta) {
+      // 💸 leva40 17/12/26: mensagem PAGA que não vai pra TV, com o PIX na conta do PubShow → o PIX volta (o servidor manda a frase)
+      clearInterval(_posicaoTimer);
+      _pixStatus('ruim', d.pix_tarde ? '⌛' : '❌', d.pix_tarde ? 'Esse PIX chegou depois da hora.' : 'O bar não liberou essa mensagem.',
+                 d.momento_volta);
     } else if (d.status === 'recusado') {
       clearInterval(_posicaoTimer);
       _pixStatus('ruim', '❌', 'O bar não liberou essa mensagem.', 'Fala no balcão sobre o teu PIX.');

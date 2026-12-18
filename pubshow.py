@@ -3513,6 +3513,15 @@ def _efi_consultar_e_confirmar(pedido_id, txid, tarde=False):
             if n and tarde and _K.pix_bares():   # leva39 15/12/26: o código do PIX tardio do split (_karaoke_on_pago)
                 conn.execute('UPDATE pubshow_pedidos SET karaoke_pulado=? WHERE id=? AND karaoke_pago=1',
                              (_K.PULADO_PIX_TARDE, pedido_id))
+            if n and tarde:
+                # leva40 17/12/26 (Diogo: o PIX achado tarde só ele devolve, pela Efí): o motivo fica na linha em QUALQUER
+                # tipo, pro celular dizer "chegou depois da hora, volta no teu PIX" e o painel não mandar o bar devolver em
+                # dinheiro. Erro aqui nunca derruba a transição acima (o commit vem logo abaixo)
+                try:
+                    conn.execute("UPDATE pubshow_pedidos SET karaoke_pulado=? WHERE id=? AND status='recusado' "
+                                 "AND COALESCE(karaoke_pulado,0)=0", (_K.PULADO_PIX_TARDE, pedido_id))
+                except Exception as ex:
+                    log.warning('[PUBSHOW] Efí (ponte): o motivo do PIX tardio do pedido #%s não gravou: %s', pedido_id, ex)
             conn.commit()
             if not n:
                 # crítico dinheiro A2 (17/10/26): pago num pedido que já não espera PIX (recusado pelo bar) → grava
@@ -6019,6 +6028,27 @@ _SQL_CANTADA_BALCAO = "(TRIM(COALESCE(efi_txid,''))<>'' OR TRIM(COALESCE(asaas_p
 # 🙋 16/11/26 (L1, Diogo: "o bar devolve na hora em espécie"): o 🙋 vencido é do balcão, nunca da Efí: fica fora de toda
 # lista de "PIX a devolver" (admin, 💰 Dinheiro) e do aviso de devolução parada. 😏 16/11/26 (L2): a cantada vencida também
 _SQL_GARCOM_BALCAO = f"(tipo IN ('garcom','cantada') AND COALESCE(karaoke_pulado,0)={_K.PULADO_FALHOU})"
+
+
+def _pubshow_devolve(p):
+    """leva40 17/12/26 (Diogo: o PIX que ficou na conta do PubShow só ele devolve, pela Efí): a linha 'recusado' do
+    painel cujo PIX volta pro cliente pelo PubShow, pra o dono NÃO devolver em dinheiro. O mesmo critério do pix_volta
+    do /api/pedido-status (pago com prova, pelo Asaas ou pela Efí, fora de repasse), sem o 🙋/😏 do balcão (L1/L2: esses
+    o bar devolve) e sem o karaokê (tem as telas dele)."""
+    if p.get('status') != 'recusado' or p.get('karaoke'):
+        return False
+    if not (str(p.get('pago_em') or '').strip() or p.get('estornado_em') is not None):
+        return False
+    if not (str(p.get('asaas_payment_id') or '').strip() or str(p.get('efi_txid') or '').strip()):
+        return False
+    if p.get('repasse_manual_id') is not None:
+        return False
+    if p.get('tipo') in ('garcom', 'cantada') and int(p.get('karaoke_pulado') or 0) == _K.PULADO_FALHOU:
+        return False
+    _c = p.get('pix_conferido')   # a prova do _SQL_PIX_PROVA: o banco disse "não pago" → não promete
+    return _c is None or _c in ('HISTORICO', 'ADMIN', 'RECEIVED', 'CONFIRMED', 'EFI:CONCLUIDA') or str(_c).startswith('ERRO')
+
+
 # a cobrança do split que a Efí já devolveu, está devolvendo ou vai devolver (aprovada no saas-admin)
 _SQL_COB_DEVOLVIDA = "status IN ('devolvendo','devolvida') OR COALESCE(dev_aprovacao,'') LIKE 'aprovada%'"
 # 15/11/26 (travas, 40_PROPOSTA): tetos do BAR inteiro, contando os chamados PAGOS, conferidos ANTES do PIX
@@ -7070,6 +7100,14 @@ def api_pedido_status(token, pedido_id):
     # diz "Essa música não vai tocar. Teus R$ X voltam no teu PIX." (o Diogo devolve pelo "PIX a devolver")
     if status == 'recusado' and row['tipo'] in TIPOS_MUSICA_FILA and row['pix_volta']:
         resp['musica_volta'] = _brl(row['valor_cli'])
+    # 💸 leva40 17/12/26 (Diogo: o PIX que ficou na conta do PubShow só ele devolve, pela Efí): a mensagem PAGA que não vai
+    # pra TV (o bar não liberou, ou o PIX foi achado mais de 30 min depois do QR) diz que o PIX volta, com o prazo. Nunca
+    # "fala no balcão sobre o teu PIX": o bar não tem esse dinheiro nem botão pra devolver (devolveria em dobro). O 🙋/😏 do
+    # balcão (L1/L2) segue no garcom_venceu; a música, no musica_volta; o karaokê, no karaoke_volta
+    if (status == 'recusado' and row['tipo'] not in TIPOS_MUSICA_FILA and row['pix_volta'] and not row['karaoke']
+            and not _garcom_venceu):
+        resp['momento_volta'] = f"Teus {_brl(row['valor_cli'])} voltam no teu PIX. {_K.MSG_PRAZO}"
+        resp['pix_tarde'] = int(row['karaoke_pulado'] or 0) == _K.PULADO_PIX_TARDE
     # 💸 05/11/26: o vídeo não abriu na TV, fora do karaokê (_musica_nao_abriu): o celular diz onde está o PIX
     if (not row['karaoke'] and row['tipo'] not in ('garcom', 'cantada') and int(row['karaoke_pulado'] or 0) == _K.PULADO_FALHOU
             and status in ('recusado', 'exibido')):
@@ -11038,7 +11076,9 @@ def painel():
                            **_karaoke_painel_flags(bd),
                            estilos_bar=ESTILOS_BAR,   # Lote D C (16/10/26): os 5 botões do Estilo do bar
                            no_ar_txt=_no_ar_txt(bd), yt_txt=_yt_txt(bd),   # 20/10/26: 📺 No ar e o Pedir do YouTube
-                           pedidos_hoje=_pedidos_com_hora_local([dict(p) for p in pedidos_hoje], bd),
+                           # leva40 17/12/26: pubshow_devolve = "o PubShow devolve no PIX do cliente" na linha recusada
+                           pedidos_hoje=_pedidos_com_hora_local([dict(p, pubshow_devolve=_pubshow_devolve(dict(p)))
+                                                                 for p in pedidos_hoje], bd),
                            # 29/10/26 (estilos 2): o que acende (o salvo, a mesma regra da TV e do celular), os botões
                            # com acervo e os títulos pequenos dos grupos
                            estilo_estado=_estilo_estado(bd), estilos_visiveis=_estilos_com_acervo(),
