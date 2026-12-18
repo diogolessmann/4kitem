@@ -6975,7 +6975,8 @@ def api_pedido_status(token, pedido_id):
                         OR p.pix_conferido LIKE 'ERRO%')) AS pix_volta,
                   COALESCE(p.valor_cobrado, p.valor, 0) AS valor_cli,
                   {kara} p.exibido_at, p.youtube_id, p.nome_cliente, p.titulo_pedido,
-                  (p.created_at >= datetime('now','-20 minutes')) AS efi_recente FROM pubshow_pedidos p
+                  (p.created_at >= datetime('now','-20 minutes')) AS efi_recente,
+                  (p.created_at < datetime('now','-30 minutes')) AS qr_velho FROM pubshow_pedidos p
            JOIN pubshow_businesses b ON p.business_id = b.id
            WHERE p.id=? AND (b.jukebox_token=? OR b.code=?)'''
     try:
@@ -7119,6 +7120,9 @@ def api_pedido_status(token, pedido_id):
     if (status in ('aguardando_pix', 'recusado') and str(row['efi_txid'] or '').strip() and pix_efi is None
             and not row['karaoke'] and not _garcom_venceu and 'momento_volta' not in resp and 'musica_volta' not in resp):
         resp['se_pagou_volta'] = f"Se você já pagou, o valor volta pra tua conta {_K.PRAZO_TXT}. Não caiu? {_K.CONTATO_TXT}."
+        if status == 'aguardando_pix' and row['qr_velho']:
+            # R3-05: o QR já tem mais de 30 min (a régua do robô): quem reabre a tela não lê mais "confirma sozinho"
+            resp['pix_velho'] = True
     # 💸 05/11/26: o vídeo não abriu na TV, fora do karaokê (_musica_nao_abriu): o celular diz onde está o PIX
     if (not row['karaoke'] and row['tipo'] not in ('garcom', 'cantada') and int(row['karaoke_pulado'] or 0) == _K.PULADO_FALHOU
             and status in ('recusado', 'exibido')):

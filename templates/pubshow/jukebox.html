@@ -625,8 +625,7 @@ const _POLL_MAX_MS  = 30 * 60 * 1000;   // 16/10/26 (CEL-30): o polling não rod
 const _pollIni      = Date.now();
 let _posicaoTimer = null;
 let _exibidoEm    = 0;   // 💸 05/11/26: quando este celular viu a música começar
-let _sePagouVolta = '';  // leva40 17/12/26: na ponte, a frase de quem pagou e não entrou (o servidor manda enquanto não há PIX confirmado)
-let _recusadoVisto = false;   // leva40: a tela já mostrou a recusa (a parada dos 30 min não troca esse texto)
+let _fimTent      = 0;   // leva40 17/12/26 (R3-01): tentativas da última pergunta ao servidor, na parada dos 30 min
 // 16/10/26 (crítico C2): a tela do PIX era a resposta de um POST — recarregar (o iPhone faz sozinho ao
 // voltar do banco) reenviava o pedido e criava a 2ª cobrança. A URL vira o GET deste PIX, e o celular
 // lembra o PIX aberto pra lista mostrar "Teu PIX de R$ X → ver se caiu".
@@ -709,20 +708,24 @@ function _textoPago() {
 }
 
 async function _atualizarPosicao() {
-  if (Date.now() - _pollIni > _POLL_MAX_MS) {
-    clearInterval(_posicaoTimer);
-    const t = document.getElementById('pix-status-text');
-    // leva40 17/12/26: na ponte, o PIX que só aparece depois de 30 min não entra mais: volta pra conta de quem pagou
-    if (t && !_recusadoVisto && !document.getElementById('pix-status-box').classList.contains('pago'))
-      _pixStatus('ruim', '⌛', 'Esse PIX não confirmou.', _sePagouVolta
-        ? _sePagouVolta + ' Se não pagou, volta e pede de novo.'
-        : 'Se você pagou, ele confirma sozinho. Se não, volta e pede de novo.');
-    return;
-  }
+  // 16/10/26 (CEL-30): o polling não roda pra sempre. leva40 17/12/26 (R3-01): na parada dos 30 min a tela pergunta ao
+  // servidor ANTES de escolher o texto (a aba que ficou congelada no bolso não pode dizer "não confirmou" de um pedido que
+  // já tocou). Sem resposta do servidor não afirma nada: tenta de novo nas próximas voltas, no máximo 6, e para calada
+  const _fim = Date.now() - _pollIni > _POLL_MAX_MS;
+  if (_fim && ++_fimTent > 6) { clearInterval(_posicaoTimer); return; }
   try {
     const r = await fetch(`/pubshow/api/pedido-status/${PIX_TOKEN}/${PIX_PEDIDO_ID}?c=${encodeURIComponent(PIX_CID)}`);
     const d = await r.json();
-    _sePagouVolta = d.se_pagou_volta || '';   // leva40 17/12/26
+    if (_fim) clearInterval(_posicaoTimer);
+    // leva40 17/12/26 (R2-05/R3-05): 30 min desta tela aberta, ou 30 min do QR (pix_velho, só na ponte), e o PIX não apareceu.
+    // Na ponte ele não entra mais: se foi pago, volta pra conta de quem pagou (o servidor manda a frase). Fora da ponte, o
+    // texto de sempre na parada. Com pix_velho a tela segue perguntando: o PIX que o robô achar vira "Teus R$ X voltam"
+    if (d.status === 'aguardando_pix' && (_fim || d.pix_velho)) {
+      _pixStatus('ruim', '⌛', 'Esse PIX não confirmou.', d.se_pagou_volta
+        ? d.se_pagou_volta + ' Se não pagou, volta e pede de novo.'
+        : 'Se você pagou, ele confirma sozinho. Se não, volta e pede de novo.');
+      return;
+    }
     const musica = TIPOS_MUSICA.includes(PIX_TIPO);
     {#- 🙋 16/11/26 (L1): a TV não chamou em 4 min. O bar devolve no balcão (antes dos textos da Efí e da música) #}
     if (d.garcom_venceu) {
@@ -812,14 +815,12 @@ async function _atualizarPosicao() {
     } else if (d.status === 'recusado' && d.momento_volta) {
       // 💸 leva40 17/12/26: mensagem PAGA que não vai pra TV, com o PIX na conta do PubShow → o PIX volta (o servidor manda a frase)
       clearInterval(_posicaoTimer);
-      _recusadoVisto = true;
-      _pixStatus('ruim', d.pix_tarde ? '⌛' : '❌', d.pix_tarde ? 'Teu PIX confirmou tarde demais.' : 'O bar não liberou essa mensagem.',
+      _pixStatus('ruim', d.pix_tarde ? '⌛' : '❌', d.pix_tarde ? 'Teu PIX confirmou tarde demais.' : 'O bar não liberou esse pedido.',
                  d.momento_volta);
     } else if (d.status === 'recusado' && d.se_pagou_volta) {
-      // leva40 17/12/26: na ponte o QR segue pagável depois da recusa. NÃO para de perguntar: se o PIX cair, o próximo
-      // poll mostra o ramo de cima ("Teus R$ X voltam no teu PIX")
-      _recusadoVisto = true;
-      _pixStatus('ruim', '❌', 'O bar não liberou essa mensagem.', 'Não paga esse PIX. ' + d.se_pagou_volta);
+      // leva40 17/12/26: na ponte o QR segue pagável depois da recusa. NÃO para de perguntar (só na parada dos 30 min): se
+      // o PIX cair, a próxima volta mostra o ramo de cima ("Teus R$ X voltam no teu PIX")
+      _pixStatus('ruim', '❌', 'O bar não liberou esse pedido.', 'Não paga esse PIX. ' + d.se_pagou_volta);
     } else if (d.status === 'recusado') {
       clearInterval(_posicaoTimer);
       _pixStatus('ruim', '❌', 'O bar não liberou essa mensagem.', 'Fala no balcão sobre o teu PIX.');
